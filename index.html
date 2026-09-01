@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f3f7f8">
+    <meta name="description" content="Offline-Schachtprotokoll für die technische Felderfassung">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192x192.png">
+    <link rel="stylesheet" href="./styles.css">
+    <title>Schachtprotokoll Next</title>
+</head>
+<body>
+    <header class="app-header">
+        <button class="brand" type="button" data-action="show-overview" aria-label="Schachtübersicht öffnen">
+            <img src="./assets/logo.png" alt="Firmenlogo">
+            <span><strong>Schachtprotokoll</strong><small>Technische Felderfassung</small></span>
+        </button>
+        <nav class="header-actions" aria-label="Hauptnavigation">
+            <button type="button" class="button button--primary" data-action="new-record">Neuer Schacht</button>
+            <button type="button" class="button button--quiet" data-action="show-overview">Übersicht</button>
+            <button type="button" class="button button--quiet" data-action="show-trash">Papierkorb <span id="trash-count" class="count">0</span></button>
+            <button type="button" class="icon-button" data-action="toggle-theme" aria-label="Darstellung wechseln" title="Hell-/Dunkelmodus">◐</button>
+        </nav>
+    </header>
+
+    <div id="offline-banner" class="system-banner" hidden>Offline – lokale Speicherung ist aktiv.</div>
+    <div id="error-banner" class="system-banner system-banner--error" hidden></div>
+
+    <main>
+        <section id="overview-view" class="view" aria-labelledby="overview-title">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">Lokale Datensätze</p>
+                    <h1 id="overview-title">Schachtübersicht</h1>
+                    <p id="overview-summary" class="page-subtitle">0 Schächte</p>
+                </div>
+                <div class="page-actions">
+                    <button type="button" class="button button--quiet" data-action="import-json">JSON importieren</button>
+                    <button type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
+                </div>
+            </div>
+
+            <section class="toolbar" aria-label="Suche und Filter">
+                <label class="search-field"><span>Schacht-Nummer suchen</span><input id="filter-search" type="search" placeholder="z. B. 1042" autocomplete="off"></label>
+                <label><span>Gemeinde</span><select id="filter-gemeinde"><option value="">Alle Gemeinden</option></select></label>
+                <label><span>Strasse</span><select id="filter-strasse"><option value="">Alle Strassen</option></select></label>
+                <label><span>Status</span><select id="filter-status"><option value="">Alle Status</option><option value="neu">Neu</option><option value="in_bearbeitung">In Bearbeitung</option><option value="exportiert">Exportiert</option></select></label>
+                <label><span>Sortierung</span><select id="list-sort"><option value="updatedAt-desc">Letzte Änderung – neueste</option><option value="updatedAt-asc">Letzte Änderung – älteste</option><option value="nummer-asc">Schacht-Nummer – aufsteigend</option><option value="nummer-desc">Schacht-Nummer – absteigend</option><option value="gemeinde-asc">Gemeinde – A–Z</option><option value="strasse-asc">Strasse – A–Z</option></select></label>
+            </section>
+
+            <section id="selection-bar" class="selection-bar" hidden aria-label="Exportauswahl">
+                <span><strong id="selection-count">0</strong> ausgewählt</span>
+                <button type="button" class="button button--quiet" data-export="pdf-preview">PDF-Vorschau</button>
+                <button type="button" class="button button--quiet" data-export="pdf-combined">Sammel-PDF</button>
+                <button type="button" class="button button--quiet" data-export="pdf-separate">PDF einzeln</button>
+                <button type="button" class="button button--quiet" data-export="xlsx">Excel</button>
+                <button type="button" class="button button--quiet" data-export="json">JSON</button>
+                <button type="button" class="button button--primary" data-export="zip">ZIP komplett</button>
+                <button type="button" class="button button--ghost" data-action="clear-selection">Auswahl aufheben</button>
+            </section>
+
+            <div id="records-empty" class="empty-state">
+                <div class="empty-symbol" aria-hidden="true">◎</div>
+                <h2>Noch keine Schächte erfasst</h2>
+                <p>Der erste Datensatz wird vollständig lokal auf diesem Gerät gespeichert.</p>
+                <button type="button" class="button button--primary button--large" data-action="new-record">Ersten Schacht erfassen</button>
+            </div>
+
+            <div id="records-table-wrap" class="table-card" hidden>
+                <table class="records-table">
+                    <thead><tr><th class="select-column"><input id="select-all" type="checkbox" aria-label="Alle sichtbaren Schächte auswählen"></th><th>Schacht</th><th>Gemeinde / Strasse</th><th>Status</th><th>Letzte Änderung</th><th><span class="sr-only">Aktionen</span></th></tr></thead>
+                    <tbody id="records-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="trash-view" class="view" hidden aria-labelledby="trash-title">
+            <div class="page-heading">
+                <div><p class="eyebrow">30 Tage Aufbewahrung</p><h1 id="trash-title">Papierkorb</h1><p class="page-subtitle">Gelöschte Datensätze werden automatisch endgültig entfernt.</p></div>
+                <button type="button" class="button button--quiet" data-action="show-overview">Zur Übersicht</button>
+            </div>
+            <div id="trash-empty" class="empty-state"><div class="empty-symbol" aria-hidden="true">□</div><h2>Papierkorb ist leer</h2></div>
+            <div id="trash-list" class="trash-list"></div>
+        </section>
+
+        <section id="form-view" class="view form-view" hidden aria-labelledby="form-title">
+            <div class="form-topline">
+                <button type="button" class="button button--ghost" data-action="show-overview">← Übersicht</button>
+                <div class="record-heading"><p id="form-location" class="eyebrow">Neuer Schacht</p><h1 id="form-title">Schacht ohne Nummer</h1></div>
+                <label class="status-control"><span>Status</span><select id="record-status"><option value="neu">Neu</option><option value="in_bearbeitung">In Bearbeitung</option><option value="exportiert">Exportiert</option></select></label>
+                <details class="section-settings">
+                    <summary>Bereiche</summary>
+                    <div class="section-settings__panel">
+                        <label><input type="checkbox" data-section-toggle="deckel"> Deckel</label>
+                        <label><input type="checkbox" data-section-toggle="schacht"> Schacht</label>
+                        <label><input type="checkbox" data-section-toggle="leitungen"> Leitungen</label>
+                        <label><input type="checkbox" data-section-toggle="zustand"> Zustand</label>
+                        <label><input type="checkbox" data-section-toggle="skizze"> Skizze</label>
+                        <label><input type="checkbox" data-section-toggle="fotos"> Fotos</label>
+                    </div>
+                </details>
+            </div>
+
+            <div class="step-shell">
+                <aside class="step-sidebar" aria-label="Formularschritte">
+                    <div class="progress-copy"><span id="step-counter">Schritt 1 von 8</span><span id="save-status" role="status" aria-live="polite">Gespeichert</span></div>
+                    <div class="progress-track"><span id="progress-bar"></span></div>
+                    <ol id="step-list"></ol>
+                </aside>
+
+                <div id="step-viewport" class="step-viewport">
+                    <section class="form-step" data-step="1" aria-labelledby="step-title-1">
+                        <div class="step-heading"><span>01</span><div><h2 id="step-title-1">Allgemeine Angaben</h2><p>Grunddaten und Aufnahmekontext</p></div></div>
+                        <div class="form-grid">
+                            <label><span>Gemeinde</span><input data-field="allgemein.gemeinde" type="text" maxlength="120" autocomplete="address-level2"></label>
+                            <label><span>Strasse / Ort</span><input data-field="allgemein.strasse" type="text" maxlength="160" autocomplete="street-address"></label>
+                            <label><span>Schacht-Nummer</span><input data-field="allgemein.nummer" type="text" maxlength="80" inputmode="numeric"><small id="nummer-hint" class="field-hint"></small></label>
+                            <label><span>Parzellen-Nummer</span><input data-field="allgemein.parzelle" type="text" maxlength="80"></label>
+                            <label><span>Aufnahmedatum</span><input data-field="allgemein.aufnahmedatum" type="date"></label>
+                            <label><span>Visum / Kürzel</span><input data-field="allgemein.visum" type="text" maxlength="40"></label>
+                            <label class="span-2"><span>Bemerkungen</span><textarea data-field="allgemein.notiz" rows="4" maxlength="2000"></textarea></label>
+                        </div>
+                    </section>
+
+                    <section class="form-step" data-step="2" hidden aria-labelledby="step-title-2">
+                        <div class="step-heading"><span>02</span><div><h2 id="step-title-2">Deckel und Zugänglichkeit</h2><p>Abdeckung, Zugang und Baujahr</p></div></div>
+                        <div class="form-grid">
+                            <label><span>Form</span><select data-field="deckel.form"><option value="">–</option><option>Rund</option><option>Eckig</option></select></label>
+                            <label><span>Durchmesser</span><select data-field="deckel.durchmesser"><option value="">–</option><option value="400">400 mm</option><option value="600">600 mm</option></select></label>
+                            <label><span>Material</span><select data-field="deckel.material"><option value="">–</option><option>Guss</option><option value="Guss mit Betonfüllung">Guss/Beton</option><option value="Guss mit Betonfüllung (belüftet)">Guss/Beton (belüftet)</option><option>Beton</option><option>Keiner</option></select></label>
+                            <label><span>Verschluss</span><select data-field="deckel.verschluss"><option value="">–</option><option>Keiner</option><option>Verschraubt</option></select></label>
+                            <label><span>Oberflächenzulauf</span><select data-field="deckel.oberflaechenzulauf"><option value="">–</option><option>Ja</option><option>Nein</option></select></label>
+                            <label><span>Zugänglichkeit</span><select data-field="deckel.zugaenglichkeit"><option value="">–</option><option>Zugänglich</option><option>Unzugänglich</option></select></label>
+                            <label><span>Baujahr</span><input data-field="deckel.baujahr" type="text" inputmode="numeric" maxlength="4"></label>
+                        </div>
+                    </section>
+
+                    <section class="form-step" data-step="3" hidden aria-labelledby="step-title-3">
+                        <div class="step-heading"><span>03</span><div><h2 id="step-title-3">Schacht und Sohle</h2><p>Bauwerk, Dimension und Entwässerungsmedium</p></div></div>
+                        <div class="form-grid">
+                            <label><span>Schachttyp</span><select data-field="schacht.typ"><option value="">–</option><option>Kontrollschacht</option><option>Schlammsammler</option><option>Einlaufschacht</option><option value="Benz.-/Ölabscheider">Benz.-/Ölabscheider</option><option>Sonderbauwerk</option></select></label>
+                            <label><span>Medium</span><select data-field="schacht.medium"><option value="">–</option><option value="MW">MW – Mischwasser</option><option value="SW">SW – Schmutzabwasser</option><option value="RW">RW – Regenabwasser</option></select></label>
+                            <label><span>Material</span><select data-field="schacht.material"><option value="">–</option><option>Beton</option></select></label>
+                            <label><span>Dimension</span><select data-field="schacht.dimension"><option value="">–</option><option>600</option><option>800</option><option>1000</option><option>900/1100</option><option>1200/1500</option><option>eckig</option></select></label>
+                            <label><span>Sohle D- (cm)</span><input data-field="schacht.sohle" type="text" inputmode="decimal" maxlength="10"></label>
+                            <label><span>Einstieg</span><select data-field="schacht.einstieg"><option value="">–</option><option>Leiter</option><option>Kein Einstieg</option></select></label>
+                            <label><span>Einstieghilfe</span><select data-field="schacht.einstieghilfe"><option value="">–</option><option>Vorhanden</option><option>Fehlt</option></select></label>
+                            <label><span>Eigentümer</span><select data-field="schacht.eigentuemer"><option value="">–</option><option>Privat</option><option>Gemeinde</option><option>Kanton</option></select></label>
+                            <label><span>Baujahr</span><input data-field="schacht.baujahr" type="text" inputmode="numeric" maxlength="4"></label>
+                            <label><span>Gesamtzustand</span><select data-field="schacht.zustand"><option value="">–</option><option>Keine Mängel</option><option>Leichte Mängel</option><option>Mittlere Mängel</option><option>Starke Mängel</option></select></label>
+                        </div>
+                    </section>
+
+                    <section class="form-step" data-step="4" hidden aria-labelledby="step-title-4">
+                        <div class="step-heading"><span>04</span><div><h2 id="step-title-4">Leitungen</h2><p>Ein-, Aus- und Überläufe</p></div><button type="button" class="button button--primary" data-action="add-line">Leitung hinzufügen</button></div>
+                        <div id="lines-empty" class="inline-empty">Keine Leitungen erfasst.</div>
+                        <div id="lines-wrap" class="table-card" hidden><table class="lines-table"><thead><tr><th>Nr</th><th>Richtung</th><th>D-</th><th>Profil</th><th>Material</th><th>NW</th><th>Funktion</th><th></th></tr></thead><tbody id="lines-body"></tbody></table></div>
+                    </section>
+
+                    <section class="form-step" data-step="5" hidden aria-labelledby="step-title-5">
+                        <div class="step-heading"><span>05</span><div><h2 id="step-title-5">Zustandsprüfung</h2><p>Mängel und Schadenstufe</p></div></div>
+                        <div id="condition-groups" class="condition-groups"></div>
+                        <fieldset class="damage-level"><legend>Schadenstufe</legend><label><input type="radio" name="damage-level" value=""> keine</label><label><input type="radio" name="damage-level" value="1"> 1</label><label><input type="radio" name="damage-level" value="2"> 2</label><label><input type="radio" name="damage-level" value="3"> 3</label><label><input type="radio" name="damage-level" value="4"> 4</label><label><input type="radio" name="damage-level" value="5"> 5</label></fieldset>
+                    </section>
+
+                    <section class="form-step" data-step="6" hidden aria-labelledby="step-title-6">
+                        <div class="step-heading"><span>06</span><div><h2 id="step-title-6">Skizze</h2><p>Leitungsverlauf und Besonderheiten</p></div></div>
+                        <div class="sketch-toolbar" role="toolbar" aria-label="Skizzenwerkzeuge">
+                            <button type="button" class="tool-button is-active" data-sketch-tool="pen" data-color="#172434">Schwarz</button>
+                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#c6362f">Rot</button>
+                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#2e66a3">Blau</button>
+                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#33765a">Grün</button>
+                            <button type="button" class="tool-button" data-sketch-tool="eraser">Radiergummi</button>
+                            <button type="button" class="tool-button" data-sketch-action="undo">Rückgängig</button>
+                            <button type="button" class="tool-button" data-sketch-action="redo">Wiederherstellen</button>
+                            <label class="tool-toggle"><input id="sketch-grid" type="checkbox" checked> Raster</label>
+                            <button type="button" class="tool-button tool-button--danger" data-sketch-action="clear">Neu beginnen</button>
+                        </div>
+                        <canvas id="sketch-canvas" width="900" height="600" aria-label="Zeichenfläche"></canvas>
+                        <label><span>Skizzenbeschreibung</span><textarea data-field="skizze.description" rows="3" maxlength="1000"></textarea></label>
+                    </section>
+
+                    <section class="form-step" data-step="7" hidden aria-labelledby="step-title-7">
+                        <div class="step-heading"><span>07</span><div><h2 id="step-title-7">Fotos</h2><p>Originaldateien lokal speichern</p></div></div>
+                        <div class="photo-actions"><button type="button" class="button button--primary" data-action="open-camera">Kamera öffnen</button><button type="button" class="button button--quiet" data-action="open-gallery">Aus Galerie wählen</button><input id="gallery-input" type="file" accept="image/*" multiple hidden><input id="camera-fallback" type="file" accept="image/*" capture="environment" hidden></div>
+                        <p class="storage-note">Fotos werden ohne Qualitätsreduktion als Originaldateien in diesem Browserprofil gespeichert.</p>
+                        <div id="photos-empty" class="inline-empty">Keine Fotos hinzugefügt.</div>
+                        <div id="photos-grid" class="photos-grid"></div>
+                    </section>
+
+                    <section class="form-step" data-step="8" hidden aria-labelledby="step-title-8">
+                        <div class="step-heading"><span>08</span><div><h2 id="step-title-8">Kontrolle und Speichern</h2><p>Zusammenfassung und Hinweise</p></div></div>
+                        <div id="review-hints" class="review-hints"></div>
+                        <div id="review-content" class="review-content"></div>
+                        <div class="review-actions"><button type="button" class="button button--quiet" data-export="current-pdf-preview">PDF-Vorschau</button><button type="button" class="button button--primary" data-export="current-pdf">PDF herunterladen</button><button type="button" class="button button--quiet" data-action="show-overview">Speichern und schliessen</button></div>
+                    </section>
+
+                    <footer class="step-navigation">
+                        <button id="previous-step" type="button" class="button button--quiet" data-action="previous-step">Zurück</button>
+                        <div id="step-position" aria-hidden="true"></div>
+                        <button id="next-step" type="button" class="button button--primary" data-action="next-step">Weiter</button>
+                    </footer>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="line-dialog" class="modal">
+        <form method="dialog" id="line-form" class="modal-card">
+            <div class="modal-heading"><div><p class="eyebrow">Leitungsdaten</p><h2 id="line-dialog-title">Leitung erfassen</h2></div><button type="button" class="icon-button" data-action="close-line-dialog" aria-label="Schliessen">×</button></div>
+            <input id="line-id" type="hidden">
+            <div class="form-grid form-grid--compact">
+                <label><span>Richtung</span><select id="line-richtung"><option value="">–</option><option>Einlauf</option><option>Auslauf</option><option>Überlauf</option></select></label>
+                <label><span>D- Tiefe (m)</span><input id="line-tiefe" type="text" inputmode="decimal" maxlength="8"></label>
+                <label><span>Profil</span><select id="line-profil"><option value="">–</option><option>Kreis</option><option>Offenes Profil</option></select></label>
+                <label><span>Material</span><select id="line-material"><option value="">–</option><option>Beton</option><option>Steinzeug</option><option>PVC</option><option>PE</option><option>Guss</option><option>Unbekannt</option></select></label>
+                <label><span>Nennweite (mm)</span><input id="line-nennweite" type="text" inputmode="numeric" maxlength="8"></label>
+                <label><span>Funktion</span><select id="line-funktion"><option value="">–</option><option>Hauptleitung</option><option>Anschlussleitung</option><option>Drainage</option></select></label>
+                <label><span>Art</span><select id="line-art"><option value="">–</option><option>Freispiegel</option><option>Druckleitung</option></select></label>
+                <label><span>Betrieb</span><select id="line-betrieb"><option value="">–</option><option>In Betrieb</option><option>Ausser Betrieb</option><option>Unbekannt</option></select></label>
+                <label><span>Hydraulik</span><select id="line-hydraulik"><option value="">–</option><option>Trocken</option><option>Teilgefüllt</option><option>Vollgefüllt</option></select></label>
+                <label class="span-2"><span>Notiz</span><textarea id="line-notiz" rows="3" maxlength="500"></textarea></label>
+            </div>
+            <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-line-dialog">Abbrechen</button><button type="submit" class="button button--primary" value="default">Leitung speichern</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="camera-dialog" class="camera-modal">
+        <div class="camera-stage"><video id="camera-video" autoplay playsinline muted></video><div class="camera-controls"><button type="button" class="button button--quiet" data-action="close-camera">Schliessen</button><button type="button" class="camera-shutter" data-action="capture-photo" aria-label="Foto aufnehmen"></button></div></div>
+    </dialog>
+
+    <dialog id="pdf-dialog" class="pdf-modal">
+        <div class="pdf-modal__header"><h2>PDF-Vorschau</h2><button type="button" class="icon-button" data-action="close-pdf-preview" aria-label="Schliessen">×</button></div>
+        <iframe id="pdf-frame" title="PDF-Vorschau"></iframe>
+        <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-pdf-preview">Schliessen</button><button type="button" class="button button--primary" data-action="download-preview-pdf">PDF herunterladen</button></div>
+    </dialog>
+
+    <input id="import-input" type="file" accept="application/json,.json" hidden>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="./assets/vendor/zip-writer.js"></script>
+    <script src="./assets/vendor/jspdf.umd.min.js"></script>
+    <script src="./assets/vendor/jspdf.plugin.autotable.min.js"></script>
+    <script src="./assets/vendor/xlsx.full.min.js"></script>
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>
