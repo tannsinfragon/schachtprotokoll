@@ -32,10 +32,10 @@
             <div class="page-heading">
                 <div><h1 id="projects-title">Projektübersicht</h1><p id="projects-summary" class="page-subtitle">0 Projekte</p></div>
                 <div class="page-actions">
-                    <button type="button" class="button button--primary button--large" data-action="new-project">Projekt erstellen</button>
                     <details class="project-page-menu">
                         <summary class="icon-button" aria-label="Weitere Aktionen">⋯</summary>
                         <div class="project-page-menu__panel">
+                            <button type="button" class="button button--quiet" data-action="new-project">Projekt erstellen</button>
                             <button type="button" class="button button--quiet" data-action="import-json-project">Projekt-Backup importieren</button>
                             <button type="button" class="button button--quiet" data-action="show-trash">Papierkorb</button>
                         </div>
@@ -54,6 +54,8 @@
             </section>
             <div id="projects-empty" class="empty-state">
                 <h2>Noch keine Projekte vorhanden</h2>
+                <p>Ein Projekt bündelt alle Schächte eines Auftrags.</p>
+                <button type="button" class="button button--primary button--large" data-action="new-project">Projekt erstellen</button>
             </div>
             <div id="projects-grid" class="projects-grid"></div>
         </section>

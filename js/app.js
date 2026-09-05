@@ -64,6 +64,10 @@ function showError(error) {
 
 function clearError() { $('#error-banner').hidden = true; }
 
+// Event-Listener verwerfen den Rückgabewert. Ohne diese Hülle scheitert eine
+// async-Aktion lautlos: keine Meldung, keine Ansichtsänderung, nichts passiert.
+const guarded = handler => event => { Promise.resolve(handler(event)).catch(showError); };
+
 function askConfirmation({ title, message, confirmLabel = 'Bestätigen', danger = true } = {}) {
     const dialog = $('#confirm-dialog');
     if (!dialog || dialog.open) return Promise.resolve(false);
@@ -821,7 +825,7 @@ function bindEvents() {
         resolveConfirmation(false);
     });
     $('#camera-dialog').addEventListener('close', closeCamera);
-    document.addEventListener('click', async event => {
+    document.addEventListener('click', guarded(async event => {
         const action = event.target.closest('[data-action]')?.dataset.action;
         if (action === 'new-record') return createRecord();
         if (action === 'new-project') return openProjectDialog(null, false);
@@ -887,7 +891,7 @@ function bindEvents() {
         if (sketchAction === 'undo') state.sketch.undo();
         if (sketchAction === 'redo') state.sketch.redo();
         if (sketchAction === 'clear' && await askConfirmation({ title: 'Skizze zurücksetzen', message: 'Die aktuelle Skizze wird gelöscht und neu begonnen.', confirmLabel: 'Skizze zurücksetzen' })) state.sketch.clear();
-    });
+    }));
 
     document.addEventListener('input', event => {
         if (!state.current || !event.target.matches('[data-field]')) return;
@@ -896,7 +900,7 @@ function bindEvents() {
         renderForm(); markEdited();
     });
 
-    document.addEventListener('change', async event => {
+    document.addEventListener('change', guarded(async event => {
         if (event.target.matches('[data-field]') && state.current) {
             setPath(state.current, event.target.dataset.field, event.target.value); renderForm(); markEdited(); return;
         }
@@ -922,15 +926,15 @@ function bindEvents() {
         if (['filter-gemeinde', 'filter-strasse', 'filter-status'].includes(event.target.id)) renderOverview();
         if (event.target === $('#list-sort')) { await settingSet('listSort', event.target.value); renderOverview(); }
         if (event.target === $('#import-input')) { await importJson(event.target.files[0]); event.target.value = ''; }
-    });
+    }));
 
     $('#filter-search').addEventListener('input', renderOverview);
     $('#project-search').addEventListener('input', renderProjects);
     $('#line-form').addEventListener('submit', event => { event.preventDefault(); saveLine(); });
-    $('#project-form').addEventListener('submit', event => { event.preventDefault(); saveProjectForm(); });
+    $('#project-form').addEventListener('submit', event => { event.preventDefault(); saveProjectForm().catch(showError); });
     $('#move-form').addEventListener('submit', event => { event.preventDefault(); submitMove().catch(showError); });
     $('#record-project-form').addEventListener('submit', event => { event.preventDefault(); submitRecordProject().catch(showError); });
-    $$('[data-export]').forEach(button => button.addEventListener('click', () => runExport(button.dataset.export)));
+    $$('[data-export]').forEach(button => button.addEventListener('click', () => runExport(button.dataset.export).catch(showError)));
 
     let swipeStart = null;
     $('#step-viewport').addEventListener('pointerdown', event => {
@@ -948,6 +952,7 @@ function bindEvents() {
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
     window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
+    window.addEventListener('unhandledrejection', event => { event.preventDefault(); showError(event.reason); });
 }
 
 function updateOnlineStatus() { $('#offline-banner').hidden = navigator.onLine; }

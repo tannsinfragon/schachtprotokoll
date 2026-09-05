@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de-CH">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Schachtprotokoll Next – Datenbanktests</title>
+<style>body{font:16px system-ui;margin:32px;max-width:900px}li{padding:7px}li.pass{color:#17633e}li.fail{color:#a12e2a}
+.hinweis{padding:12px 16px;border:1px solid #e0c98a;border-radius:8px;background:#faf1da}</style></head>
+<body>
+<h1>Datenbanktests</h1>
+<p class="hinweis">Diese Tests schreiben in die lokale Datenbank dieses Browserprofils und räumen ihre Daten am Ende wieder ab. Nicht auf einem Profil mit produktiven Aufnahmen ausführen.</p>
+<ol id="results"></ol>
+<script type="module">
+import {
+    importProjectData, moveProjectToTrash, moveRecordToTrash, openDatabase, projectPut, projectsAll,
+    projectTrashAll, purgeTrashProject, recordPut, recordsAll, restoreTrashProject, trashAll
+} from '../js/db.js';
+import { newProject, newRecord } from '../js/model.js';
+import { finish, test } from './harness.js';
+
+const NAME = 'Datenbanktest (automatisch)';
+await openDatabase();
+
+const projekt = newProject({ name: NAME, nummer: 'T-1' });
+const schachtA = newRecord({ projectId: projekt.id, nummer: '001' });
+const schachtB = newRecord({ projectId: projekt.id, nummer: '002' });
+let einzelLoeschung = '';
+
+await test('Projekt und Schächte werden angelegt', async () => {
+    await projectPut(projekt);
+    await recordPut(schachtA);
+    await recordPut(schachtB);
+    const eigene = (await recordsAll()).filter(item => item.projectId === projekt.id);
+    if (eigene.length !== 2) throw new Error(`${eigene.length} statt 2 Schächte gespeichert`);
+});
+
+await test('Einzelner Schacht landet im Papierkorb', async () => {
+    await moveRecordToTrash(schachtA.id);
+    const eintrag = (await trashAll()).find(item => item.id === schachtA.id);
+    if (!eintrag) throw new Error('Schacht fehlt im Papierkorb');
+    einzelLoeschung = eintrag.deletedAt;
+});
+
+await test('Projektlöschung verschiebt aktive Schächte in den Papierkorb', async () => {
+    await moveProjectToTrash(projekt.id);
+    const verbleibend = (await recordsAll()).filter(item => item.projectId === projekt.id);
+    if (verbleibend.length) throw new Error(`${verbleibend.length} Schächte blieben im records-Store liegen`);
+    const imPapierkorb = (await trashAll()).filter(item => item.projectId === projekt.id);
+    if (imPapierkorb.length !== 2) throw new Error(`Papierkorb zählt ${imPapierkorb.length} statt 2 Schächte`);
+    if (imPapierkorb.find(item => item.id === schachtB.id)?.projectDeleteState !== 'active') throw new Error('Zuvor aktiver Schacht ist nicht als "active" markiert');
+    if (imPapierkorb.find(item => item.id === schachtA.id)?.projectDeletePreviousDeletedAt !== einzelLoeschung) throw new Error('Ursprüngliches Löschdatum ging verloren');
+});
+
+await test('Wiederherstellung aktiviert nur zuvor aktive Schächte', async () => {
+    await restoreTrashProject(projekt.id);
+    const aktiv = (await recordsAll()).filter(item => item.projectId === projekt.id);
+    if (aktiv.length !== 1 || aktiv[0].id !== schachtB.id) throw new Error('Falsche Schächte wiederhergestellt');
+    if ('projectDeleteState' in aktiv[0] || 'deletedAt' in aktiv[0]) throw new Error('Papierkorb-Felder blieben am Datensatz haften');
+    const rest = (await trashAll()).filter(item => item.projectId === projekt.id);
+    if (rest.length !== 1 || rest[0].deletedAt !== einzelLoeschung) throw new Error('Zuvor gelöschter Schacht verlor sein Originaldatum');
+});
+
+await test('Erneutes Löschen und Wiederherstellen reaktiviert keinen gelöschten Schacht', async () => {
+    await moveRecordToTrash(schachtB.id);
+    await moveProjectToTrash(projekt.id);
+    await restoreTrashProject(projekt.id);
+    const aktiv = (await recordsAll()).filter(item => item.projectId === projekt.id);
+    if (aktiv.length) throw new Error(`${aktiv.length} Schächte wurden fälschlich reaktiviert`);
+    if ((await trashAll()).filter(item => item.projectId === projekt.id).length !== 2) throw new Error('Nicht mehr beide Schächte im Papierkorb');
+});
+
+await test('Projekt-Backup wird importiert', async () => {
+    const ergebnis = await importProjectData([projekt], [{ ...schachtA, projectId: projekt.id }]);
+    if (ergebnis.records !== 1 || ergebnis.projects !== 1) throw new Error('Import meldet falsche Anzahl');
+    if ((await trashAll()).some(item => item.id === schachtA.id)) throw new Error('Importierter Schacht blieb im Papierkorb');
+    if ((await projectTrashAll()).some(item => item.id === projekt.id)) throw new Error('Projekt blieb im Papierkorb');
+});
+
+await test('Endgültiges Löschen räumt alle Stores', async () => {
+    await moveProjectToTrash(projekt.id);
+    await purgeTrashProject(projekt.id);
+    if ((await recordsAll()).some(item => item.projectId === projekt.id)) throw new Error('Schächte blieben zurück');
+    if ((await trashAll()).some(item => item.projectId === projekt.id)) throw new Error('Papierkorb-Einträge blieben zurück');
+    if ((await projectTrashAll()).some(item => item.id === projekt.id)) throw new Error('Projekt blieb im Papierkorb');
+    if ((await projectsAll()).some(item => item.name === NAME)) throw new Error('Testprojekt blieb aktiv');
+});
+
+finish();
+</script>
+</body>
+</html>

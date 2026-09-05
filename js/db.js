@@ -12,7 +12,7 @@ function createLegacyProject(id, timestamp) {
 
 export function openDatabase() {
     if (connection) return connection;
-    connection = new Promise((resolve, reject) => {
+    const pending = new Promise((resolve, reject) => {
         const openRequest = indexedDB.open(DB_NAME, DB_VERSION);
         openRequest.onupgradeneeded = event => {
             const db = openRequest.result;
@@ -74,12 +74,16 @@ export function openDatabase() {
         };
         openRequest.onsuccess = () => {
             const db = openRequest.result;
-            db.onversionchange = () => { db.close(); connection = null; };
+            db.onversionchange = () => { db.close(); if (connection === pending) connection = null; };
             resolve(db);
         };
         openRequest.onerror = () => reject(openRequest.error);
         openRequest.onblocked = () => reject(new Error('Die lokale Datenbank wird durch einen anderen Tab blockiert.'));
     });
+    // Eine gescheiterte Verbindung darf nicht zwischengespeichert bleiben: sonst liefert
+    // jeder spätere Aufruf denselben veralteten Fehler, bis die Seite neu geladen wird.
+    pending.catch(() => { if (connection === pending) connection = null; });
+    connection = pending;
     return connection;
 }
 

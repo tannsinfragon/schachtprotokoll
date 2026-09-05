@@ -78,6 +78,15 @@ Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backup
 └── tests/
 ```
 
+## Tests
+
+```sh
+node tests/node-tests.mjs         # Modell- und Strukturprüfungen, ohne Browser
+node tests/run-browser-tests.mjs  # Datenbank- und Oberflächentests im headless Firefox
+```
+
+Der Browser-Runner startet einen lokalen Webserver und ein Wegwerf-Browserprofil; über `BROWSER=/pfad/zu/firefox` lässt sich der Browser vorgeben. `tests/db-tests.html`, `tests/ui-tests.html` und `tests/test-runner.html` können auch von Hand über einen lokalen Webserver geöffnet werden. Die Abnahmecheckliste für alles, was sich nicht automatisieren lässt, steht in `tests/ABNAHME.md`.
+
 ## Drittbibliotheken
 
 - jsPDF 4.2.1, MIT-Lizenz
