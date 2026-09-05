@@ -84,11 +84,19 @@ Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen:
 
 ## Mehrere Tabs
 
-Zwei offene Tabs sind zwei Datenbankverbindungen. Kritisch wird das erst, wenn die
-Tabs unterschiedliche Schema-Versionen haben — also nach einem Deploy mit erhöhter
-`DB_VERSION`, während der alte Tab noch offen ist.
+Zwei offene Tabs sind zwei Datenbankverbindungen. Gefährlich ist dabei nicht die
+zweite Verbindung selbst, sondern eine **blockierte Warteschlange**: Wartet ein
+Upgrade oder ein `deleteDatabase` auf eine Verbindung, die sich nicht schliesst,
+dann erhält jede weitere `open()`-Anfrage auf dieselbe Datenbank **kein einziges
+Ereignis** — weder `onsuccess` noch `onerror` noch `onblocked`. Sie bleibt für
+immer offen. Genau daran blieb die App früher stumm stehen.
+
+`js/db.js` schliesst seine Verbindung bei `versionchange` und begrenzt jeden
+Öffnungsversuch mit `DB_OPEN_TIMEOUT_MS` (8 s). `tests/db-tests.html` stellt den
+Fall nach; die Punkte hier prüfen ihn am Gerät.
 
 - [ ] Zwei Tabs derselben Version lassen sich parallel bedienen; Änderungen im einen Tab erscheinen im anderen nach `Übersicht` oder Reload.
-- [ ] Alter Tab offen lassen, neuen Tab mit erhöhter `DB_VERSION` laden: Der neue Tab öffnet die Datenbank, der alte meldet den Fehler sichtbar statt stillzustehen.
-- [ ] Nach dem Schliessen des alten Tabs arbeitet der neue Tab ohne Reload weiter.
-- [ ] Ein Datenbankfehler erscheint immer im roten Fehlerband; keine Aktion bleibt ohne sichtbare Reaktion.
+- [ ] Alter Tab offen lassen, neuen Tab mit erhöhter `DB_VERSION` laden: Der neue Tab öffnet die Datenbank, der alte meldet beim nächsten Klick einen sichtbaren Fehler statt stillzustehen.
+- [ ] Nach dem Schliessen des alten Tabs arbeitet der neue Tab weiter; ein Reload des alten Tabs genügt, um ihn wieder nutzbar zu machen.
+- [ ] Wird ein Tab während eines Speichervorgangs geschlossen, bleibt der andere bedienbar.
+- [ ] Ein Datenbankfehler erscheint immer im roten Fehlerband; keine Aktion bleibt ohne sichtbare Reaktion — spätestens nach 8 Sekunden.

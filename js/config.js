@@ -4,6 +4,10 @@ export const LEGACY_SCHEMA_MAX = 3;
 export const DB_NAME = 'schachtprotokollNext';
 export const DB_VERSION = 2;
 export const TRASH_RETENTION_DAYS = 30;
+// Notbremse für das Öffnen der Datenbank. Ein blockiertes Upgrade oder Löschen in
+// einem anderen Fenster lässt jede weitere open()-Anfrage endlos offen: Sie erhält
+// weder onsuccess noch onerror noch onblocked. Ohne diese Grenze wartet die App ewig.
+export const DB_OPEN_TIMEOUT_MS = 8000;
 
 export const STATUS = Object.freeze({
     NEW: 'neu',

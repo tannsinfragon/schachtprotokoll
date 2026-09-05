@@ -1,4 +1,4 @@
-import { DB_NAME, DB_VERSION, SCHEMA_VERSION, TRASH_RETENTION_DAYS } from './config.js';
+import { DB_NAME, DB_OPEN_TIMEOUT_MS, DB_VERSION, SCHEMA_VERSION, TRASH_RETENTION_DAYS } from './config.js';
 
 let connection;
 
@@ -14,6 +14,10 @@ export function openDatabase() {
     if (connection) return connection;
     const pending = new Promise((resolve, reject) => {
         const openRequest = indexedDB.open(DB_NAME, DB_VERSION);
+        let blockiert = false;
+        const notbremse = setTimeout(() => reject(new Error(blockiert
+            ? 'Die lokale Datenbank wird durch ein anderes Fenster blockiert. Bitte alle weiteren Tabs dieser App schliessen und neu laden.'
+            : 'Die lokale Datenbank antwortet nicht. Bitte alle weiteren Tabs dieser App schliessen und neu laden.')), DB_OPEN_TIMEOUT_MS);
         openRequest.onupgradeneeded = event => {
             const db = openRequest.result;
             const tx = openRequest.transaction;
@@ -73,12 +77,16 @@ export function openDatabase() {
             }
         };
         openRequest.onsuccess = () => {
+            clearTimeout(notbremse);
             const db = openRequest.result;
             db.onversionchange = () => { db.close(); if (connection === pending) connection = null; };
             resolve(db);
         };
-        openRequest.onerror = () => reject(openRequest.error);
-        openRequest.onblocked = () => reject(new Error('Die lokale Datenbank wird durch einen anderen Tab blockiert.'));
+        openRequest.onerror = () => { clearTimeout(notbremse); reject(openRequest.error); };
+        // onblocked meldet nur die eigene Anfrage. Steht sie hinter einem fremden,
+        // bereits blockierten Upgrade oder Löschen, bleibt sie ohne jedes Ereignis –
+        // dafür ist die Notbremse oben zuständig.
+        openRequest.onblocked = () => { blockiert = true; };
     });
     // Eine gescheiterte Verbindung darf nicht zwischengespeichert bleiben: sonst liefert
     // jeder spätere Aufruf denselben veralteten Fehler, bis die Seite neu geladen wird.

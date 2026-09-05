@@ -12,8 +12,9 @@ import {
     importProjectData, moveProjectToTrash, moveRecordToTrash, openDatabase, projectPut, projectsAll,
     projectTrashAll, purgeTrashProject, recordPut, recordsAll, restoreTrashProject, trashAll
 } from '../js/db.js';
+import { DB_NAME, DB_OPEN_TIMEOUT_MS, DB_VERSION } from '../js/config.js';
 import { newProject, newRecord } from '../js/model.js';
-import { finish, test } from './harness.js';
+import { finish, test, wait } from './harness.js';
 
 const NAME = 'Datenbanktest (automatisch)';
 await openDatabase();
@@ -80,6 +81,39 @@ await test('Endgültiges Löschen räumt alle Stores', async () => {
     if ((await trashAll()).some(item => item.projectId === projekt.id)) throw new Error('Papierkorb-Einträge blieben zurück');
     if ((await projectTrashAll()).some(item => item.id === projekt.id)) throw new Error('Projekt blieb im Papierkorb');
     if ((await projectsAll()).some(item => item.name === NAME)) throw new Error('Testprojekt blieb aktiv');
+});
+
+// Muss zuletzt laufen: dieser Test blockiert und löscht die Datenbank.
+await test('Blockierte Datenbank lässt openDatabase nicht endlos warten', async () => {
+    // Eine Verbindung, die versionchange ignoriert – so verhielt sich die frühere Testseite.
+    const stur = await new Promise((resolve, reject) => {
+        const anfrage = indexedDB.open(DB_NAME, DB_VERSION);
+        anfrage.onsuccess = () => resolve(anfrage.result);
+        anfrage.onerror = () => reject(anfrage.error);
+    });
+
+    // Das Löschen bleibt an der sturen Verbindung hängen. Die App-Verbindung schliesst
+    // sich brav bei versionchange, ihr nächstes open() steht damit hinter dem Löschen –
+    // und bekam früher weder onsuccess noch onerror noch onblocked.
+    let geloescht = false;
+    const loeschen = indexedDB.deleteDatabase(DB_NAME);
+    loeschen.onsuccess = () => { geloescht = true; };
+
+    // versionchange erreicht die App-Verbindung erst asynchron; vorher liefert
+    // openDatabase noch die zwischengespeicherte, bereits offene Verbindung.
+    await wait(500);
+
+    const start = Date.now();
+    let fehler = null;
+    try { await openDatabase(); } catch (error) { fehler = error; }
+    const dauer = Date.now() - start;
+
+    stur.close();
+    await new Promise(resolve => { if (geloescht) resolve(); else loeschen.onsuccess = resolve; loeschen.onerror = resolve; });
+
+    if (!fehler) throw new Error('openDatabase lieferte eine Verbindung, obwohl die Datenbank blockiert war');
+    if (dauer > DB_OPEN_TIMEOUT_MS + 4000) throw new Error(`Notbremse griff erst nach ${dauer} ms`);
+    if (!/blockiert|antwortet nicht/.test(fehler.message)) throw new Error(`Unerwartete Meldung: ${fehler.message}`);
 });
 
 finish();
