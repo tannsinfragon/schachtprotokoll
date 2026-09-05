@@ -3,8 +3,8 @@
   "short_name": "Schacht Next",
   "description": "Offline-Schachtprotokoll für die technische Felderfassung",
   "lang": "de-CH",
-  "theme_color": "#f3f7f8",
-  "background_color": "#eef3f4",
+  "theme_color": "#1e2a3a",
+  "background_color": "#f5f7fa",
   "display": "standalone",
   "orientation": "landscape",
   "scope": "./",
@@ -20,4 +20,3 @@
     { "src": "assets/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
-

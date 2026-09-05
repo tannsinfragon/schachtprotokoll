@@ -14,6 +14,9 @@ Anschliessend `http://localhost:8000/` öffnen. PWA-Installation, Kamera und Off
 
 ## Funktionen
 
+- Projektübersicht mit Suche, Standard-Projektdaten und Statusauswertung
+- projektbezogene Schacht-Erfassung mit eigener Nummernfolge
+- Einzel- und Sammelverschiebung von Schächten zwischen Projekten
 - Schachtübersicht mit Suche, Filtern, Sortierung und Mehrfachauswahl
 - achtstufiges Formular ohne Pflichtfelder
 - Autosave und Wiederaufnahme beim zuletzt bearbeiteten Schritt
@@ -23,7 +26,7 @@ Anschliessend `http://localhost:8000/` öffnen. PWA-Installation, Kamera und Off
 - Skizze mit Raster, Farben, Radiergummi, Rückgängig und Wiederherstellen
 - JSON-Import der bisherigen App bis Schema-Version 3
 - PDF-, XLSX-, JSON- und vollständiger ZIP-Export
-- heller und dunkler Modus
+- helle Darstellung
 - Offline-Nutzung nach dem ersten vollständigen Laden
 
 ## Datenhaltung
@@ -32,19 +35,25 @@ IndexedDB-Datenbank: `schachtprotokollNext`
 
 | Store | Inhalt |
 | --- | --- |
+| `projects` | aktive Projekte und Projektdaten |
+| `projectTrash` | gelöschte Projekte mit Löschzeitpunkt |
 | `records` | aktive Schächte und Originalmedien |
 | `trash` | gelöschte Schächte mit Löschzeitpunkt |
-| `settings` | Bereichsvoreinstellung, Sortierung, Vorschläge und Darstellung |
+| `settings` | Bereichsvoreinstellung, Sortierung und Vorschläge |
+
+Jeder Schacht ist über `projectId` genau einem Projekt zugeordnet. Beim Upgrade bestehender Installationen werden vorhandene Schächte dem Sammelprojekt `Bestehende Schächte` zugewiesen.
+
+Projekte können jederzeit gelöscht werden. Das Projekt und seine Schächte werden gemeinsam für 30 Tage aufbewahrt. Bei der Wiederherstellung werden zuvor aktive Schächte wiederhergestellt; zuvor gelöschte Schächte bleiben im Papierkorb.
 
 Die Daten liegen unverschlüsselt im jeweiligen Browserprofil. Ein Wechsel des Browserprofils oder das Löschen der Browserdaten entfernt die lokalen Datensätze. Regelmässige JSON- oder ZIP-Backups sind erforderlich.
 
 ## Import
 
-Der Import erkennt Backups von `Schachtprotokoll Next` sowie JSON-Backups der bisherigen App bis Schema-Version 3. Frühere Lagewerte werden beim Import bewusst verworfen und nicht in das neue Datenmodell übernommen. Importierte Altbestände erhalten den Status `In Bearbeitung`.
+Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backups der bisherigen App bis Schema-Version 3. Projekt-Backups stellen Projekte und Schächte anhand ihrer IDs wieder her. Ältere Backups werden in das geöffnete Projekt importiert. Frühere Lagewerte werden bewusst verworfen. Importierte Altbestände erhalten den Status `In Bearbeitung`.
 
 ## Export
 
-- PDF-Vorschau und Einzel- oder Sammel-PDF
+- projektbezogene PDF-Vorschau und Einzel- oder Sammel-PDF
 - separates PDF pro Schacht als ZIP
 - XLSX-Übersicht mit einer Zeile pro Schacht
 - JSON-Backup inklusive Medien
@@ -77,4 +86,3 @@ Der Import erkennt Backups von `Schachtprotokoll Next` sowie JSON-Backups der bi
 - lokaler ZIP-Writer aus der bestehenden App
 
 Alle Laufzeitdateien sind lokal eingebunden. Die App lädt im Betrieb keine Bibliotheken aus dem Internet.
-

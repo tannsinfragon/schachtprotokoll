@@ -3,26 +3,24 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#f3f7f8">
-    <meta name="description" content="Offline-Schachtprotokoll für die technische Felderfassung">
+    <meta name="theme-color" content="#1e2a3a">
+    <meta name="description" content="Schachtprotokoll">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="./assets/icons/icon-192x192.png">
     <link rel="stylesheet" href="./styles.css">
-    <title>Schachtprotokoll Next</title>
+    <title>Schachtprotokoll</title>
 </head>
 <body>
     <header class="app-header">
-        <button class="brand" type="button" data-action="show-overview" aria-label="Schachtübersicht öffnen">
-            <img src="./assets/logo.png" alt="Firmenlogo">
-            <span><strong>Schachtprotokoll</strong><small>Technische Felderfassung</small></span>
+        <button class="brand" type="button" data-action="show-projects" aria-label="Projektübersicht öffnen">
+            <img src="./assets/logo.png" alt="Firmenlogo" width="112" height="52">
+            <span><strong>Schachtprotokoll</strong></span>
         </button>
         <nav class="header-actions" aria-label="Hauptnavigation">
-            <button type="button" class="button button--primary" data-action="new-record">Neuer Schacht</button>
-            <button type="button" class="button button--quiet" data-action="show-overview">Übersicht</button>
+            <button type="button" class="button button--quiet" data-action="show-projects">Projekte</button>
             <button type="button" class="button button--quiet" data-action="show-trash">Papierkorb <span id="trash-count" class="count">0</span></button>
-            <button type="button" class="icon-button" data-action="toggle-theme" aria-label="Darstellung wechseln" title="Hell-/Dunkelmodus">◐</button>
         </nav>
     </header>
 
@@ -30,21 +28,63 @@
     <div id="error-banner" class="system-banner system-banner--error" hidden></div>
 
     <main>
-        <section id="overview-view" class="view" aria-labelledby="overview-title">
+        <section id="projects-view" class="view" aria-labelledby="projects-title">
+            <div class="page-heading">
+                <div><h1 id="projects-title">Projektübersicht</h1><p id="projects-summary" class="page-subtitle">0 Projekte</p></div>
+                <div class="page-actions">
+                    <button type="button" class="button button--primary button--large" data-action="new-project">Projekt erstellen</button>
+                    <details class="project-page-menu">
+                        <summary class="icon-button" aria-label="Weitere Aktionen">⋯</summary>
+                        <div class="project-page-menu__panel">
+                            <button type="button" class="button button--quiet" data-action="import-json-project">Projekt-Backup importieren</button>
+                            <button type="button" class="button button--quiet" data-action="show-trash">Papierkorb</button>
+                        </div>
+                    </details>
+                </div>
+            </div>
+            <section class="toolbar toolbar--projects" aria-label="Projekte suchen">
+                <label class="search-field"><span>Projekt suchen</span><input id="project-search" type="search" placeholder="Name, Nummer, Auftraggeber oder Gemeinde" autocomplete="off"></label>
+            </section>
+            <section class="project-viewbar" aria-label="Ansicht der Projektliste">
+                <span class="project-viewbar__label" id="project-view-label">Ansicht</span>
+                <div class="view-toggle" role="group" aria-labelledby="project-view-label">
+                    <button id="project-view-cards" type="button" class="button" data-action="set-project-view" data-view-mode="cards" aria-pressed="true" aria-label="Kachelansicht"><svg class="view-toggle__icon view-toggle__icon--grid" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 2h7v7H2V2Zm9 0h7v7h-7V2ZM2 11h7v7H2v-7Zm9 0h7v7h-7v-7Z"/></svg></button>
+                    <button id="project-view-list" type="button" class="button" data-action="set-project-view" data-view-mode="list" aria-pressed="false" aria-label="Listenansicht"><svg class="view-toggle__icon view-toggle__icon--list" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 3h16v3H2V3Zm0 5.5h16v3H2v-3ZM2 14h16v3H2v-3Z"/></svg></button>
+                </div>
+            </section>
+            <div id="projects-empty" class="empty-state">
+                <h2>Noch keine Projekte vorhanden</h2>
+            </div>
+            <div id="projects-grid" class="projects-grid"></div>
+        </section>
+
+        <section id="overview-view" class="view" hidden aria-labelledby="overview-title">
             <div class="page-heading">
                 <div>
-                    <p class="eyebrow">Lokale Datensätze</p>
+                    <button type="button" class="button button--ghost breadcrumb-button" data-action="show-projects">← Projekte</button>
                     <h1 id="overview-title">Schachtübersicht</h1>
+                    <p id="project-context" class="eyebrow"></p>
                     <p id="overview-summary" class="page-subtitle">0 Schächte</p>
                 </div>
                 <div class="page-actions">
+                    <button type="button" class="button button--quiet" data-action="edit-current-project">Projekt bearbeiten</button>
                     <button type="button" class="button button--quiet" data-action="import-json">JSON importieren</button>
                     <button type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
                 </div>
             </div>
 
+            <section id="project-export-bar" class="selection-bar project-export-bar" aria-label="Gesamtprojekt exportieren">
+                <span>Gesamtprojekt exportieren</span>
+                <button type="button" class="button button--quiet" data-export="project-pdf-preview">PDF-Vorschau</button>
+                <button type="button" class="button button--quiet" data-export="project-pdf-combined">Sammel-PDF</button>
+                <button type="button" class="button button--quiet" data-export="project-pdf-separate">PDF einzeln</button>
+                <button type="button" class="button button--quiet" data-export="project-xlsx">Excel</button>
+                <button type="button" class="button button--quiet" data-export="project-json">JSON</button>
+                <button type="button" class="button button--primary" data-export="project-zip">ZIP komplett</button>
+            </section>
+
             <section class="toolbar" aria-label="Suche und Filter">
-                <label class="search-field"><span>Schacht-Nummer suchen</span><input id="filter-search" type="search" placeholder="z. B. 1042" autocomplete="off"></label>
+                <label class="search-field"><span>Schacht-Nr.</span><input id="filter-search" type="search" placeholder="z. B. 1042" autocomplete="off"></label>
                 <label><span>Gemeinde</span><select id="filter-gemeinde"><option value="">Alle Gemeinden</option></select></label>
                 <label><span>Strasse</span><select id="filter-strasse"><option value="">Alle Strassen</option></select></label>
                 <label><span>Status</span><select id="filter-status"><option value="">Alle Status</option><option value="neu">Neu</option><option value="in_bearbeitung">In Bearbeitung</option><option value="exportiert">Exportiert</option></select></label>
@@ -59,14 +99,12 @@
                 <button type="button" class="button button--quiet" data-export="xlsx">Excel</button>
                 <button type="button" class="button button--quiet" data-export="json">JSON</button>
                 <button type="button" class="button button--primary" data-export="zip">ZIP komplett</button>
+                <button type="button" class="button button--quiet" data-action="move-selected">Verschieben</button>
                 <button type="button" class="button button--ghost" data-action="clear-selection">Auswahl aufheben</button>
             </section>
 
             <div id="records-empty" class="empty-state">
-                <div class="empty-symbol" aria-hidden="true">◎</div>
                 <h2>Noch keine Schächte erfasst</h2>
-                <p>Der erste Datensatz wird vollständig lokal auf diesem Gerät gespeichert.</p>
-                <button type="button" class="button button--primary button--large" data-action="new-record">Ersten Schacht erfassen</button>
             </div>
 
             <div id="records-table-wrap" class="table-card" hidden>
@@ -79,11 +117,12 @@
 
         <section id="trash-view" class="view" hidden aria-labelledby="trash-title">
             <div class="page-heading">
-                <div><p class="eyebrow">30 Tage Aufbewahrung</p><h1 id="trash-title">Papierkorb</h1><p class="page-subtitle">Gelöschte Datensätze werden automatisch endgültig entfernt.</p></div>
-                <button type="button" class="button button--quiet" data-action="show-overview">Zur Übersicht</button>
+                <div><p id="trash-retention" class="eyebrow">30 Tage Aufbewahrung</p><h1 id="trash-title">Papierkorb</h1><p class="page-subtitle">Gelöschte Datensätze werden automatisch endgültig entfernt.</p></div>
+                <button type="button" class="button button--quiet" data-action="show-projects">Zur Projektübersicht</button>
             </div>
             <div id="trash-empty" class="empty-state"><div class="empty-symbol" aria-hidden="true">□</div><h2>Papierkorb ist leer</h2></div>
-            <div id="trash-list" class="trash-list"></div>
+            <section id="trash-projects-section"><h2>Projekte</h2><div id="project-trash-list" class="trash-list"></div></section>
+            <section id="trash-records-section"><h2>Schächte</h2><div id="trash-list" class="trash-list"></div></section>
         </section>
 
         <section id="form-view" class="view form-view" hidden aria-labelledby="form-title">
@@ -117,7 +156,7 @@
                         <div class="form-grid">
                             <label><span>Gemeinde</span><input data-field="allgemein.gemeinde" type="text" maxlength="120" autocomplete="address-level2"></label>
                             <label><span>Strasse / Ort</span><input data-field="allgemein.strasse" type="text" maxlength="160" autocomplete="street-address"></label>
-                            <label><span>Schacht-Nummer</span><input data-field="allgemein.nummer" type="text" maxlength="80" inputmode="numeric"><small id="nummer-hint" class="field-hint"></small></label>
+                            <label><span>Schacht-Nummer</span><input id="allgemein-nummer" data-field="allgemein.nummer" type="text" maxlength="80" inputmode="numeric" aria-describedby="nummer-hint"><small id="nummer-hint" class="field-hint"></small></label>
                             <label><span>Parzellen-Nummer</span><input data-field="allgemein.parzelle" type="text" maxlength="80"></label>
                             <label><span>Aufnahmedatum</span><input data-field="allgemein.aufnahmedatum" type="date"></label>
                             <label><span>Visum / Kürzel</span><input data-field="allgemein.visum" type="text" maxlength="40"></label>
@@ -169,10 +208,10 @@
                     <section class="form-step" data-step="6" hidden aria-labelledby="step-title-6">
                         <div class="step-heading"><span>06</span><div><h2 id="step-title-6">Skizze</h2><p>Leitungsverlauf und Besonderheiten</p></div></div>
                         <div class="sketch-toolbar" role="toolbar" aria-label="Skizzenwerkzeuge">
-                            <button type="button" class="tool-button is-active" data-sketch-tool="pen" data-color="#172434">Schwarz</button>
-                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#c6362f">Rot</button>
-                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#2e66a3">Blau</button>
-                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#33765a">Grün</button>
+                            <button type="button" class="tool-button is-active" data-sketch-tool="pen" data-color="#000000">Schwarz</button>
+                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#e53935">Rot</button>
+                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#1e88e5">Blau</button>
+                            <button type="button" class="tool-button" data-sketch-tool="pen" data-color="#43a047">Grün</button>
                             <button type="button" class="tool-button" data-sketch-tool="eraser">Radiergummi</button>
                             <button type="button" class="tool-button" data-sketch-action="undo">Rückgängig</button>
                             <button type="button" class="tool-button" data-sketch-action="redo">Wiederherstellen</button>
@@ -225,6 +264,49 @@
                 <label class="span-2"><span>Notiz</span><textarea id="line-notiz" rows="3" maxlength="500"></textarea></label>
             </div>
             <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-line-dialog">Abbrechen</button><button type="submit" class="button button--primary" value="default">Leitung speichern</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="project-dialog" class="modal">
+        <form method="dialog" id="project-form" class="modal-card">
+            <div class="modal-heading"><div><p class="eyebrow">Projektdaten</p><h2 id="project-dialog-title">Projekt erstellen</h2></div><button type="button" class="icon-button" data-action="close-project-dialog" aria-label="Schliessen">×</button></div>
+            <input id="project-id" type="hidden">
+            <div class="form-grid form-grid--compact">
+                <label><span>Projektname *</span><input id="project-name" type="text" maxlength="160" required></label>
+                <label><span>Projektnummer</span><input id="project-nummer" type="text" maxlength="80"></label>
+                <label><span>Auftraggeber</span><input id="project-auftraggeber" type="text" maxlength="160"></label>
+                <label><span>Gemeinde</span><input id="project-gemeinde" type="text" maxlength="120"></label>
+                <label><span>Startdatum</span><input id="project-startdatum" type="date"></label>
+                <label><span>Enddatum</span><input id="project-enddatum" type="date"></label>
+                <label class="span-2"><span>Beschreibung</span><textarea id="project-beschreibung" rows="4" maxlength="2000"></textarea></label>
+            </div>
+            <div id="project-form-errors" class="review-hints" hidden></div>
+            <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-project-dialog">Abbrechen</button><button type="submit" class="button button--primary">Projekt speichern</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="move-dialog" class="modal">
+        <form method="dialog" id="move-form" class="modal-card modal-card--small">
+            <div class="modal-heading"><div><p class="eyebrow">Projektzuordnung</p><h2>Schächte verschieben</h2></div><button type="button" class="icon-button" data-action="close-move-dialog" aria-label="Schliessen">×</button></div>
+            <p id="move-summary" class="page-subtitle"></p>
+            <label><span>Zielprojekt</span><select id="move-project" required></select></label>
+            <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-move-dialog">Abbrechen</button><button type="submit" class="button button--primary">Verschieben</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="record-project-dialog" class="modal">
+        <form method="dialog" id="record-project-form" class="modal-card modal-card--small">
+            <div class="modal-heading"><div><p class="eyebrow">Neuer Schacht</p><h2>Projekt auswählen</h2></div><button type="button" class="icon-button" data-action="close-record-project-dialog" aria-label="Schliessen">×</button></div>
+            <label><span>Zielprojekt</span><select id="record-project" required></select></label>
+            <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-record-project-dialog">Abbrechen</button><button type="submit" class="button button--primary">Schacht erfassen</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="modal" aria-labelledby="confirm-dialog-title">
+        <form method="dialog" id="confirm-form" class="modal-card modal-card--small">
+            <div class="modal-heading"><div><p class="eyebrow">Bestätigung</p><h2 id="confirm-dialog-title">Aktion bestätigen</h2></div><button type="submit" class="icon-button" value="cancel" aria-label="Abbrechen">×</button></div>
+            <p id="confirm-dialog-message" class="page-subtitle"></p>
+            <div class="modal-actions"><button type="submit" class="button button--quiet" value="cancel" autofocus>Abbrechen</button><button id="confirm-dialog-submit" type="submit" class="button button--danger" value="confirm">Bestätigen</button></div>
         </form>
     </dialog>
 

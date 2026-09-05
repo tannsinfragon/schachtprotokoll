@@ -4,20 +4,20 @@ const clone = value => structuredClone(value);
 const now = () => new Date().toISOString();
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function newRecord({ suggestions = {}, enabledSections = SECTION_DEFAULTS, nummer = '' } = {}) {
+function recordTemplate(projectId = '') {
     const timestamp = now();
     return {
         id: crypto.randomUUID(),
+        projectId,
         schemaVersion: SCHEMA_VERSION,
         status: STATUS.NEW,
         currentStep: 1,
-        enabledSections: { ...SECTION_DEFAULTS, ...enabledSections },
+        enabledSections: { ...SECTION_DEFAULTS },
         createdAt: timestamp,
         updatedAt: timestamp,
         lastExportedAt: null,
         allgemein: {
-            gemeinde: suggestions.gemeinde || '', strasse: suggestions.strasse || '', nummer,
-            parzelle: suggestions.parzelle || '', aufnahmedatum: today(), visum: suggestions.visum || '', notiz: ''
+            gemeinde: '', strasse: '', nummer: '', parzelle: '', aufnahmedatum: today(), visum: '', notiz: ''
         },
         deckel: { form: '', durchmesser: '', material: '', verschluss: '', oberflaechenzulauf: '', zugaenglichkeit: '', baujahr: '' },
         schacht: { typ: '', medium: '', material: '', dimension: '', sohle: '', einstieg: '', einstieghilfe: '', eigentuemer: '', baujahr: '', zustand: '' },
@@ -28,13 +28,60 @@ export function newRecord({ suggestions = {}, enabledSections = SECTION_DEFAULTS
     };
 }
 
+export function newProject(values = {}) {
+    const timestamp = now();
+    return normaliseProject({
+        id: crypto.randomUUID(), schemaVersion: SCHEMA_VERSION,
+        name: '', nummer: '', auftraggeber: '', gemeinde: '', beschreibung: '', startdatum: '', enddatum: '',
+        createdAt: timestamp, updatedAt: timestamp, ...values
+    });
+}
+
+export function normaliseProject(input) {
+    const timestamp = now();
+    const project = input && typeof input === 'object' ? clone(input) : {};
+    return {
+        id: project.id || crypto.randomUUID(), schemaVersion: SCHEMA_VERSION,
+        name: String(project.name || '').trim(), nummer: String(project.nummer || '').trim(),
+        auftraggeber: String(project.auftraggeber || '').trim(), gemeinde: String(project.gemeinde || '').trim(),
+        beschreibung: String(project.beschreibung || '').trim(), startdatum: String(project.startdatum || ''),
+        enddatum: String(project.enddatum || ''), createdAt: project.createdAt || timestamp, updatedAt: project.updatedAt || timestamp
+    };
+}
+
+export function validationHintsProject(project, projects = [], projectTrash = []) {
+    const hints = [];
+    const name = String(project?.name || '').trim();
+    const nummer = String(project?.nummer || '').trim().toLocaleLowerCase('de-CH');
+    if (!name) hints.push({ field: 'name', text: 'Projektname ist erforderlich.' });
+    if (nummer && [...projects, ...projectTrash].some(other => other.id !== project.id && String(other.nummer || '').trim().toLocaleLowerCase('de-CH') === nummer)) {
+        hints.push({ field: 'nummer', text: 'Diese Projektnummer ist bereits vorhanden.' });
+    }
+    if (project?.startdatum && project?.enddatum && project.enddatum < project.startdatum) {
+        hints.push({ field: 'enddatum', text: 'Das Enddatum darf nicht vor dem Startdatum liegen.' });
+    }
+    return hints;
+}
+
+export function newRecord({ projectId, suggestions = {}, enabledSections = SECTION_DEFAULTS, nummer = '' } = {}) {
+    if (!projectId) throw new Error('Für einen neuen Schacht ist ein Projekt erforderlich.');
+    const record = recordTemplate(projectId);
+    record.enabledSections = { ...SECTION_DEFAULTS, ...enabledSections };
+    record.allgemein = {
+        ...record.allgemein, gemeinde: suggestions.gemeinde || '', strasse: suggestions.strasse || '', nummer,
+        parzelle: suggestions.parzelle || '', visum: suggestions.visum || ''
+    };
+    return record;
+}
+
 export function normaliseRecord(input) {
-    const base = newRecord();
     const record = clone(input || {});
+    const base = recordTemplate(record.projectId || '');
     return {
         ...base,
         ...record,
         id: record.id || crypto.randomUUID(),
+        projectId: record.projectId || '',
         schemaVersion: SCHEMA_VERSION,
         status: [STATUS.NEW, STATUS.EDITING, STATUS.EXPORTED].includes(record.status) ? record.status : STATUS.EDITING,
         currentStep: Math.min(8, Math.max(1, Number(record.currentStep) || 1)),
@@ -51,8 +98,9 @@ export function normaliseRecord(input) {
     };
 }
 
-export function nextShaftNumber(records) {
+export function nextShaftNumber(records, projectId) {
     const numeric = records
+        .filter(record => !projectId || record.projectId === projectId)
         .map(record => String(record.allgemein?.nummer || '').trim())
         .filter(value => /^\d+$/.test(value))
         .map(value => ({ value: Number(value), width: value.length }))
@@ -61,7 +109,7 @@ export function nextShaftNumber(records) {
     return String(numeric[0].value + 1).padStart(numeric[0].width, '0');
 }
 
-export function validationHints(record, records = []) {
+export function validationHints(record, records = [], projectId = record?.projectId) {
     const hints = [];
     const add = (field, text) => hints.push({ field, text });
     const general = record.allgemein || {};
@@ -69,7 +117,7 @@ export function validationHints(record, records = []) {
     if (!general.nummer) add('allgemein.nummer', 'Schacht-Nummer ist leer.');
     if (!general.aufnahmedatum) add('allgemein.aufnahmedatum', 'Aufnahmedatum ist leer.');
     if (general.nummer && !/^\d+$/.test(general.nummer.trim())) add('allgemein.nummer', 'Die Schacht-Nummer ist nicht rein numerisch und wird nicht automatisch erhöht.');
-    if (general.nummer && records.some(other => other.id !== record.id && String(other.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === general.nummer.trim().toLocaleLowerCase('de-CH'))) {
+    if (general.nummer && records.some(other => other.id !== record.id && other.projectId === projectId && String(other.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === general.nummer.trim().toLocaleLowerCase('de-CH'))) {
         add('allgemein.nummer', 'Diese Schacht-Nummer ist bereits vorhanden.');
     }
     [['deckel.baujahr', record.deckel?.baujahr], ['schacht.baujahr', record.schacht?.baujahr]].forEach(([field, value]) => {
@@ -90,7 +138,7 @@ export function suggestionsFromRecord(record) {
     return { gemeinde: data.gemeinde || '', strasse: data.strasse || '', parzelle: data.parzelle || '', visum: data.visum || '' };
 }
 
-function dataUrlToBlob(dataUrl) {
+export function dataUrlToBlob(dataUrl) {
     if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return null;
     const [meta, payload] = dataUrl.split(',', 2);
     const mime = /data:([^;]+)/.exec(meta)?.[1] || 'application/octet-stream';
@@ -98,12 +146,14 @@ function dataUrlToBlob(dataUrl) {
     return new Blob([bytes], { type: mime });
 }
 
-export function migrateLegacyRecord(raw) {
+export function migrateLegacyRecord(raw, { projectId = '' } = {}) {
     const legacy = clone(raw || {});
     delete legacy.koordinaten_e;
     delete legacy.koordinaten_n;
     delete legacy.koordinaten_z;
+    if (!projectId) throw new Error('Für den Import älterer Schächte ist ein geöffnetes Projekt erforderlich.');
     const record = newRecord({
+        projectId,
         enabledSections: {
             deckel: legacy.formular_umfang?.deckel ?? true,
             schacht: legacy.formular_umfang?.schacht ?? true,
@@ -156,4 +206,3 @@ export function legacyPayloadRecords(payload) {
     const records = Array.isArray(payload) ? payload : Array.isArray(payload?.records) ? payload.records : [payload];
     return records.filter(item => item && typeof item === 'object');
 }
-

@@ -1,8 +1,8 @@
-export const APP_VERSION = '1.0.0';
-export const SCHEMA_VERSION = 1;
+export const APP_VERSION = '2.0.1';
+export const SCHEMA_VERSION = 2;
 export const LEGACY_SCHEMA_MAX = 3;
 export const DB_NAME = 'schachtprotokollNext';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 export const TRASH_RETENTION_DAYS = 30;
 
 export const STATUS = Object.freeze({
@@ -61,4 +61,3 @@ export const OPTION_LABELS = Object.freeze({
     verkalkt: 'verkalkt', schlecht_eingefuhrt: 'schlecht eingeführt', nicht_verputzt: 'nicht verputzt',
     wurzeleinwuchs: 'Wurzeleinwuchs', undicht: 'undicht'
 });
-

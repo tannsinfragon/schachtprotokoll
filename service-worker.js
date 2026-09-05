@@ -1,16 +1,26 @@
-const VERSION = '1.0.0';
+const VERSION = '2.0.1';
 const CACHE = `schachtprotokoll-next-${VERSION}`;
-const ASSETS = [
+const SHELL = [
     './', './index.html', './styles.css', './manifest.json',
     './js/config.js', './js/db.js', './js/model.js', './js/sketch.js', './js/export.js', './js/app.js',
-    './assets/logo.png', './assets/vendor/zip-writer.js', './assets/vendor/jspdf.umd.min.js',
-    './assets/vendor/jspdf.plugin.autotable.min.js', './assets/vendor/xlsx.full.min.js',
-    './assets/fonts/Figtree-Regular.ttf', './assets/fonts/Figtree-SemiBold.ttf', './assets/fonts/Figtree-Bold.ttf',
+    './assets/vendor/zip-writer.js', './assets/vendor/jspdf.umd.min.js',
+    './assets/vendor/jspdf.plugin.autotable.min.js', './assets/vendor/xlsx.full.min.js'
+];
+const MEDIA = [
+    './assets/logo.png',
+    './assets/fonts/Figtree-Regular.ttf', './assets/fonts/Figtree-Medium.ttf',
+    './assets/fonts/Figtree-SemiBold.ttf', './assets/fonts/Figtree-Bold.ttf',
+    './assets/fonts/KlintforBKW-Regular.ttf', './assets/fonts/KlintforBKW-Bold.ttf',
+    './assets/fonts/KlintforBKW-Italic.ttf', './assets/fonts/KlintforBKW-BoldItalic.ttf',
     './assets/icons/icon-192x192.png', './assets/icons/icon-512x512.png'
 ];
 
 self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+    event.waitUntil(caches.open(CACHE).then(async cache => {
+        await cache.addAll(SHELL);
+        await Promise.all(MEDIA.map(asset => cache.add(asset).catch(error => console.warn(`Nicht zwischengespeichert: ${asset}`, error))));
+        await self.skipWaiting();
+    }));
 });
 
 self.addEventListener('activate', event => {
@@ -34,4 +44,3 @@ self.addEventListener('fetch', event => {
         return response;
     })));
 });
-

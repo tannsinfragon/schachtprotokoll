@@ -1,24 +1,28 @@
-import { APP_VERSION, OPTION_LABELS, SECTION_DEFAULTS, STATUS, STATUS_LABELS, STEPS, ZUSTAND_GRUPPEN } from './config.js';
+import { APP_VERSION, OPTION_LABELS, SECTION_DEFAULTS, STATUS, STATUS_LABELS, STEPS, TRASH_RETENTION_DAYS, ZUSTAND_GRUPPEN } from './config.js';
 import {
-    cleanupTrash, moveRecordToTrash, openDatabase, recordPut, recordsAll, recordsPutMany,
-    restoreTrashRecord, settingGet, settingSet, trashAll, trashDelete
+    cleanupTrash, importProjectData, moveProjectToTrash, moveRecordsToProject, moveRecordToTrash, openDatabase,
+    projectPut, projectsAll, projectTrashAll, purgeTrashProject, recordPut, recordsAll, recordsPutMany,
+    restoreTrashProject, restoreTrashRecord, settingGet, settingSet, trashAll, trashDelete
 } from './db.js';
 import {
-    legacyPayloadRecords, migrateLegacyRecord, newRecord, nextShaftNumber, normaliseRecord,
-    suggestionsFromRecord, validationHints
+    dataUrlToBlob, legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, nextShaftNumber,
+    normaliseProject, normaliseRecord, suggestionsFromRecord, validationHints, validationHintsProject
 } from './model.js';
 import { SketchPad } from './sketch.js';
 import {
-    completeZipBlob, downloadBlob, jsonBlob, pdfBlob, recordFilename, safeFilename,
+    completeZipBlob, downloadBlob, jsonBlob, pdfBlob, projectFilename, recordFilename,
     separatePdfZipBlob, xlsxBlob
 } from './export.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
 const state = {
-    records: [], trash: [], current: null, currentStep: 1, selected: new Set(),
-    autosaveTimer: null, dirty: false, saving: false, sketch: null, photoUrls: [],
-    cameraStream: null, previewBlob: null, previewUrl: null, filteredRecords: [], toastTimer: null
+    projects: [], projectTrash: [], records: [], trash: [], currentProject: null, current: null,
+    currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
+    autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
+    cameraStream: null, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
+    confirmResolve: null,
+    projectViewMode: 'cards'
 };
 
 function escapeHtml(value) {
@@ -60,10 +64,44 @@ function showError(error) {
 
 function clearError() { $('#error-banner').hidden = true; }
 
+function askConfirmation({ title, message, confirmLabel = 'Bestätigen', danger = true } = {}) {
+    const dialog = $('#confirm-dialog');
+    if (!dialog || dialog.open) return Promise.resolve(false);
+    $('#confirm-dialog-title').textContent = title || 'Aktion bestätigen';
+    $('#confirm-dialog-message').textContent = message || '';
+    const submit = $('#confirm-dialog-submit');
+    submit.textContent = confirmLabel;
+    submit.classList.toggle('button--danger', danger);
+    submit.classList.toggle('button--primary', !danger);
+    return new Promise(resolve => {
+        state.confirmResolve = resolve;
+        dialog.showModal();
+    });
+}
+
+function resolveConfirmation(confirmed) {
+    const resolve = state.confirmResolve;
+    state.confirmResolve = null;
+    const dialog = $('#confirm-dialog');
+    if (dialog?.open) {
+        dialog.returnValue = confirmed ? 'confirm' : 'cancel';
+        dialog.close();
+    }
+    resolve?.(confirmed);
+}
+
 async function refreshData() {
-    [state.records, state.trash] = await Promise.all([recordsAll(), trashAll()]);
-    state.records = state.records.map(normaliseRecord);
-    $('#trash-count').textContent = String(state.trash.length);
+    const [projects, projectTrash, records, trash] = await Promise.all([projectsAll(), projectTrashAll(), recordsAll(), trashAll()]);
+    state.projects = (Array.isArray(projects) ? projects : []).map(normaliseProject);
+    state.projectTrash = (Array.isArray(projectTrash) ? projectTrash : []).map(item => ({ ...normaliseProject(item), deletedAt: item.deletedAt }));
+    state.records = (Array.isArray(records) ? records : []).filter(record => record && typeof record === 'object').map(normaliseRecord);
+    state.trash = (Array.isArray(trash) ? trash : []).filter(record => record && typeof record === 'object');
+    if (state.currentProject) state.currentProject = state.projects.find(project => project.id === state.currentProject.id) || null;
+    $('#trash-count').textContent = String(state.trash.length + state.projectTrash.length);
+}
+
+function projectRecords(projectId = state.currentProject?.id) {
+    return projectId ? state.records.filter(record => record.projectId === projectId) : [];
 }
 
 function activeSteps(record = state.current) {
@@ -72,43 +110,75 @@ function activeSteps(record = state.current) {
 }
 
 function view(name) {
+    $('#projects-view').hidden = name !== 'projects';
     $('#overview-view').hidden = name !== 'overview';
     $('#trash-view').hidden = name !== 'trash';
     $('#form-view').hidden = name !== 'form';
     window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-async function showOverview() {
-    await saveCurrent(true);
+async function showProjects() {
+    await saveCurrent();
     await refreshData();
+    state.current = null;
+    state.currentProject = null;
+    state.selected.clear();
+    renderProjects();
+    view('projects');
+}
+
+async function showOverview() {
+    await saveCurrent();
+    await refreshData();
+    if (!state.currentProject) { renderProjects(); view('projects'); return; }
     renderOverview();
     view('overview');
 }
 
 async function showTrash() {
-    await saveCurrent(true);
+    await saveCurrent();
     await refreshData();
     renderTrash();
     view('trash');
 }
 
 async function createRecord() {
-    await saveCurrent(true);
+    if (!state.currentProject) {
+        if (!state.projects.length) {
+            openProjectDialog(null, true);
+            toast('Für den Schacht wird zuerst ein Projekt erstellt.');
+            return;
+        }
+        if (state.projects.length === 1) {
+            state.currentProject = state.projects[0];
+            state.selected.clear();
+            renderOverview();
+            view('overview');
+        } else {
+            openRecordProjectDialog();
+            return;
+        }
+    }
+    await saveCurrent();
     const [preset, suggestions] = await Promise.all([
         settingGet('sectionPreset', SECTION_DEFAULTS),
         settingGet('suggestions', {})
     ]);
-    const record = newRecord({ suggestions, enabledSections: preset, nummer: nextShaftNumber(state.records) });
+    const record = newRecord({
+        projectId: state.currentProject.id,
+        suggestions: { ...suggestions, gemeinde: state.currentProject.gemeinde || suggestions.gemeinde || '' },
+        enabledSections: preset, nummer: nextShaftNumber(state.records, state.currentProject.id)
+    });
     await recordPut(record);
     state.records.push(record);
     openRecord(record.id);
 }
 
 async function openRecord(id) {
-    await saveCurrent(true);
+    await saveCurrent();
     await refreshData();
     const record = state.records.find(item => item.id === id);
-    if (!record) { toast('Schacht wurde nicht gefunden.'); return; }
+    if (!record || record.projectId !== state.currentProject?.id) { toast('Schacht wurde im geöffneten Projekt nicht gefunden.'); return; }
     state.current = structuredClone(record);
     state.currentStep = activeSteps(state.current).some(step => step.number === state.current.currentStep) ? state.current.currentStep : 1;
     state.dirty = false;
@@ -133,9 +203,10 @@ async function fillForm() {
 }
 
 function renderForm() {
+    if (!state.current) return;
     const general = state.current.allgemein;
     $('#form-title').textContent = general.nummer ? `Schacht ${general.nummer}` : 'Schacht ohne Nummer';
-    $('#form-location').textContent = [general.gemeinde, general.strasse].filter(Boolean).join(' · ') || 'Neuer Schacht';
+    $('#form-location').textContent = [state.currentProject?.nummer, state.currentProject?.name, general.gemeinde, general.strasse].filter(Boolean).join(' · ') || 'Neuer Schacht';
     renderStepNavigation();
     if (state.currentStep === 8) renderReview();
 }
@@ -162,7 +233,7 @@ async function goToStep(number) {
     state.current.currentStep = number;
     state.dirty = true;
     renderStepNavigation();
-    await saveCurrent(true);
+    await saveCurrent();
     $('#step-viewport').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
@@ -181,44 +252,180 @@ function markEdited() {
     }
     state.dirty = true;
     $('#save-status').textContent = 'Speichert …';
-    $('#save-status').style.color = 'var(--warning)';
+    $('#save-status').classList.add('save-status--saving');
+    $('#save-status').classList.remove('save-status--error');
     clearTimeout(state.autosaveTimer);
     state.autosaveTimer = setTimeout(() => saveCurrent(), 500);
 }
 
-async function saveCurrent(force = false) {
+async function saveCurrent() {
     clearTimeout(state.autosaveTimer);
-    if (!state.current || state.saving || (!state.dirty && !force)) return;
-    if (!state.dirty && force) return;
-    state.saving = true;
+    if (!state.current) return;
+    while (state.saving) await state.saving;
+    if (!state.dirty) return;
+    state.saving = persistCurrent();
+    try { await state.saving; } finally { state.saving = null; }
+}
+
+async function persistCurrent() {
+    const record = state.current;
+    state.dirty = false;
     try {
         const sketchData = state.sketch.serialize();
-        state.current.skizze.strokes = sketchData.strokes;
-        state.current.skizze.grid = sketchData.grid;
-        state.current.skizze.image = await state.sketch.toBlob();
-        state.current.currentStep = state.currentStep;
-        state.current.updatedAt = new Date().toISOString();
-        await recordPut(state.current);
+        record.skizze.strokes = sketchData.strokes;
+        record.skizze.grid = sketchData.grid;
+        record.skizze.image = await state.sketch.toBlob();
+        record.currentStep = state.currentStep;
+        record.updatedAt = new Date().toISOString();
+        await recordPut(record);
         await Promise.all([
-            settingSet('sectionPreset', state.current.enabledSections),
-            settingSet('suggestions', suggestionsFromRecord(state.current))
+            settingSet('sectionPreset', record.enabledSections),
+            settingSet('suggestions', suggestionsFromRecord(record))
         ]);
-        const index = state.records.findIndex(item => item.id === state.current.id);
-        if (index >= 0) state.records[index] = structuredClone(state.current);
-        state.dirty = false;
+        const index = state.records.findIndex(item => item.id === record.id);
+        if (index >= 0) state.records[index] = structuredClone(record);
         $('#save-status').textContent = `Gespeichert ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
-        $('#save-status').style.color = 'var(--success)';
+        $('#save-status').classList.remove('save-status--saving', 'save-status--error');
     } catch (error) {
+        state.dirty = true;
         $('#save-status').textContent = 'Nicht gespeichert';
-        $('#save-status').style.color = 'var(--danger)';
+        $('#save-status').classList.remove('save-status--saving');
+        $('#save-status').classList.add('save-status--error');
         showError(error);
-    } finally { state.saving = false; }
+    }
 }
 
 function updateNumberHint() {
     if (!state.current) return;
     const hints = validationHints(state.current, state.records).filter(hint => hint.field === 'allgemein.nummer');
     $('#nummer-hint').textContent = hints.map(hint => hint.text).join(' ');
+    $('#allgemein-nummer')?.setAttribute('aria-invalid', String(hints.length > 0));
+}
+
+function projectStats(project) {
+    const records = projectRecords(project.id);
+    return {
+        total: records.length,
+        new: records.filter(record => record.status === STATUS.NEW).length,
+        editing: records.filter(record => record.status === STATUS.EDITING).length,
+        exported: records.filter(record => record.status === STATUS.EXPORTED).length
+    };
+}
+
+function filteredProjects() {
+    const search = $('#project-search').value.trim().toLocaleLowerCase('de-CH');
+    return [...state.projects].filter(project => !search || [project.name, project.nummer, project.auftraggeber, project.gemeinde]
+        .some(value => String(value || '').toLocaleLowerCase('de-CH').includes(search)))
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+}
+
+function renderProjects() {
+    const projects = filteredProjects();
+    const listMode = state.projectViewMode === 'list';
+    $('#project-view-cards').setAttribute('aria-pressed', String(!listMode));
+    $('#project-view-list').setAttribute('aria-pressed', String(listMode));
+    $('#projects-summary').textContent = `${projects.length} von ${state.projects.length} ${state.projects.length === 1 ? 'Projekt' : 'Projekten'}`;
+    $('#projects-empty').hidden = state.projects.length > 0;
+    $('#projects-grid').hidden = state.projects.length === 0;
+    $('#projects-grid').classList.toggle('projects-grid--list', listMode);
+    $('#projects-grid').innerHTML = projects.map(project => {
+        const stats = projectStats(project);
+        return `<article class="project-card">
+            <button class="project-card__open" data-project-action="open" data-id="${project.id}" type="button" aria-label="Projekt ${escapeHtml(project.name)} öffnen">
+                <div class="project-card__content"><div class="project-card__number">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</div><h2>${escapeHtml(project.name)}</h2>
+                <p class="project-card__meta">${escapeHtml([project.auftraggeber, project.gemeinde].filter(Boolean).join(' · ') || 'Keine weiteren Angaben')}</p>
+                ${project.beschreibung ? `<p class="project-card__description">${escapeHtml(project.beschreibung)}</p>` : ''}</div>
+                <div class="project-card__stats"><span class="project-stat">${stats.total} Schächte</span><span class="project-stat">${stats.new} neu</span><span class="project-stat">${stats.editing} in Bearbeitung</span><span class="project-stat">${stats.exported} exportiert</span></div>
+            </button>
+            <details class="project-card__menu">
+                <summary class="icon-button" aria-label="Aktionen für ${escapeHtml(project.name)}">⋯</summary>
+                <div class="project-card__menu-panel">
+                    <button class="button button--quiet" data-project-action="edit" data-id="${project.id}" type="button">Bearbeiten</button>
+                    <button class="button button--danger" data-project-action="delete" data-id="${project.id}" type="button">Löschen</button>
+                </div>
+            </details>
+        </article>`;
+    }).join('');
+}
+
+async function openProject(id) {
+    await saveCurrent();
+    await refreshData();
+    const project = state.projects.find(item => item.id === id);
+    if (!project) { toast('Projekt wurde nicht gefunden.'); return; }
+    state.currentProject = project;
+    state.current = null;
+    state.selected.clear();
+    renderOverview();
+    view('overview');
+}
+
+function openProjectDialog(project = null, createRecordAfter = false) {
+    state.createAfterProjectSave = createRecordAfter;
+    const item = project || newProject();
+    $('#project-dialog-title').textContent = project ? 'Projekt bearbeiten' : 'Projekt erstellen';
+    $('#project-id').value = item.id;
+    ['name', 'nummer', 'auftraggeber', 'gemeinde', 'beschreibung', 'startdatum', 'enddatum'].forEach(key => { $(`#project-${key}`).value = item[key] || ''; });
+    $('#project-form-errors').hidden = true;
+    $('#project-form-errors').innerHTML = '';
+    ['name', 'nummer', 'auftraggeber', 'gemeinde', 'beschreibung', 'startdatum', 'enddatum'].forEach(key => $(`#project-${key}`).removeAttribute('aria-invalid'));
+    $('#project-dialog').showModal();
+}
+
+async function saveProjectForm() {
+    const existing = state.projects.find(project => project.id === $('#project-id').value);
+    const project = normaliseProject({
+        ...(existing || {}), id: $('#project-id').value || crypto.randomUUID(),
+        name: $('#project-name').value, nummer: $('#project-nummer').value,
+        auftraggeber: $('#project-auftraggeber').value, gemeinde: $('#project-gemeinde').value,
+        beschreibung: $('#project-beschreibung').value, startdatum: $('#project-startdatum').value,
+        enddatum: $('#project-enddatum').value, createdAt: existing?.createdAt,
+        updatedAt: new Date().toISOString()
+    });
+    const hints = validationHintsProject(project, state.projects, state.projectTrash);
+    if (hints.length) {
+        $('#project-form-errors').hidden = false;
+        $('#project-form-errors').innerHTML = hints.map(hint => `<div class="review-hint">${escapeHtml(hint.text)}</div>`).join('');
+        hints.forEach(hint => $(`#project-${hint.field}`)?.setAttribute('aria-invalid', 'true'));
+        return;
+    }
+    await projectPut(project);
+    $('#project-dialog').close();
+    await refreshData();
+    if (state.createAfterProjectSave) {
+        state.createAfterProjectSave = false;
+        state.currentProject = state.projects.find(item => item.id === project.id) || project;
+        state.selected.clear();
+        renderOverview();
+        view('overview');
+        await createRecord();
+        return;
+    }
+    if (state.currentProject?.id === project.id) { state.currentProject = project; renderOverview(); }
+    else renderProjects();
+    toast(existing ? 'Projekt aktualisiert.' : 'Projekt erstellt.');
+}
+
+function openRecordProjectDialog() {
+    $('#record-project').innerHTML = state.projects
+        .map(project => `<option value="${project.id}">${escapeHtml([project.nummer, project.name].filter(Boolean).join(' · '))}</option>`).join('');
+    $('#record-project-dialog').showModal();
+}
+
+async function submitRecordProject() {
+    const projectId = $('#record-project').value;
+    $('#record-project-dialog').close();
+    await openProject(projectId);
+    await createRecord();
+}
+
+async function deleteProject(id) {
+    const project = state.projects.find(item => item.id === id);
+    if (!project || !await askConfirmation({ title: 'Projekt löschen', message: `Projekt «${project.name}» in den Papierkorb verschieben?`, confirmLabel: 'In Papierkorb verschieben' })) return;
+    try {
+        await moveProjectToTrash(id);
+        await refreshData(); renderProjects(); toast('Projekt in den Papierkorb verschoben.');
+    } catch (error) { showError(error); }
 }
 
 function filteredRecords() {
@@ -227,7 +434,7 @@ function filteredRecords() {
     const strasse = $('#filter-strasse').value;
     const status = $('#filter-status').value;
     const sort = $('#list-sort').value;
-    const records = state.records.filter(record => {
+    const records = projectRecords().filter(record => {
         const data = record.allgemein || {};
         return (!search || String(data.nummer || '').toLocaleLowerCase('de-CH').includes(search)) &&
             (!gemeinde || data.gemeinde === gemeinde) && (!strasse || data.strasse === strasse) && (!status || record.status === status);
@@ -244,8 +451,9 @@ function filteredRecords() {
 }
 
 function fillFilterOptions() {
-    const gemeinden = [...new Set(state.records.map(record => record.allgemein?.gemeinde).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de-CH'));
-    const strassen = [...new Set(state.records.map(record => record.allgemein?.strasse).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de-CH'));
+    const records = projectRecords();
+    const gemeinden = [...new Set(records.map(record => record.allgemein?.gemeinde).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de-CH'));
+    const strassen = [...new Set(records.map(record => record.allgemein?.strasse).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de-CH'));
     const currentGemeinde = $('#filter-gemeinde').value;
     const currentStrasse = $('#filter-strasse').value;
     $('#filter-gemeinde').innerHTML = '<option value="">Alle Gemeinden</option>' + gemeinden.map(item => `<option ${item === currentGemeinde ? 'selected' : ''}>${escapeHtml(item)}</option>`).join('');
@@ -253,15 +461,20 @@ function fillFilterOptions() {
 }
 
 function renderOverview() {
+    if (!state.currentProject) return;
+    const records = projectRecords();
     fillFilterOptions();
     state.filteredRecords = filteredRecords();
-    state.selected.forEach(id => { if (!state.records.some(record => record.id === id)) state.selected.delete(id); });
-    $('#overview-summary').textContent = `${state.filteredRecords.length} von ${state.records.length} ${state.records.length === 1 ? 'Schacht' : 'Schächten'}`;
-    $('#records-empty').hidden = state.records.length > 0;
-    $('#records-table-wrap').hidden = state.records.length === 0;
+    state.selected.forEach(id => { if (!records.some(record => record.id === id)) state.selected.delete(id); });
+    $('#overview-title').textContent = state.currentProject.name;
+    $('#project-context').textContent = [state.currentProject.nummer, state.currentProject.auftraggeber, state.currentProject.gemeinde].filter(Boolean).join(' · ') || 'Projekt';
+    $('#overview-summary').textContent = `${state.filteredRecords.length} von ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächten'}`;
+    $('#records-empty').hidden = records.length > 0;
+    $('#records-table-wrap').hidden = records.length === 0;
+    $('#project-export-bar').hidden = records.length === 0;
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
-        return `<tr><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${escapeHtml(data.nummer || 'ohne Nummer')} auswählen"></td><td><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(data.aufnahmedatum || 'Kein Aufnahmedatum')}</span></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><button class="button button--quiet" type="button" data-record-action="open" data-id="${record.id}">Öffnen</button><button class="button button--danger" type="button" data-record-action="delete" data-id="${record.id}">Löschen</button></div></td></tr>`;
+        return `<tr><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${escapeHtml(data.nummer || 'ohne Nummer')} auswählen"></td><td><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(data.aufnahmedatum || 'Kein Aufnahmedatum')}</span></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><button class="button button--quiet" type="button" data-record-action="open" data-id="${record.id}">Öffnen</button><button class="button button--quiet" type="button" data-record-action="move" data-id="${record.id}">Verschieben</button><button class="button button--danger" type="button" data-record-action="delete" data-id="${record.id}">Löschen</button></div></td></tr>`;
     }).join('');
     $('#select-all').checked = state.filteredRecords.length > 0 && state.filteredRecords.every(record => state.selected.has(record.id));
     renderSelectionBar();
@@ -273,12 +486,61 @@ function renderSelectionBar() {
 }
 
 function renderTrash() {
-    $('#trash-empty').hidden = state.trash.length > 0;
-    $('#trash-list').innerHTML = state.trash.sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt))).map(record => {
-        const data = record.allgemein || {};
-        const expiry = new Date(Date.parse(record.deletedAt) + 30 * 86400000);
-        return `<article class="trash-item"><div><h3>Schacht ${escapeHtml(data.nummer || 'ohne Nummer')}</h3><p>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || 'Ohne Ortsangabe')} · endgültige Löschung ab ${expiry.toLocaleDateString('de-CH')}</p></div><div class="trash-item__actions"><button class="button button--quiet" data-trash-action="restore" data-id="${record.id}" type="button">Wiederherstellen</button><button class="button button--danger" data-trash-action="purge" data-id="${record.id}" type="button">Endgültig löschen</button></div></article>`;
+    const trashedProjectIds = new Set(state.projectTrash.map(project => project.id));
+    const standaloneRecords = state.trash.filter(record => !trashedProjectIds.has(record.projectId));
+    const empty = state.trash.length === 0 && state.projectTrash.length === 0;
+    $('#trash-retention').textContent = `${TRASH_RETENTION_DAYS} Tage Aufbewahrung`;
+    $('#trash-empty').hidden = !empty;
+    $('#trash-projects-section').hidden = state.projectTrash.length === 0;
+    $('#trash-records-section').hidden = standaloneRecords.length === 0;
+    $('#project-trash-list').innerHTML = state.projectTrash.sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt))).map(project => {
+        const expiry = new Date(Date.parse(project.deletedAt) + TRASH_RETENTION_DAYS * 86400000);
+        const recordCount = state.trash.filter(record => record.projectId === project.id).length;
+        return `<article class="trash-item"><div><h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.nummer || 'Ohne Projektnummer')} · ${recordCount} zugehörige Schächte · endgültige Löschung ab ${expiry.toLocaleDateString('de-CH')}</p></div><div class="trash-item__actions"><button class="button button--quiet" data-project-trash-action="restore" data-id="${project.id}" type="button">Wiederherstellen</button><button class="button button--danger" data-project-trash-action="purge" data-id="${project.id}" type="button">Endgültig löschen</button></div></article>`;
     }).join('');
+    $('#trash-list').innerHTML = standaloneRecords.sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt))).map(record => {
+        const data = record.allgemein || {};
+        const project = state.projects.find(item => item.id === record.projectId);
+        const expiry = new Date(Date.parse(record.deletedAt) + TRASH_RETENTION_DAYS * 86400000);
+        return `<article class="trash-item"><div><h3>Schacht ${escapeHtml(data.nummer || 'ohne Nummer')}</h3><p>${escapeHtml(project?.name || 'Projekt nicht verfügbar')} · ${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || 'Ohne Ortsangabe')} · endgültige Löschung ab ${expiry.toLocaleDateString('de-CH')}</p></div><div class="trash-item__actions"><button class="button button--quiet" data-trash-action="restore" data-id="${record.id}" type="button">Wiederherstellen</button><button class="button button--danger" data-trash-action="purge" data-id="${record.id}" type="button">Endgültig löschen</button></div></article>`;
+    }).join('');
+}
+
+function openMoveDialog(ids) {
+    const records = state.records.filter(record => ids.includes(record.id) && record.projectId === state.currentProject?.id);
+    const targets = state.projects.filter(project => project.id !== state.currentProject?.id);
+    if (!records.length) { toast('Keine Schächte zum Verschieben ausgewählt.'); return; }
+    if (!targets.length) { toast('Kein anderes Zielprojekt vorhanden.'); return; }
+    state.moveIds = records.map(record => record.id);
+    $('#move-summary').textContent = `${records.length} ${records.length === 1 ? 'Schacht wird' : 'Schächte werden'} verschoben.`;
+    $('#move-project').innerHTML = targets.map(project => `<option value="${project.id}">${escapeHtml([project.nummer, project.name].filter(Boolean).join(' · '))}</option>`).join('');
+    $('#move-dialog').showModal();
+}
+
+async function submitMove() {
+    const targetId = $('#move-project').value;
+    const records = state.records.filter(record => state.moveIds.includes(record.id));
+    const targetRecords = projectRecords(targetId);
+    const movedNumbers = new Set();
+    const conflicts = records.filter(record => {
+        const number = String(record.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH');
+        if (!number) return false;
+        const duplicateInSelection = movedNumbers.has(number);
+        movedNumbers.add(number);
+        return duplicateInSelection || targetRecords.some(other => String(other.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === number);
+    });
+    if (conflicts.length) {
+        const numbers = conflicts.map(record => record.allgemein?.nummer).join(', ');
+        showError(new Error(`Verschieben abgebrochen. Im Zielprojekt bestehen bereits die Schacht-Nummern: ${numbers}.`));
+        return;
+    }
+    await moveRecordsToProject(state.moveIds, targetId);
+    const count = state.moveIds.length;
+    state.moveIds = [];
+    state.selected.clear();
+    $('#move-dialog').close();
+    await refreshData(); renderOverview();
+    toast(`${count} ${count === 1 ? 'Schacht' : 'Schächte'} verschoben.`);
 }
 
 function renderLines() {
@@ -309,6 +571,7 @@ function renderPhotos() {
 }
 
 function renderReview() {
+    if (!state.current) return;
     const hints = validationHints(state.current, state.records);
     $('#review-hints').innerHTML = hints.length ? hints.map(hint => `<div class="review-hint">${escapeHtml(hint.text)}</div>`).join('') : '<div class="review-hint review-hint--ok">Keine Prüfhinweise.</div>';
     const data = state.current.allgemein;
@@ -340,8 +603,8 @@ function saveLine() {
     markEdited();
 }
 
-function deleteLine(id) {
-    if (!confirm('Leitung löschen?')) return;
+async function deleteLine(id) {
+    if (!await askConfirmation({ title: 'Leitung löschen', message: 'Die Leitung wird aus diesem Schacht entfernt.', confirmLabel: 'Leitung löschen' })) return;
     state.current.leitungen = state.current.leitungen.filter(line => line.id !== id);
     state.current.leitungen.forEach((line, index) => { line.nr = String(index + 1); });
     renderLines(); markEdited();
@@ -400,25 +663,17 @@ async function capturePhoto() {
     closeCamera();
 }
 
-async function importNextRecord(raw) {
+async function importNextRecord(raw, { projectId = raw?.projectId, preserveId = false } = {}) {
     const copy = structuredClone(raw);
-    copy.id = crypto.randomUUID();
-    copy.status = STATUS.EDITING;
-    copy.lastExportedAt = null;
+    copy.id = preserveId && copy.id ? copy.id : crypto.randomUUID();
+    copy.projectId = projectId;
+    if (!preserveId) { copy.status = STATUS.EDITING; copy.lastExportedAt = null; }
     if (typeof copy.skizze?.image === 'string') copy.skizze.image = dataUrlToBlob(copy.skizze.image);
     copy.fotos = (copy.fotos || []).map((photo, index) => {
         const blob = photo.blob instanceof Blob ? photo.blob : dataUrlToBlob(photo.data);
-        return blob ? { id: crypto.randomUUID(), name: photo.name || `foto_${index + 1}`, type: photo.type || blob.type, order: index, blob } : null;
+        return blob ? { id: preserveId && photo.id ? photo.id : crypto.randomUUID(), name: photo.name || `foto_${index + 1}`, type: photo.type || blob.type, order: index, blob } : null;
     }).filter(Boolean);
     return normaliseRecord(copy);
-}
-
-function dataUrlToBlob(dataUrl) {
-    if (!dataUrl || typeof dataUrl !== 'string') return null;
-    const [meta, payload] = dataUrl.split(',', 2);
-    const mime = /data:([^;]+)/.exec(meta)?.[1] || 'application/octet-stream';
-    const bytes = meta.includes(';base64') ? Uint8Array.from(atob(payload), character => character.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(payload));
-    return new Blob([bytes], { type: mime });
 }
 
 async function importJson(file) {
@@ -426,9 +681,39 @@ async function importJson(file) {
     clearError();
     try {
         const payload = JSON.parse(await file.text());
+        const projectAware = payload?.app === 'schachtprotokoll-next' && Number(payload.schema_version) >= 2 && Array.isArray(payload.projects);
+        if (projectAware) {
+            const projects = payload.projects.map(normaliseProject);
+            const records = await Promise.all((payload.records || []).map(raw => importNextRecord(raw, { preserveId: true })));
+            if (!projects.length) throw new Error('Die Datei enthält keine Projekte.');
+            const importedIds = new Set(projects.map(project => project.id));
+            if (records.some(record => !record.projectId || (!importedIds.has(record.projectId) && !state.projects.some(project => project.id === record.projectId)))) {
+                throw new Error('Mindestens ein Schacht verweist auf ein nicht vorhandenes Projekt.');
+            }
+            const projectPool = [...state.projects.filter(existing => !importedIds.has(existing.id)), ...projects];
+            const projectHints = projects.flatMap(project => validationHintsProject(project, projectPool, state.projectTrash));
+            if (projectHints.length) throw new Error(projectHints.map(hint => hint.text).join(' '));
+            const importedRecordIds = new Set(records.map(record => record.id));
+            const mergedRecords = [...state.records.filter(record => !importedRecordIds.has(record.id)), ...records];
+            for (const record of records) {
+                const number = String(record.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH');
+                if (!number) continue;
+                if (mergedRecords.some(other => other.id !== record.id && other.projectId === record.projectId && String(other.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === number)) {
+                    throw new Error(`Doppelte Schacht-Nummer im Import: ${record.allgemein.nummer}.`);
+                }
+            }
+            await importProjectData(projects, records);
+            await refreshData();
+            state.currentProject = projects.length === 1 ? state.projects.find(project => project.id === projects[0].id) || null : null;
+            if (state.currentProject) { state.selected.clear(); renderOverview(); view('overview'); }
+            else { renderProjects(); view('projects'); }
+            toast(`${projects.length} ${projects.length === 1 ? 'Projekt' : 'Projekte'} und ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} wiederhergestellt.`);
+            return;
+        }
+        if (!state.currentProject) throw new Error('Ältere JSON-Dateien können nur in ein geöffnetes Projekt importiert werden.');
         let records;
-        if (payload?.app === 'schachtprotokoll-next') records = await Promise.all((payload.records || []).map(importNextRecord));
-        else records = legacyPayloadRecords(payload).map(migrateLegacyRecord);
+        if (payload?.app === 'schachtprotokoll-next') records = await Promise.all((payload.records || []).map(raw => importNextRecord(raw, { projectId: state.currentProject.id })));
+        else records = legacyPayloadRecords(payload).map(raw => migrateLegacyRecord(raw, { projectId: state.currentProject.id }));
         if (!records.length) throw new Error('Die Datei enthält keine Datensätze.');
         await recordsPutMany(records);
         await refreshData();
@@ -439,6 +724,7 @@ async function importJson(file) {
 
 function exportRecords(mode) {
     if (mode.startsWith('current-')) return state.current ? [state.current] : [];
+    if (mode.startsWith('project-')) return projectRecords();
     return state.records.filter(record => state.selected.has(record.id));
 }
 
@@ -455,9 +741,10 @@ async function markExported(records) {
 }
 
 async function previewPdf(records) {
-    const blob = await pdfBlob(records);
+    const blob = await pdfBlob(state.currentProject, records);
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
     state.previewBlob = blob;
+    state.previewFilename = projectFilename(state.currentProject, 'Schachtprotokolle', 'pdf');
     state.previewUrl = URL.createObjectURL(blob);
     $('#pdf-frame').src = state.previewUrl;
     $('#pdf-dialog').showModal();
@@ -473,17 +760,18 @@ function closePdfPreview() {
 async function runExport(mode) {
     clearError();
     try {
-        await saveCurrent(true);
+        await saveCurrent();
         const records = exportRecords(mode);
         if (!records.length) { toast('Keine Schächte für den Export ausgewählt.'); return; }
         if (mode.includes('preview')) { await previewPdf(records); return; }
+        const exportMode = mode.startsWith('project-') ? mode.slice('project-'.length) : mode;
         let blob, filename;
-        if (mode === 'current-pdf') { blob = await pdfBlob(records); filename = recordFilename(records[0]); }
-        else if (mode === 'pdf-combined') { blob = await pdfBlob(records); filename = `Schachtprotokolle_${dateStamp()}.pdf`; }
-        else if (mode === 'pdf-separate') { blob = await separatePdfZipBlob(records); filename = `Schachtprotokolle_einzeln_${dateStamp()}.zip`; }
-        else if (mode === 'xlsx') { blob = xlsxBlob(records); filename = `Schachtuebersicht_${dateStamp()}.xlsx`; }
-        else if (mode === 'json') { blob = await jsonBlob(records, true); filename = `Schachtprotokoll_Backup_${dateStamp()}.json`; }
-        else if (mode === 'zip') { blob = await completeZipBlob(records); filename = `Schachtprotokoll_Komplett_${dateStamp()}.zip`; }
+        if (exportMode === 'current-pdf') { blob = await pdfBlob(state.currentProject, records); filename = recordFilename(records[0], 'pdf', state.currentProject); }
+        else if (exportMode === 'pdf-combined') { blob = await pdfBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtprotokolle_${dateStamp()}`, 'pdf'); }
+        else if (exportMode === 'pdf-separate') { blob = await separatePdfZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `PDF_einzeln_${dateStamp()}`, 'zip'); }
+        else if (exportMode === 'xlsx') { blob = xlsxBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtübersicht_${dateStamp()}`, 'xlsx'); }
+        else if (exportMode === 'json') { blob = await jsonBlob(state.currentProject, records, true); filename = projectFilename(state.currentProject, `Backup_${dateStamp()}`, 'json'); }
+        else if (exportMode === 'zip') { blob = await completeZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Komplett_${dateStamp()}`, 'zip'); }
         else return;
         downloadBlob(blob, filename);
         await markExported(records);
@@ -494,7 +782,7 @@ async function runExport(mode) {
 
 async function deleteRecord(id) {
     const record = state.records.find(item => item.id === id);
-    if (!record || !confirm(`Schacht ${record.allgemein?.nummer || 'ohne Nummer'} in den Papierkorb verschieben?`)) return;
+    if (!record || !await askConfirmation({ title: 'Schacht löschen', message: `Schacht ${record.allgemein?.nummer || 'ohne Nummer'} in den Papierkorb verschieben?`, confirmLabel: 'In Papierkorb verschieben' })) return;
     await moveRecordToTrash(id);
     state.selected.delete(id);
     if (state.current?.id === id) state.current = null;
@@ -503,31 +791,53 @@ async function deleteRecord(id) {
 
 async function restoreRecord(id) {
     const record = state.trash.find(item => item.id === id);
-    const duplicate = state.records.some(item => item.allgemein?.nummer && item.allgemein.nummer === record?.allgemein?.nummer);
-    if (duplicate && !confirm('Die Schacht-Nummer ist bereits vorhanden. Trotzdem wiederherstellen?')) return;
+    const number = String(record?.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH');
+    const duplicate = number && state.records.some(item => item.projectId === record?.projectId && String(item.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === number);
+    if (duplicate) { showError(new Error('Die Schacht-Nummer ist im zugehörigen Projekt bereits vorhanden.')); return; }
     await restoreTrashRecord(id); await refreshData(); renderTrash(); toast('Schacht wiederhergestellt.');
 }
 
 async function purgeRecord(id) {
-    if (!confirm('Schacht endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.')) return;
+    if (!await askConfirmation({ title: 'Schacht endgültig löschen', message: 'Dieser Vorgang kann nicht rückgängig gemacht werden.', confirmLabel: 'Endgültig löschen' })) return;
     await trashDelete(id); await refreshData(); renderTrash(); toast('Schacht endgültig gelöscht.');
 }
 
-async function toggleTheme() {
-    const current = document.documentElement.dataset.theme || 'light';
-    const next = current === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    await settingSet('theme', next);
+async function restoreProject(id) {
+    await restoreTrashProject(id); await refreshData(); renderTrash(); toast('Projekt wiederhergestellt.');
+}
+
+async function purgeProject(id) {
+    if (!await askConfirmation({ title: 'Projekt endgültig löschen', message: 'Projekt und zugehörige Schächte werden endgültig gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.', confirmLabel: 'Endgültig löschen' })) return;
+    await purgeTrashProject(id); await refreshData(); renderTrash(); toast('Projekt und zugehörige Schächte endgültig gelöscht.');
 }
 
 function bindEvents() {
+    $('#confirm-form').addEventListener('submit', event => {
+        event.preventDefault();
+        resolveConfirmation(event.submitter?.value === 'confirm');
+    });
+    $('#confirm-dialog').addEventListener('cancel', event => {
+        event.preventDefault();
+        resolveConfirmation(false);
+    });
+    $('#camera-dialog').addEventListener('close', closeCamera);
     document.addEventListener('click', async event => {
         const action = event.target.closest('[data-action]')?.dataset.action;
         if (action === 'new-record') return createRecord();
+        if (action === 'new-project') return openProjectDialog(null, false);
+        if (action === 'set-project-view') {
+            state.projectViewMode = event.target.closest('[data-view-mode]')?.dataset.viewMode === 'list' ? 'list' : 'cards';
+            return renderProjects();
+        }
+        if (action === 'show-projects') return showProjects();
         if (action === 'show-overview') return showOverview();
         if (action === 'show-trash') return showTrash();
-        if (action === 'toggle-theme') return toggleTheme();
-        if (action === 'import-json') return $('#import-input').click();
+        if (action === 'edit-current-project' && state.currentProject) return openProjectDialog(state.currentProject, false);
+        if (action === 'import-json' || action === 'import-json-project') return $('#import-input').click();
+        if (action === 'move-selected') return openMoveDialog([...state.selected]);
+        if (action === 'close-project-dialog') { state.createAfterProjectSave = false; return $('#project-dialog').close(); }
+        if (action === 'close-move-dialog') { state.moveIds = []; return $('#move-dialog').close(); }
+        if (action === 'close-record-project-dialog') return $('#record-project-dialog').close();
         if (action === 'previous-step') return adjacentStep(-1);
         if (action === 'next-step') return adjacentStep(1);
         if (action === 'clear-selection') { state.selected.clear(); renderOverview(); return; }
@@ -538,15 +848,23 @@ function bindEvents() {
         if (action === 'close-camera') return closeCamera();
         if (action === 'capture-photo') return capturePhoto();
         if (action === 'close-pdf-preview') return closePdfPreview();
-        if (action === 'download-preview-pdf' && state.previewBlob) { downloadBlob(state.previewBlob, `Schachtprotokolle_${dateStamp()}.pdf`); return; }
+        if (action === 'download-preview-pdf' && state.previewBlob) { downloadBlob(state.previewBlob, state.previewFilename || `Schachtprotokolle_${dateStamp()}.pdf`); return; }
         const step = event.target.closest('[data-go-step]')?.dataset.goStep;
         if (step) return goToStep(Number(step));
         const recordButton = event.target.closest('[data-record-action]');
         if (recordButton?.dataset.recordAction === 'open') return openRecord(recordButton.dataset.id);
+        if (recordButton?.dataset.recordAction === 'move') return openMoveDialog([recordButton.dataset.id]);
         if (recordButton?.dataset.recordAction === 'delete') return deleteRecord(recordButton.dataset.id);
+        const projectButton = event.target.closest('[data-project-action]');
+        if (projectButton?.dataset.projectAction === 'open') return openProject(projectButton.dataset.id);
+        if (projectButton?.dataset.projectAction === 'edit') return openProjectDialog(state.projects.find(project => project.id === projectButton.dataset.id), false);
+        if (projectButton?.dataset.projectAction === 'delete') return deleteProject(projectButton.dataset.id);
         const trashButton = event.target.closest('[data-trash-action]');
         if (trashButton?.dataset.trashAction === 'restore') return restoreRecord(trashButton.dataset.id);
         if (trashButton?.dataset.trashAction === 'purge') return purgeRecord(trashButton.dataset.id);
+        const projectTrashButton = event.target.closest('[data-project-trash-action]');
+        if (projectTrashButton?.dataset.projectTrashAction === 'restore') return restoreProject(projectTrashButton.dataset.id);
+        if (projectTrashButton?.dataset.projectTrashAction === 'purge') return purgeProject(projectTrashButton.dataset.id);
         const lineButton = event.target.closest('[data-line-action]');
         if (lineButton?.dataset.lineAction === 'edit') return openLineDialog(state.current.leitungen.find(line => line.id === lineButton.dataset.id));
         if (lineButton?.dataset.lineAction === 'delete') return deleteLine(lineButton.dataset.id);
@@ -554,7 +872,10 @@ function bindEvents() {
         if (photoButton?.dataset.photoAction === 'left') return movePhoto(photoButton.dataset.id, -1);
         if (photoButton?.dataset.photoAction === 'right') return movePhoto(photoButton.dataset.id, 1);
         if (photoButton?.dataset.photoAction === 'delete') {
-            if (confirm('Foto löschen?')) { state.current.fotos = state.current.fotos.filter(photo => photo.id !== photoButton.dataset.id); renderPhotos(); markEdited(); }
+            if (await askConfirmation({ title: 'Foto löschen', message: 'Das Foto wird aus diesem Schacht entfernt.', confirmLabel: 'Foto löschen' })) {
+                state.current.fotos = state.current.fotos.filter(photo => photo.id !== photoButton.dataset.id);
+                renderPhotos(); markEdited();
+            }
             return;
         }
         const sketchTool = event.target.closest('[data-sketch-tool]');
@@ -565,7 +886,7 @@ function bindEvents() {
         const sketchAction = event.target.closest('[data-sketch-action]')?.dataset.sketchAction;
         if (sketchAction === 'undo') state.sketch.undo();
         if (sketchAction === 'redo') state.sketch.redo();
-        if (sketchAction === 'clear' && confirm('Skizze löschen und neu beginnen?')) state.sketch.clear();
+        if (sketchAction === 'clear' && await askConfirmation({ title: 'Skizze zurücksetzen', message: 'Die aktuelle Skizze wird gelöscht und neu begonnen.', confirmLabel: 'Skizze zurücksetzen' })) state.sketch.clear();
     });
 
     document.addEventListener('input', event => {
@@ -579,7 +900,7 @@ function bindEvents() {
         if (event.target.matches('[data-field]') && state.current) {
             setPath(state.current, event.target.dataset.field, event.target.value); renderForm(); markEdited(); return;
         }
-        if (event.target === $('#record-status') && state.current) { state.current.status = event.target.value; state.dirty = true; await saveCurrent(true); renderForm(); return; }
+        if (event.target === $('#record-status') && state.current) { state.current.status = event.target.value; state.dirty = true; await saveCurrent(); renderForm(); return; }
         if (event.target.matches('[data-section-toggle]') && state.current) {
             state.current.enabledSections[event.target.dataset.sectionToggle] = event.target.checked;
             if (!activeSteps().some(step => step.number === state.currentStep)) state.currentStep = 1;
@@ -604,7 +925,11 @@ function bindEvents() {
     });
 
     $('#filter-search').addEventListener('input', renderOverview);
+    $('#project-search').addEventListener('input', renderProjects);
     $('#line-form').addEventListener('submit', event => { event.preventDefault(); saveLine(); });
+    $('#project-form').addEventListener('submit', event => { event.preventDefault(); saveProjectForm(); });
+    $('#move-form').addEventListener('submit', event => { event.preventDefault(); submitMove().catch(showError); });
+    $('#record-project-form').addEventListener('submit', event => { event.preventDefault(); submitRecordProject().catch(showError); });
     $$('[data-export]').forEach(button => button.addEventListener('click', () => runExport(button.dataset.export)));
 
     let swipeStart = null;
@@ -637,14 +962,12 @@ async function init() {
         await openDatabase();
         const removed = await cleanupTrash();
         await refreshData();
-        const theme = await settingGet('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        document.documentElement.dataset.theme = theme;
         $('#list-sort').value = await settingGet('listSort', 'updatedAt-desc');
         state.sketch = new SketchPad($('#sketch-canvas'), markEdited);
         bindEvents();
         updateOnlineStatus();
-        renderOverview();
-        view('overview');
+        renderProjects();
+        view('projects');
         registerServiceWorker();
         if (removed) toast(`${removed} abgelaufene ${removed === 1 ? 'Papierkorb-Eintrag' : 'Papierkorb-Einträge'} endgültig gelöscht.`);
         console.info(`Schachtprotokoll Next ${APP_VERSION} bereit.`);
