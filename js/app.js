@@ -5,7 +5,7 @@ import {
     restoreTrashProject, restoreTrashRecord, settingGet, settingSet, trashAll, trashDelete
 } from './db.js';
 import {
-    dataUrlToBlob, legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, nextShaftNumber,
+    backupStatus, createId, dataUrlToBlob, legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, nextShaftNumber,
     normaliseProject, normaliseRecord, suggestionsFromRecord, validationHints, validationHintsProject
 } from './model.js';
 import { SketchPad } from './sketch.js';
@@ -22,7 +22,7 @@ const state = {
     currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
     autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
     cameraStream: null, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
-    confirmResolve: null
+    confirmResolve: null, backups: {}, view: null, routing: false
 };
 
 function escapeHtml(value) {
@@ -77,6 +77,43 @@ function showError(error) {
 
 function clearError() { $('#error-banner').hidden = true; }
 
+function formatBytes(bytes) {
+    const megabytes = bytes / 1048576;
+    return megabytes >= 1024
+        ? `${(megabytes / 1024).toLocaleString('de-CH', { maximumFractionDigits: 1 })} GB`
+        : `${Math.max(1, Math.round(megabytes)).toLocaleString('de-CH')} MB`;
+}
+
+// Ohne dauerhaften Speicher darf der Browser die IndexedDB bei Speicherknappheit ohne Rückfrage
+// leeren. Die Zeile auf der Projektübersicht zeigt deshalb Belegung und Schutzstatus an.
+async function renderStorageStatus() {
+    const storage = navigator.storage;
+    if (!storage?.estimate) return;
+    try {
+        const [{ usage = 0, quota = 0 }, persisted] = await Promise.all([storage.estimate(), storage.persisted?.() ?? false]);
+        const share = quota ? usage / quota : 0;
+        const parts = [`Speicher: ${formatBytes(usage)}`];
+        if (share >= 0.8) parts.push(`${Math.round(share * 100)} % voll – bitte exportieren`);
+        parts.push(persisted ? 'dauerhaft gesichert' : 'nicht dauerhaft gesichert');
+        $('#storage-text').textContent = parts.join(' · ');
+        $('#storage-status').classList.toggle('storage-status--warning', share >= 0.8 || !persisted);
+        $('#storage-persist').hidden = persisted || !storage.persist;
+        $('#storage-status').hidden = false;
+    } catch (error) { console.warn('Speicherstatus nicht verfügbar:', error); }
+}
+
+// Firefox fragt für dauerhaften Speicher um Erlaubnis; deshalb nur nach einer Benutzeraktion anfragen.
+// Chrome und Safari entscheiden ohne Dialog (z. B. bei installierter App).
+async function requestPersistentStorage({ announce = false } = {}) {
+    if (!navigator.storage?.persist) return;
+    try {
+        if (await navigator.storage.persisted()) return;
+        const granted = await navigator.storage.persist();
+        if (announce) toast(granted ? 'Die Daten sind jetzt dauerhaft gesichert.' : 'Der Browser hat abgelehnt und darf die Daten bei Speichermangel löschen. Die App installieren oder regelmässig exportieren.');
+    } catch (error) { console.warn('Dauerhafter Speicher nicht verfügbar:', error); }
+    await renderStorageStatus();
+}
+
 function askConfirmation({ title, message, confirmLabel = 'Bestätigen', danger = true } = {}) {
     const dialog = $('#confirm-dialog');
     if (!dialog || dialog.open) return Promise.resolve(false);
@@ -128,12 +165,55 @@ function scrollToTop(behavior) {
     $$('.view-scroll').forEach(element => element.scrollTo({ top: 0, behavior }));
 }
 
+// Kennung dieses Dokuments: Ein Verlaufseintrag aus der Zeit vor einem Reload gehört zu einem anderen Dokument.
+const DOCUMENT_ID = createId();
+
+// Jede Ansicht hat eine Adresse, damit Zurück-Geste und Reload in der App bleiben statt sie zu verlassen.
+function routeFor(name) {
+    if (name === 'trash') return '#/papierkorb';
+    if (name === 'overview' && state.currentProject) return `#/projekt/${state.currentProject.id}`;
+    if (name === 'form' && state.currentProject && state.current) return `#/projekt/${state.currentProject.id}/schacht/${state.current.id}`;
+    return '#/';
+}
+
 function view(name) {
     $('#projects-view').hidden = name !== 'projects';
     $('#overview-view').hidden = name !== 'overview';
     $('#trash-view').hidden = name !== 'trash';
     $('#form-view').hidden = name !== 'form';
     scrollToTop('instant');
+    const previous = state.view;
+    state.view = name;
+    const hash = routeFor(name);
+    if (location.hash === hash) return;
+    // Beim Anwenden einer Adresse (Zurück, Reload) und von Schacht zu Schacht ersetzen statt anhängen.
+    // from merkt sich die Herkunft: «← Übersicht» geht dann per history.back() zurück statt doppelt einzutragen.
+    if (state.routing || (previous === 'form' && name === 'form')) history.replaceState(history.state, '', hash);
+    else history.pushState({ from: location.hash || '#/', document: DOCUMENT_ID }, '', hash);
+}
+
+async function applyRoute() {
+    const [, kind, projectId, sub, recordId] = location.hash.split('/');
+    state.routing = true;
+    try {
+        if (kind === 'papierkorb') await showTrash();
+        else if (kind === 'projekt' && projectId) {
+            if (state.currentProject?.id !== projectId) await openProject(projectId);
+            else if (!recordId) await showOverview();
+            if (state.currentProject?.id !== projectId) await showProjects();
+            else if (sub === 'schacht' && recordId) await openRecord(recordId);
+        } else await showProjects();
+        // Gelöschtes Projekt oder gelöschter Schacht: Adresse an die tatsächlich gezeigte Ansicht angleichen.
+        const actual = routeFor(state.view);
+        if (location.hash !== actual) history.replaceState(history.state, '', actual);
+    } finally { state.routing = false; }
+}
+
+// Zurück zur Herkunftsansicht über den Browserverlauf, damit die Zurück-Geste danach nicht wieder hinführt.
+// Nur innerhalb desselben Dokuments: Nach einem Reload würde history.back() die App komplett neu laden.
+function navigateUp(target, fallback) {
+    if (history.state?.from === target && history.state.document === DOCUMENT_ID) { history.back(); return; }
+    return fallback();
 }
 
 async function showProjects() {
@@ -144,6 +224,7 @@ async function showProjects() {
     state.selected.clear();
     renderProjects();
     view('projects');
+    renderStorageStatus();
 }
 
 async function showOverview() {
@@ -314,7 +395,9 @@ function renderStepNavigation() {
     }).join('');
     $('#step-position').innerHTML = steps.map(step => `<span class="${step.number === state.currentStep ? 'is-active' : ''}"></span>`).join('');
     $('#previous-step').disabled = index <= 0;
+    // Im letzten Schritt steht die Hauptaktion des Feldablaufs fest in der Navigation statt unter der Zusammenfassung.
     $('#next-step').hidden = index >= steps.length - 1;
+    $('#next-record').hidden = index < steps.length - 1;
     if (state.currentStep === 8) renderReview();
 }
 
@@ -415,8 +498,9 @@ function renderProjects() {
     // Ein Durchlauf über alle Schächte statt einer Suche pro Projekt – renderProjects läuft bei jedem Tastendruck der Suche.
     const counts = new Map();
     for (const record of state.records) {
-        const count = counts.get(record.projectId) || { total: 0, editing: 0 };
+        const count = counts.get(record.projectId) || { total: 0, editing: 0, records: [] };
         count.total += 1;
+        count.records.push(record);
         if (record.status === STATUS.EDITING) count.editing += 1;
         counts.set(record.projectId, count);
     }
@@ -424,7 +508,8 @@ function renderProjects() {
     $('#projects-grid').hidden = state.projects.length === 0;
     $('#projects-grid').innerHTML = projects.map(project => {
         // Die Zeile zeigt bewusst nur Gesamtzahl und «in Bearbeitung»; Neu/Exportiert stehen in der Schachtübersicht.
-        const { total, editing } = counts.get(project.id) || { total: 0, editing: 0 };
+        const { total, editing, records = [] } = counts.get(project.id) || { total: 0, editing: 0 };
+        const backupDue = backupStatus(records, state.backups[project.id] || null).due;
         const name = escapeHtml(project.name);
         const metaLines = [project.auftraggeber, project.gemeinde].filter(Boolean);
         const metaHtml = (metaLines.length ? metaLines : ['Keine weiteren Angaben'])
@@ -434,7 +519,7 @@ function renderProjects() {
                 <span class="project-card__number truncate">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</span>
                 <h2 class="truncate">${name}</h2>
                 <span class="project-card__meta">${metaHtml}</span>
-                <span class="project-card__stats"><span class="project-stat-total">${total} Schächte</span>${editing ? `<span class="status-badge status-badge--${STATUS.EDITING}">${editing} in Bearbeitung</span>` : ''}</span>
+                <span class="project-card__stats"><span class="project-stat-total">${total} Schächte</span>${editing ? `<span class="status-badge status-badge--${STATUS.EDITING}">${editing} in Bearbeitung</span>` : ''}${backupDue ? '<span class="status-badge status-badge--warning">Backup fällig</span>' : ''}</span>
             </button>
             <div class="project-card__actions">
                 <button class="icon-button" data-project-action="edit" data-id="${project.id}" type="button" aria-label="Projekt ${name} bearbeiten">${ICON_EDIT}</button>
@@ -474,7 +559,7 @@ function openProjectDialog(project = null, createRecordAfter = false) {
 async function saveProjectForm() {
     const existing = state.projects.find(project => project.id === $('#project-id').value);
     const project = normaliseProject({
-        ...(existing || {}), id: $('#project-id').value || crypto.randomUUID(),
+        ...(existing || {}), id: $('#project-id').value || createId(),
         name: $('#project-name').value, nummer: $('#project-nummer').value,
         auftraggeber: $('#project-auftraggeber').value, gemeinde: $('#project-gemeinde').value,
         beschreibung: $('#project-beschreibung').value, startdatum: $('#project-startdatum').value,
@@ -503,6 +588,7 @@ async function saveProjectForm() {
     if (state.currentProject?.id === project.id) { state.currentProject = project; renderOverview(); }
     else renderProjects();
     toast(existing ? 'Projekt aktualisiert.' : 'Projekt erstellt.');
+    if (!existing) requestPersistentStorage();
 }
 
 function openRecordProjectDialog() {
@@ -581,6 +667,7 @@ function renderOverview() {
     $('#records-no-results').hidden = records.length === 0 || state.filteredRecords.length > 0;
     $('#records-table-wrap').hidden = state.filteredRecords.length === 0;
     $('#export-open').hidden = records.length === 0;
+    renderBackupHint();
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
         return `<tr><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${escapeHtml(data.nummer || 'ohne Nummer')} auswählen"></td><td><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><button class="button button--quiet" type="button" data-record-action="open" data-id="${record.id}">Öffnen</button><button class="button button--quiet" type="button" data-record-action="move" data-id="${record.id}">Verschieben</button><button class="button button--danger" type="button" data-record-action="delete" data-id="${record.id}">Löschen</button></div></td></tr>`;
@@ -588,6 +675,15 @@ function renderOverview() {
     $('#select-all').checked = state.filteredRecords.length > 0 && state.filteredRecords.every(record => state.selected.has(record.id));
     renderFilterToggle();
     renderSelectionBar();
+}
+
+function renderBackupHint() {
+    const projectId = state.currentProject.id;
+    const { due, changed, days, lastBackupAt } = backupStatus(projectRecords(projectId), state.backups[projectId] || null);
+    $('#backup-hint').hidden = !due;
+    if (!due) return;
+    const since = lastBackupAt ? `Letztes Backup vor ${days} Tagen` : `Noch kein Backup seit ${days} Tagen`;
+    $('#backup-hint-text').textContent = `${since} · ${changed} ${changed === 1 ? 'Schacht' : 'Schächte'} seither geändert. Die Daten liegen nur auf diesem Gerät.`;
 }
 
 function renderFilterToggle() {
@@ -693,18 +789,56 @@ function renderPhotos() {
     }).join('');
 }
 
+// Erfasste Formularwerte eines Schritts als [Beschriftung, Anzeigetext]. Beschriftung und Optionstext
+// kommen aus dem Formular selbst, damit die Zusammenfassung nie von den Feldern abweicht.
+function stepFieldValues(stepNumber) {
+    return $$(`.form-step[data-step="${stepNumber}"] [data-field]`).map(element => {
+        const value = String(getPath(state.current, element.dataset.field) ?? '').trim();
+        if (!value) return null;
+        const label = element.closest('.segmented-field')?.querySelector('legend')?.textContent || element.closest('label')?.querySelector('span')?.textContent || '';
+        const text = element.tagName === 'SELECT' ? element.selectedOptions[0]?.textContent || value : element.type === 'date' ? dateDisplay(value) : value;
+        return [label, text];
+    }).filter(Boolean);
+}
+
+function reviewList(rows) {
+    return `<dl class="review-list">${rows.map(([label, text]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(text)}</dd>`).join('')}</dl>`;
+}
+
+function reviewStepBody(step) {
+    const record = state.current;
+    const fields = stepFieldValues(step.number);
+    const parts = [];
+    if (step.id === 'leitungen' && record.leitungen.length) {
+        parts.push(`<ol class="review-lines">${record.leitungen.map(line => `<li>${escapeHtml([line.richtung, line.tiefe && `${line.tiefe} m`, line.profil, line.material, line.nennweite && `NW ${line.nennweite}`, line.funktion].filter(Boolean).join(' · ') || 'Ohne Angaben')}</li>`).join('')}</ol>`);
+    }
+    if (step.id === 'zustand') {
+        const groups = record.zustandspruefung?.gruppen || {};
+        const rows = ZUSTAND_GRUPPEN.filter(([key]) => groups[key]?.length).map(([key, label]) => [label, groups[key].map(option => OPTION_LABELS[option] || option).join(', ')]);
+        if (record.zustandspruefung?.schadenstufe) rows.push(['Schadenstufe', record.zustandspruefung.schadenstufe]);
+        if (rows.length) parts.push(reviewList(rows));
+    }
+    if (fields.length) parts.push(reviewList(fields));
+    if (step.id === 'skizze' && state.sketch.strokes.length) parts.push(`<div class="review-media"><img src="${state.sketch.canvas.toDataURL('image/png')}" alt="Skizze"></div>`);
+    if (step.id === 'fotos' && record.fotos.length) {
+        const shown = state.photoUrls.slice(0, 5).map((url, index) => `<img src="${url}" alt="Foto ${index + 1}">`).join('');
+        const more = record.fotos.length - Math.min(5, state.photoUrls.length);
+        parts.push(`<div class="review-media">${shown}${more > 0 ? `<span>+${more}</span>` : ''}</div>`);
+    }
+    return parts.join('') || '<p class="review-empty">Nichts erfasst.</p>';
+}
+
 function renderReview() {
     if (!state.current) return;
+    const steps = activeSteps().filter(step => step.id !== 'kontrolle');
+    const stepForField = field => steps.find(step => field.startsWith(`${step.id}.`));
     const hints = validationHints(state.current, state.records);
-    $('#review-hints').innerHTML = hints.length ? hints.map(hint => `<div class="review-hint">${escapeHtml(hint.text)}</div>`).join('') : '<div class="review-hint review-hint--ok">Keine Prüfhinweise.</div>';
-    const data = state.current.allgemein;
-    const cards = [
-        ['Schacht-Nummer', data.nummer || '–'], ['Gemeinde', data.gemeinde || '–'], ['Strasse', data.strasse || '–'],
-        ['Status', STATUS_LABELS[state.current.status]], ['Aktive Bereiche', `${activeSteps().length - 2} von 6`],
-        ['Medien', `${state.current.fotos.length} Fotos · ${state.current.skizze.strokes.length} Skizzenstriche`],
-        ['Leitungen', String(state.current.leitungen.length)], ['Letzte Speicherung', formatDateTime(state.current.updatedAt)]
-    ];
-    $('#review-content').innerHTML = cards.map(([label, item]) => `<div class="review-card"><span>${escapeHtml(label)}</span><strong>${escapeHtml(item)}</strong></div>`).join('');
+    $('#review-meta').textContent = `${STATUS_LABELS[state.current.status]} · zuletzt gespeichert ${formatDateTime(state.current.updatedAt)} · ${steps.length - 1} von 6 Bereichen aktiv`;
+    $('#review-hints').innerHTML = hints.length ? hints.map(hint => {
+        const step = stepForField(hint.field);
+        return `<div class="review-hint"><span>${escapeHtml(hint.text)}</span>${step ? `<button type="button" class="button button--ghost" data-go-step="${step.number}">Zu «${escapeHtml(step.title)}»</button>` : ''}</div>`;
+    }).join('') : '<div class="review-hint review-hint--ok">Keine Prüfhinweise.</div>';
+    $('#review-content').innerHTML = steps.map(step => `<section class="review-card" aria-label="${escapeHtml(step.title)}"><div class="review-card__head"><h3>${escapeHtml(step.title)}</h3><button type="button" class="button button--ghost" data-go-step="${step.number}">Bearbeiten</button></div>${reviewStepBody(step)}</section>`).join('');
 }
 
 function openLineDialog(line = null) {
@@ -716,7 +850,7 @@ function openLineDialog(line = null) {
 }
 
 function saveLine() {
-    const id = $('#line-id').value || crypto.randomUUID();
+    const id = $('#line-id').value || createId();
     const line = { id };
     ['richtung', 'tiefe', 'profil', 'material', 'nennweite', 'funktion', 'art', 'betrieb', 'hydraulik', 'notiz'].forEach(key => { line[key] = $(`#line-${key}`).value.trim(); });
     const index = state.current.leitungen.findIndex(item => item.id === id);
@@ -737,7 +871,7 @@ async function deleteLine(id) {
 async function addPhotoFiles(files) {
     const images = [...files].filter(file => file.type.startsWith('image/'));
     if (!images.length) { toast('Keine unterstützten Bilddateien ausgewählt.'); return; }
-    for (const file of images) state.current.fotos.push({ id: crypto.randomUUID(), name: file.name || `foto_${state.current.fotos.length + 1}`, type: file.type, order: state.current.fotos.length, blob: file });
+    for (const file of images) state.current.fotos.push({ id: createId(), name: file.name || `foto_${state.current.fotos.length + 1}`, type: file.type, order: state.current.fotos.length, blob: file });
     renderPhotos(); markEdited();
 }
 
@@ -789,13 +923,13 @@ async function capturePhoto() {
 
 async function importNextRecord(raw, { projectId = raw?.projectId, preserveId = false } = {}) {
     const copy = structuredClone(raw);
-    copy.id = preserveId && copy.id ? copy.id : crypto.randomUUID();
+    copy.id = preserveId && copy.id ? copy.id : createId();
     copy.projectId = projectId;
     if (!preserveId) { copy.status = STATUS.EDITING; copy.lastExportedAt = null; }
     if (typeof copy.skizze?.image === 'string') copy.skizze.image = dataUrlToBlob(copy.skizze.image);
     copy.fotos = (copy.fotos || []).map((photo, index) => {
         const blob = photo.blob instanceof Blob ? photo.blob : dataUrlToBlob(photo.data);
-        return blob ? { id: preserveId && photo.id ? photo.id : crypto.randomUUID(), name: photo.name || `foto_${index + 1}`, type: photo.type || blob.type, order: index, blob } : null;
+        return blob ? { id: preserveId && photo.id ? photo.id : createId(), name: photo.name || `foto_${index + 1}`, type: photo.type || blob.type, order: index, blob } : null;
     }).filter(Boolean);
     return normaliseRecord(copy);
 }
@@ -847,6 +981,7 @@ async function importJson(file) {
 // Exporte aus der Übersicht betreffen die Auswahl, ohne Auswahl das ganze Projekt.
 function exportRecords(mode) {
     if (mode.startsWith('current-')) return state.current ? [state.current] : [];
+    if (mode === 'backup-zip') return projectRecords();
     return state.selected.size ? state.records.filter(record => state.selected.has(record.id)) : projectRecords();
 }
 
@@ -898,10 +1033,15 @@ async function runExport(mode) {
     else if (mode === 'pdf-separate') { blob = await separatePdfZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `PDF_einzeln_${dateStamp()}`, 'zip'); }
     else if (mode === 'xlsx') { blob = xlsxBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtübersicht_${dateStamp()}`, 'xlsx'); }
     else if (mode === 'json') { blob = await jsonBlob(state.currentProject, records, true); filename = projectFilename(state.currentProject, `Backup_${dateStamp()}`, 'json'); }
-    else if (mode === 'zip') { blob = await completeZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Komplett_${dateStamp()}`, 'zip'); }
+    else if (mode === 'zip' || mode === 'backup-zip') { blob = await completeZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Komplett_${dateStamp()}`, 'zip'); }
     else return;
     downloadBlob(blob, filename);
     await markExported(records);
+    // Nur ein vollständiges Projekt-Backup (ZIP oder JSON, nicht eine Auswahl) setzt die Erinnerung zurück.
+    if (['zip', 'backup-zip', 'json'].includes(mode) && records.length === projectRecords().length) {
+        state.backups = { ...state.backups, [state.currentProject.id]: new Date().toISOString() };
+        await settingSet('backups', state.backups);
+    }
     renderOverview(); renderForm();
     toast(`${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} exportiert.`);
 }
@@ -958,8 +1098,8 @@ function bindEvents() {
         if (action === 'new-record') return createRecord();
         if (action === 'next-record') return createNextRecord();
         if (action === 'new-project') return openProjectDialog(null, false);
-        if (action === 'show-projects') return showProjects();
-        if (action === 'show-overview') return showOverview();
+        if (action === 'show-projects') return navigateUp('#/', showProjects);
+        if (action === 'show-overview') return navigateUp(routeFor('overview'), showOverview);
         if (action === 'show-trash') return showTrash();
         if (action === 'edit-current-project' && state.currentProject) return openProjectDialog(state.currentProject, false);
         if (action === 'import-json') return $('#import-input').click();
@@ -967,6 +1107,7 @@ function bindEvents() {
         if (action === 'close-export') return $('#export-dialog').close();
         if (action === 'reset-filters') return resetFilters();
         if (action === 'dismiss-error') return clearError();
+        if (action === 'persist-storage') return requestPersistentStorage({ announce: true });
         if (action === 'toggle-filters') { $('#filter-panel').hidden = !$('#filter-panel').hidden; return renderFilterToggle(); }
         if (action === 'move-selected') return openMoveDialog([...state.selected]);
         if (action === 'close-project-dialog') { state.createAfterProjectSave = false; return $('#project-dialog').close(); }
@@ -1138,12 +1279,16 @@ async function init() {
         const removed = await cleanupTrash();
         await refreshData();
         $('#list-sort').value = await settingGet('listSort', 'updatedAt-desc');
+        state.backups = await settingGet('backups', {});
         state.sketch = new SketchPad($('#sketch-canvas'), markEdited);
         enhanceSegmented();
         bindEvents();
         updateOnlineStatus();
+        $('#insecure-banner').hidden = window.isSecureContext !== false;
         renderProjects();
-        view('projects');
+        await applyRoute();
+        window.addEventListener('popstate', () => applyRoute());
+        renderStorageStatus();
         registerServiceWorker();
         if (removed) toast(`${removed} abgelaufene ${removed === 1 ? 'Papierkorb-Eintrag' : 'Papierkorb-Einträge'} endgültig gelöscht.`);
         console.info(`Schachtprotokoll Next ${APP_VERSION} bereit.`);

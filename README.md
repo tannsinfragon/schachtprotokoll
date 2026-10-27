@@ -10,7 +10,7 @@ Voraussetzung ist ein moderner Browser mit IndexedDB, Service Worker, Canvas, Fi
 python -m http.server 8000
 ```
 
-Anschliessend `http://localhost:8000/` öffnen. PWA-Installation, Kamera und Offline-Cache benötigen `localhost` oder HTTPS.
+Anschliessend `http://localhost:8000/` öffnen. PWA-Installation, Kamera, Offline-Cache und dauerhafter Speicher benötigen `localhost` oder HTTPS. Über eine LAN-Adresse wie `http://192.168.…:8000/` (z. B. vom iPad aus) läuft die Erfassung, die App zeigt dann aber einen Hinweis, dass diese Funktionen fehlen.
 
 Für die Entwicklung lädt `http://localhost:8000/index.html?nosw` die App ohne Service Worker und entfernt eine bestehende Registrierung, damit kein veralteter Cache-Stand weiter ausgeliefert wird. Ohne den Parameter verhält sich die App auf `localhost` wie im Betrieb.
 

@@ -163,6 +163,18 @@ await test('Segment-Buttons setzen und löschen den Wert per Tap', async () => {
     if (status() !== vorher) throw new Error(`Ausfüllstand nach dem Aufheben: ${status()} statt ${vorher}`);
 });
 
+await test('Kontrolle fasst die Bereiche zusammen und springt zum Bearbeiten', async () => {
+    const gemeinde = pick('[data-field="allgemein.gemeinde"]').value;
+    pick('select[data-field="schacht.medium"]').closest('.segmented-field').querySelector('[data-segmented-option][value="SW"]').click();
+    await wechseln('[data-go-step="8"]', '[data-step="8"]', 'Kontrolle sichtbar');
+    const karte = titel => [...pick('#review-content').querySelectorAll('.review-card')].find(card => card.querySelector('h3').textContent === titel);
+    if (!karte('Allgemeine Angaben')?.textContent.includes(gemeinde)) throw new Error(`Gemeinde «${gemeinde}» fehlt in der Zusammenfassung`);
+    if (!karte('Schacht und Sohle')?.textContent.includes('SW – Schmutzabwasser')) throw new Error('Gewählte Option erscheint nicht mit ihrem Text');
+    if (!karte('Leitungen')?.textContent.includes('Nichts erfasst')) throw new Error('Leerer Bereich ist nicht als leer markiert');
+    karte('Schacht und Sohle').querySelector('[data-go-step]').click();
+    await until(() => !pick('[data-step="3"]').hidden, '«Bearbeiten» springt in den Schritt');
+});
+
 await test('Schrittauswahl wechselt den Schritt', async () => {
     const picker = pick('#step-picker');
     if (picker.options.length !== 8) throw new Error(`${picker.options.length} Einträge statt 8`);
@@ -180,6 +192,32 @@ await test('Nächster Schacht erhält eine neue Nummer und Vorschläge', async (
     if (![...pick('#gemeinde-options').options].some(option => option.value === 'Zollikofen')) throw new Error('Vorschlagsliste Gemeinde enthält «Zollikofen» nicht');
     await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
     if (pick('#records-body').children.length !== 3) throw new Error(`${pick('#records-body').children.length} Schächte statt 3`);
+});
+
+await test('Zurück-Geste führt durch die Ansichten statt aus der App', async () => {
+    const fenster = frame.contentWindow;
+    await wechseln('#overview-view [data-action="show-projects"]', '#projects-view', 'Projektübersicht');
+    await wechseln('[data-project-action="open"]', '#overview-view', 'Projekt öffnet');
+    await wechseln('[data-record-action="open"]', '#form-view', 'Schacht öffnet');
+    if (!fenster.location.hash.includes('/schacht/')) throw new Error(`Adresse ohne Schacht: ${fenster.location.hash}`);
+    fenster.history.back();
+    await until(() => !pick('#overview-view').hidden, 'Zurück führt zur Schachtübersicht');
+    fenster.history.back();
+    await until(() => !pick('#projects-view').hidden, 'Zurück führt zur Projektübersicht');
+    fenster.history.forward();
+    await until(() => !pick('#overview-view').hidden, 'Vorwärts öffnet das Projekt wieder');
+    await wechseln('[data-record-action="open"]', '#form-view', 'Schacht öffnet erneut');
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', '«← Übersicht» geht zurück');
+    if (fenster.location.hash.includes('/schacht/')) throw new Error('«← Übersicht» hat die Adresse nicht angepasst');
+});
+
+await test('Reload stellt die geöffnete Ansicht wieder her', async () => {
+    const hash = frame.contentWindow.location.hash;
+    frame.contentWindow.location.reload();
+    await laden();
+    await bereit();
+    if (pick('#overview-view').hidden) throw new Error(`Nach dem Reload nicht in der Schachtübersicht (${hash})`);
+    if (frame.contentWindow.location.hash !== hash) throw new Error(`Adresse nach dem Reload: ${frame.contentWindow.location.hash}`);
 });
 
 await test('PDF-Schriften werden nur einmal geladen', async () => {

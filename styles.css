@@ -93,6 +93,9 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
 
 .brand-mini { display: block; flex-shrink: 0; width: 80px; height: 40px; object-fit: contain; }
 .page-heading__start { display: flex; align-items: center; gap: 16px; }
+.storage-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.storage-status--warning { color: var(--warning); font-weight: 600; }
+.storage-status__action { min-height: 32px; padding: 2px 8px; }
 
 .button, .icon-button, .tool-button { min-height: var(--control-height); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-weight: 600; transition: background .15s, border-color .15s, box-shadow .15s, transform .15s; }
 .button { padding: 9px 15px; }
@@ -123,6 +126,9 @@ main { width: min(var(--content-max), 100%); margin: 0 auto; padding: clamp(10px
 .page-heading, .form-topline { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 12px; }
 .form-topline { align-items: center; gap: 12px; margin-bottom: 8px; }
 .page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+/* Die Aktionen behalten ihre Breite; umbrechen darf die Seitenkopf-Info links (z. B. die Speicherzeile). */
+.page-heading > .page-actions { flex-shrink: 0; }
+.page-heading__start { min-width: 0; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 5px; color: var(--brand); font-family: var(--font-display); font-size: var(--text-xl); line-height: 1.05; letter-spacing: -.025em; }
 h2 { letter-spacing: -.01em; }
@@ -162,13 +168,14 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 .project-search { display: block; }
 .projects-grid { display: grid; align-content: start; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; }
 .project-card { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
-.project-card__open { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(84px, auto) minmax(160px, 1.4fr) minmax(160px, 1.1fr) auto; column-gap: 16px; align-items: center; padding: 10px 16px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.project-card__open { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(84px, auto) minmax(160px, 1.4fr) minmax(160px, 1.1fr) minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 10px 16px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .project-card__open:hover { background: color-mix(in srgb, var(--brand) 4%, var(--surface)); }
 .project-card__open:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 42%, transparent); outline-offset: -4px; }
 .project-card__number { margin: 0; color: var(--brand); font-size: .7rem; font-weight: 700; letter-spacing: .1em; line-height: 1.2; text-transform: uppercase; }
 .project-card h2 { margin: 0; font-size: .96rem; line-height: 1.25; }
 .project-card__meta { display: flex; flex-direction: column; min-width: 0; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.2; }
-.project-card__stats { display: flex; align-items: center; justify-self: end; gap: 8px; }
+/* Mehrere Badges brechen um, statt die Aktionsbuttons aus der Zeile zu schieben. */
+.project-card__stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; justify-self: end; gap: 4px 8px; }
 .project-stat-total { color: var(--muted); font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .project-card__actions { display: flex; flex-shrink: 0; gap: 4px; margin-right: 10px; }
 .project-card__actions .icon-button { width: 26px; min-height: 26px; }
@@ -178,6 +185,10 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 .status-badge--neu::before { background: var(--accent); }
 .status-badge--in_bearbeitung::before { background: var(--brand); }
 .status-badge--exportiert::before { background: var(--success); }
+.status-badge--warning { color: var(--warning); }
+.status-badge--warning::before { background: var(--warning); }
+.backup-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; padding: 8px 12px; border-left: 3px solid var(--warning); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: color-mix(in srgb, var(--warning) 9%, var(--surface)); }
+.backup-hint > span { flex: 1; min-width: 220px; font-weight: 600; }
 
 .trash-list { display: grid; gap: 10px; }
 #trash-records-section { margin-top: 26px; }
@@ -245,6 +256,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 
 .step-navigation { display: grid; grid-template-columns: auto 1fr auto; gap: 15px; align-items: center; flex-shrink: 0; padding: 8px var(--step-inline); border-top: 1px solid var(--line); }
 #step-position { display: flex; justify-content: center; gap: 5px; }
+.step-navigation > .button--primary { grid-column: 3; }
 #step-position span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
 #step-position span.is-active { width: 18px; border-radius: 4px; background: var(--brand); }
 
@@ -283,12 +295,23 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 .photo-card__actions .icon-button svg { width: 18px; height: 18px; }
 
 .review-hints { display: grid; gap: 6px; margin-bottom: 12px; }
-.review-hint { padding: 11px 13px; border-left: 3px solid var(--warning); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: color-mix(in srgb, var(--warning) 9%, var(--surface)); color: var(--ink); }
-.review-hint--ok { border-color: var(--success); background: color-mix(in srgb, var(--success) 9%, var(--surface)); }
-.review-content { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.review-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-soft); }
-.review-card span { display: block; margin-bottom: 4px; color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; }
-.review-card strong { overflow-wrap: anywhere; }
+.review-meta { margin-bottom: 8px; color: var(--muted); font-size: var(--text-sm); }
+.review-hint { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 6px 6px 6px 12px; border-left: 3px solid var(--warning); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: color-mix(in srgb, var(--warning) 9%, var(--surface)); color: var(--ink); }
+.review-hint--ok { padding-block: 10px; border-color: var(--success); background: color-mix(in srgb, var(--success) 9%, var(--surface)); }
+/* Zusammenfassung pro Bereich: Karte mit Titel, «Bearbeiten» und den erfassten Werten. */
+.review-content { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; gap: 10px; }
+.review-card { min-width: 0; padding: 4px 12px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-soft); }
+.review-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-card h3 { margin: 0; font-size: .95rem; }
+.review-card__head .button { margin-right: -8px; }
+.review-list { display: grid; grid-template-columns: minmax(90px, auto) 1fr; gap: 2px 12px; margin: 0; font-size: var(--text-sm); }
+.review-list dt { color: var(--muted); }
+.review-list dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+.review-lines { display: grid; gap: 2px; margin: 0; padding-left: 1.2em; font-size: var(--text-sm); }
+.review-empty { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.review-media { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.review-media img { display: block; height: 64px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; object-fit: cover; }
+.review-media span { display: grid; min-width: 64px; height: 64px; place-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--muted); font-weight: 600; }
 .review-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
 dialog { padding: 0; border: 0; background: transparent; color: var(--ink); }
@@ -409,7 +432,8 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
 }
 
 @media (pointer: coarse) and (min-width: 1024px) {
-    .project-card__open { flex: 0 1 auto; grid-template-columns: 120px 240px 220px auto; }
+    /* Feste Statusspalte: Jede Zeile ist ein eigenes Raster, nur feste Spuren halten die Spalten über alle Zeilen bündig. */
+    .project-card__open { grid-template-columns: 100px minmax(150px, 1fr) minmax(130px, .8fr) 340px; }
     .project-card__actions { margin-left: 12px; }
 }
 

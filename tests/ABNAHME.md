@@ -31,10 +31,11 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] `Projekt erstellen`, `Importieren` und `Papierkorb` sind auf der Projektübersicht direkt als Buttons sichtbar; einen weiteren Import-Button gibt es nicht.
 - [ ] Es gibt keine globale Kopfzeile mehr; `Papierkorb` ist ausschliesslich über die Projektübersicht erreichbar, dort aber immer direkt sichtbar.
 - [ ] Das Logo ist nur auf der Projektübersicht oben links sichtbar, als Teil der Seite statt einer eigenen Kopfzeile.
-- [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`; einzige Ausnahme ist `Speichern und nächsten Schacht erfassen` in Schritt 8.
+- [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`; einzige Ausnahme ist `Speichern und nächsten Schacht erfassen`, das im letzten Schritt an der Stelle von `Weiter` steht.
 - [ ] `Speichern und nächsten Schacht erfassen` öffnet einen neuen Schacht mit der nächsten Nummer und übernimmt Gemeinde, Strasse und Visum.
 - [ ] Auswahlfelder mit wenigen Optionen (z. B. Form, Durchmesser, Medium, Leitungsrichtung) sind Segment-Buttons: ein Tap wählt, ein zweiter Tap hebt die Auswahl auf.
 - [ ] Die Schadenstufe ist als grosse Segment-Buttons wählbar; Stufe 4 und 5 werden rot hervorgehoben.
+- [ ] `Kontrolle und Speichern` zeigt pro aktivem Bereich die erfassten Werte (Optionen mit ihrem Text, Leitungen, Mängel, Skizze und Fotos als Vorschau) oder «Nichts erfasst»; `Bearbeiten` und die Prüfhinweise springen direkt in den Schritt.
 - [ ] Die Schrittliste zeigt pro Schritt den Ausfüllstand; vollständige Schritte sind grün markiert.
 - [ ] Am Telefon wechselt die Schrittauswahl über dem Fortschrittsbalken direkt in jeden aktiven Schritt.
 - [ ] Gemeinde und Strasse schlagen die im Projekt bereits erfassten Werte vor.
@@ -118,5 +119,9 @@ Fall nach; die Punkte hier prüfen ihn am Gerät.
 - [ ] Nach dem Schliessen des alten Tabs arbeitet der neue Tab weiter; ein Reload des alten Tabs genügt, um ihn wieder nutzbar zu machen.
 - [ ] Wird ein Tab während eines Speichervorgangs geschlossen, bleibt der andere bedienbar.
 - [ ] Ein Datenbankfehler erscheint immer im roten Fehlerband; keine Aktion bleibt ohne sichtbare Reaktion — spätestens nach 8 Sekunden.
+- [ ] Nach 7 Tagen ohne vollständiges Backup und mit geänderten Schächten zeigt die Projektzeile «Backup fällig» und die Schachtübersicht einen Hinweis mit `Jetzt sichern (ZIP)`; ein ZIP- oder JSON-Export des ganzen Projekts setzt die Erinnerung zurück, ein Export einer Auswahl nicht.
+- [ ] Die Zurück-Geste (iPad, Android) führt vom Schacht zur Übersicht und zur Projektübersicht, ohne die App zu verlassen; ein Reload öffnet dieselbe Ansicht wieder.
+- [ ] Über eine LAN-Adresse (http://192.168.…) lassen sich Projekte und Schächte erfassen; ein Hinweis nennt die fehlenden Funktionen (Offline, Kamera, dauerhafter Speicher).
+- [ ] Die Projektübersicht zeigt den belegten Speicher und ob er dauerhaft gesichert ist; `Dauerhaft speichern` fragt den Browser an (Firefox: Dialog, installierte App in Chrome/Safari: ohne Dialog) und meldet das Ergebnis.
 - [ ] Das rote Fehlerband lässt sich mit × schliessen; ein voller Gerätespeicher wird als verständliche Meldung mit Handlungsanweisung angezeigt.
 - [ ] Ein Datenbank-Upgrade, das länger als 8 Sekunden dauert (grosser Altbestand), läuft ohne Fehlermeldung durch.

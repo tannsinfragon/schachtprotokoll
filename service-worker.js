@@ -1,8 +1,8 @@
-const VERSION = '2.0.18';
+const VERSION = '2.0.23';
 const CACHE = `schachtprotokoll-next-${VERSION}`;
 const SHELL = [
     './', './index.html', './styles.css', './manifest.json',
-    './js/config.js', './js/db.js', './js/model.js', './js/sketch.js', './js/export.js', './js/app.js',
+    './js/boot.js', './js/config.js', './js/db.js', './js/model.js', './js/sketch.js', './js/export.js', './js/app.js',
     './assets/vendor/zip-writer.js', './assets/vendor/jspdf.umd.min.js',
     './assets/vendor/jspdf.plugin.autotable.min.js', './assets/vendor/xlsx.full.min.js'
 ];

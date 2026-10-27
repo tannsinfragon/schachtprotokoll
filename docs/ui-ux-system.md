@@ -70,6 +70,8 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 - `.modal` und `.modal-card`: Formular- und Bestätigungsdialoge
 - `#confirm-dialog`: einheitliche Bestätigung für destruktive Aktionen
 - `#export-dialog`: alle Exportformate; exportiert die Auswahl, ohne Auswahl das ganze Projekt
+- `#storage-status`: Belegung des lokalen Speichers und ob er dauerhaft gesichert ist (`navigator.storage`), auf der Projektübersicht; ohne Schutz in Warnfarbe mit `Dauerhaft speichern`. Die Anfrage läuft nur nach einer Benutzeraktion (Button oder neues Projekt), weil Firefox dafür einen Dialog zeigt
+- `#backup-hint` und `.status-badge--warning` («Backup fällig»): Erinnerung, wenn seit mindestens `BACKUP_REMINDER_DAYS` (7) Tagen kein vollständiges Projekt-Backup (ZIP oder JSON ohne Auswahl) erstellt wurde und sich seither Schächte geändert haben; `Jetzt sichern (ZIP)` sichert immer das ganze Projekt
 - `.system-banner`: globale Offline- oder Fehlermeldung; die Fehlermeldung lässt sich über `.system-banner__close` schliessen und übersetzt bekannte Browserfehler (z. B. voller Speicher) in eine Handlungsanweisung
 - `#toast.is-visible`: kurzlebige Erfolgsmeldung oben mittig, ohne Unterbrechung des Arbeitsablaufs und ohne Aktionen zu verdecken
 
@@ -77,7 +79,11 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 
 `.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl.
 
-Schritt 8 bietet als Hauptaktion `Speichern und nächsten Schacht erfassen`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise verlinken in ihren Schritt. Als Hauptaktion steht `Speichern und nächsten Schacht erfassen` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+
+## Navigation
+
+Jede Ansicht hat eine Adresse (`#/`, `#/projekt/<id>`, `#/projekt/<id>/schacht/<id>`, `#/papierkorb`). Zurück-Geste und Browser-Zurück führen durch die Ansichten, ein Reload stellt die geöffnete Ansicht wieder her. `← Übersicht` und `← Projekte` gehen per `history.back()` zurück, wenn sie die vorherige Ansicht ansteuern, damit kein doppelter Verlaufseintrag entsteht. Schrittwechsel und `Speichern und nächsten Schacht erfassen` erzeugen keinen eigenen Eintrag.
 
 ## Zustände
 

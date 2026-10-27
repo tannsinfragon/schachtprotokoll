@@ -1,4 +1,15 @@
-import { LEGACY_SCHEMA_MAX, SCHEMA_VERSION, SECTION_DEFAULTS, STATUS } from './config.js';
+import { BACKUP_REMINDER_DAYS, LEGACY_SCHEMA_MAX, SCHEMA_VERSION, SECTION_DEFAULTS, STATUS } from './config.js';
+
+// crypto.randomUUID gibt es nur in sicheren Kontexten (HTTPS, localhost). Über eine LAN-Adresse wie
+// http://192.168.… fehlt es; getRandomValues ist dort verfügbar und liefert eine gleichwertige UUID v4.
+export function createId() {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 const clone = value => structuredClone(value);
 const now = () => new Date().toISOString();
@@ -7,7 +18,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 function recordTemplate(projectId = '') {
     const timestamp = now();
     return {
-        id: crypto.randomUUID(),
+        id: createId(),
         projectId,
         schemaVersion: SCHEMA_VERSION,
         status: STATUS.NEW,
@@ -31,7 +42,7 @@ function recordTemplate(projectId = '') {
 export function newProject(values = {}) {
     const timestamp = now();
     return normaliseProject({
-        id: crypto.randomUUID(), schemaVersion: SCHEMA_VERSION,
+        id: createId(), schemaVersion: SCHEMA_VERSION,
         name: '', nummer: '', auftraggeber: '', gemeinde: '', beschreibung: '', startdatum: '', enddatum: '',
         createdAt: timestamp, updatedAt: timestamp, ...values
     });
@@ -41,7 +52,7 @@ export function normaliseProject(input) {
     const timestamp = now();
     const project = input && typeof input === 'object' ? clone(input) : {};
     return {
-        id: project.id || crypto.randomUUID(), schemaVersion: SCHEMA_VERSION,
+        id: project.id || createId(), schemaVersion: SCHEMA_VERSION,
         name: String(project.name || '').trim(), nummer: String(project.nummer || '').trim(),
         auftraggeber: String(project.auftraggeber || '').trim(), gemeinde: String(project.gemeinde || '').trim(),
         beschreibung: String(project.beschreibung || '').trim(), startdatum: String(project.startdatum || ''),
@@ -80,7 +91,7 @@ export function normaliseRecord(input) {
     return {
         ...base,
         ...record,
-        id: record.id || crypto.randomUUID(),
+        id: record.id || createId(),
         projectId: record.projectId || '',
         schemaVersion: SCHEMA_VERSION,
         status: [STATUS.NEW, STATUS.EDITING, STATUS.EXPORTED].includes(record.status) ? record.status : STATUS.EDITING,
@@ -128,9 +139,19 @@ export function validationHints(record, records = [], projectId = record?.projec
     record.leitungen?.forEach((line, index) => {
         if (!line.richtung) add(`leitungen.${index}.richtung`, `Leitung ${index + 1}: Richtung ist leer.`);
         const depth = Number(String(line.tiefe || '').replace(',', '.'));
-        if (line.tiefe && (!Number.isFinite(depth) || depth < 0 || depth > 30)) add('', `Leitung ${index + 1}: Tiefe ist ausserhalb des erwarteten Bereichs.`);
+        if (line.tiefe && (!Number.isFinite(depth) || depth < 0 || depth > 30)) add(`leitungen.${index}.tiefe`, `Leitung ${index + 1}: Tiefe ist ausserhalb des erwarteten Bereichs.`);
     });
     return hints;
+}
+
+// Backup-Fälligkeit eines Projekts: fällig, wenn sich seit dem letzten vollständigen Backup Schächte
+// geändert haben und das Backup (ohne Backup: die älteste Änderung) mindestens BACKUP_REMINDER_DAYS alt ist.
+export function backupStatus(records, lastBackupAt, at = Date.now(), reminderDays = BACKUP_REMINDER_DAYS) {
+    const changed = records.filter(record => !lastBackupAt || String(record.updatedAt) > lastBackupAt);
+    if (!changed.length) return { due: false, changed: 0, days: null, lastBackupAt };
+    const reference = lastBackupAt || changed.map(record => record.createdAt || record.updatedAt).sort()[0];
+    const days = Math.floor((at - Date.parse(reference)) / 86400000);
+    return { due: days >= reminderDays, changed: changed.length, days, lastBackupAt };
 }
 
 export function suggestionsFromRecord(record) {
@@ -180,7 +201,7 @@ export function migrateLegacyRecord(raw, { projectId = '' } = {}) {
         baujahr: legacy.schacht_baujahr || '', zustand: legacy.zustand || ''
     };
     record.leitungen = (legacy.leitungen || []).map((line, index) => ({
-        id: crypto.randomUUID(), nr: line.nr || String(index + 1), richtung: line.ltg_richtung || line.richtung || '',
+        id: createId(), nr: line.nr || String(index + 1), richtung: line.ltg_richtung || line.richtung || '',
         tiefe: line.tiefe || '', profil: line.ltg_profil || line.profil || '', material: line.rmat || line.material || '',
         nennweite: line.rdm || line.nennweite || '', funktion: line.ltg_funktion || line.funktion || '',
         art: line.ltg_art || line.art || '', betrieb: line.ltg_betrieb || line.betrieb || '',
@@ -193,7 +214,7 @@ export function migrateLegacyRecord(raw, { projectId = '' } = {}) {
     };
     record.fotos = (legacy.fotos || []).map((photo, index) => {
         const blob = photo instanceof Blob ? photo : dataUrlToBlob(photo);
-        return blob ? { id: crypto.randomUUID(), name: `foto_${index + 1}`, type: blob.type, order: index, blob } : null;
+        return blob ? { id: createId(), name: `foto_${index + 1}`, type: blob.type, order: index, blob } : null;
     }).filter(Boolean);
     record.createdAt = legacy.erstellt_am || record.createdAt;
     record.updatedAt = legacy.geaendert_am || record.updatedAt;

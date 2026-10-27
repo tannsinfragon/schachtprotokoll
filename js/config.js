@@ -4,6 +4,8 @@ export const LEGACY_SCHEMA_MAX = 3;
 export const DB_NAME = 'schachtprotokollNext';
 export const DB_VERSION = 2;
 export const TRASH_RETENTION_DAYS = 30;
+// Nach so vielen Tagen ohne vollständiges Projekt-Backup (ZIP oder JSON) erinnert die App daran.
+export const BACKUP_REMINDER_DAYS = 7;
 // Notbremse für das Öffnen der Datenbank. Ein blockiertes Upgrade oder Löschen in
 // einem anderen Fenster lässt jede weitere open()-Anfrage endlos offen: Sie erhält
 // weder onsuccess noch onerror noch onblocked. Ohne diese Grenze wartet die App ewig.

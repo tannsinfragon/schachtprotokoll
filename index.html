@@ -14,14 +14,15 @@
 </head>
 <body>
     <div id="offline-banner" class="system-banner" hidden>Offline – lokale Speicherung ist aktiv.</div>
-    <div id="error-banner" class="system-banner system-banner--error" role="alert" hidden><span id="error-message"></span><button type="button" class="icon-button system-banner__close" data-action="dismiss-error" aria-label="Fehlermeldung schliessen">×</button></div>
+    <div id="insecure-banner" class="system-banner" hidden>Unsichere Verbindung (http): Offline-Betrieb, Kamera und dauerhafter Speicher sind nicht verfügbar. Die App über https oder localhost öffnen.</div>
+    <div id="error-banner" class="system-banner system-banner--error" role="alert" hidden><span id="error-message"></span><button id="error-repair" type="button" class="button button--quiet" hidden>Zwischenspeicher leeren und neu laden</button><button type="button" class="icon-button system-banner__close" data-action="dismiss-error" aria-label="Fehlermeldung schliessen">×</button></div>
 
     <main>
         <section id="projects-view" class="view" aria-labelledby="projects-title">
             <div class="page-heading">
                 <div class="page-heading__start">
                     <img class="brand-mini" src="./assets/logo.png" alt="" width="80" height="40">
-                    <div><h1 id="projects-title">Projektübersicht</h1></div>
+                    <div><h1 id="projects-title">Projektübersicht</h1><p id="storage-status" class="storage-status" hidden><span id="storage-text"></span><button id="storage-persist" type="button" class="button button--ghost storage-status__action" data-action="persist-storage" title="Ohne dauerhaften Speicher darf der Browser die Daten bei Speichermangel löschen." hidden>Dauerhaft speichern</button></p></div>
                 </div>
                 <div class="page-actions">
                     <button type="button" class="button button--quiet" data-action="show-trash">Papierkorb <span id="trash-count" class="count">0</span></button>
@@ -53,6 +54,11 @@
                     <button type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
                 </div>
             </div>
+
+            <section id="backup-hint" class="backup-hint" role="status" hidden>
+                <span id="backup-hint-text"></span>
+                <button type="button" class="button button--primary" data-export="backup-zip">Jetzt sichern (ZIP)</button>
+            </section>
 
             <section class="toolbar" aria-label="Suche und Filter">
                 <label class="search-field"><span class="sr-only">Schacht-Nr. suchen</span><input id="filter-search" type="search" placeholder="Schacht-Nr. suchen" autocomplete="off"></label>
@@ -214,9 +220,10 @@
 
                     <section class="form-step" data-step="8" hidden aria-labelledby="step-title-8">
                         <div class="step-heading"><div><h2 id="step-title-8">Kontrolle und Speichern</h2><p>Zusammenfassung und Hinweise</p></div></div>
+                        <p id="review-meta" class="review-meta"></p>
                         <div id="review-hints" class="review-hints"></div>
                         <div id="review-content" class="review-content"></div>
-                        <div class="review-actions"><button type="button" class="button button--primary button--large" data-action="next-record">Speichern und nächsten Schacht erfassen</button><button type="button" class="button button--quiet" data-action="show-overview">Speichern und schliessen</button><button type="button" class="button button--quiet" data-export="current-pdf-preview">PDF-Vorschau</button><button type="button" class="button button--quiet" data-export="current-pdf">PDF herunterladen</button></div>
+                        <div class="review-actions"><button type="button" class="button button--quiet" data-action="show-overview">Speichern und schliessen</button><button type="button" class="button button--quiet" data-export="current-pdf-preview">PDF-Vorschau</button><button type="button" class="button button--quiet" data-export="current-pdf">PDF herunterladen</button></div>
                     </section>
 
                     </div>
@@ -224,6 +231,7 @@
                         <button id="previous-step" type="button" class="button button--quiet" data-action="previous-step">Zurück</button>
                         <div id="step-position" aria-hidden="true"></div>
                         <button id="next-step" type="button" class="button button--primary" data-action="next-step">Weiter</button>
+                        <button id="next-record" type="button" class="button button--primary" data-action="next-record" hidden>Speichern und nächsten Schacht erfassen</button>
                     </footer>
                 </div>
             </div>
@@ -320,6 +328,7 @@
     <input id="import-input" type="file" accept="application/json,.json" hidden>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+    <script src="./js/boot.js"></script>
     <script src="./assets/vendor/zip-writer.js"></script>
     <script src="./assets/vendor/jspdf.umd.min.js"></script>
     <script src="./assets/vendor/jspdf.plugin.autotable.min.js"></script>

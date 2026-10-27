@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import {
-    migrateLegacyRecord, newProject, newRecord, nextShaftNumber, validationHints, validationHintsProject
+    backupStatus, createId, migrateLegacyRecord, newProject, newRecord, nextShaftNumber, validationHints, validationHintsProject
 } from '../js/model.js';
 import { jsonBlob, projectFilename } from '../js/export.js';
 
@@ -25,6 +25,22 @@ assert(validationHintsProject(invalidProject, [projectOne]).length === 3, 'Proje
 
 const legacy = migrateLegacyRecord({ nummer: '4', koordinaten_e: '1' }, { projectId: projectOne.id });
 assert(legacy.projectId === projectOne.id && !JSON.stringify(legacy).includes('koordinaten_e'), 'Legacy-Migration ist fehlerhaft.');
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+try {
+    const ids = new Set(Array.from({ length: 200 }, () => createId()));
+    assert(ids.size === 200 && [...ids].every(id => uuid.test(id)), 'Ohne crypto.randomUUID (http über LAN) entstehen keine gültigen, eindeutigen IDs.');
+} finally { delete crypto.randomUUID; }
+assert(uuid.test(createId()), 'createId liefert mit crypto.randomUUID keine UUID.');
+
+const day = 86400000, start = Date.parse('2026-10-01T08:00:00Z');
+const aged = [{ createdAt: '2026-10-01T08:00:00Z', updatedAt: '2026-10-02T08:00:00Z' }];
+assert(!backupStatus([], null, start + 30 * day).due, 'Ein leeres Projekt braucht kein Backup.');
+assert(!backupStatus(aged, null, start + 6 * day).due && backupStatus(aged, null, start + 7 * day).due, 'Ohne Backup wird ab 7 Tagen nach der ersten Erfassung erinnert.');
+assert(!backupStatus(aged, '2026-10-03T08:00:00Z', start + 40 * day).due, 'Ohne Änderung seit dem Backup wird nicht erinnert.');
+const changedAfter = backupStatus(aged, '2026-09-20T08:00:00Z', start + 1 * day);
+assert(changedAfter.due && changedAfter.changed === 1 && changedAfter.days === 12, 'Geänderte Schächte nach einem alten Backup werden gemeldet.');
 
 const backup = JSON.parse(await (await jsonBlob(projectOne, records, true)).text());
 assert(backup.schema_version === 2 && backup.projects[0].id === projectOne.id, 'Projekt fehlt im JSON-Backup.');

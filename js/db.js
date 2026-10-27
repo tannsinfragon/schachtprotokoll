@@ -1,4 +1,5 @@
 import { DB_NAME, DB_OPEN_TIMEOUT_MS, DB_VERSION, SCHEMA_VERSION, TRASH_RETENTION_DAYS } from './config.js';
+import { createId } from './model.js';
 
 let connection;
 
@@ -57,7 +58,7 @@ export function openDatabase() {
             if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
 
             if (event.oldVersion > 0 && event.oldVersion < 2) {
-                const legacyProjectId = crypto.randomUUID();
+                const legacyProjectId = createId();
                 const timestamp = new Date().toISOString();
                 let projectCreated = false;
                 const ensureProject = () => {
