@@ -11,7 +11,7 @@ node tests/run-browser-tests.mjs  # Logik-, Datenbank- und Oberflächentests im 
 
 Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen: Kamera, Skizze, Gesten, Geräte und den Offline-Betrieb.
 
-Zielgerät ist Tablet/iPad, primär im Querformat. Jede Aktion ist ein eigener, permanent sichtbarer und beschrifteter Button oder Icon – es gibt kein Aufklapp- oder Sammelmenü (⋯, «Weitere Aktionen», «Bereiche») und keine globale Kopfzeile. Kein Button verschwindet durch einen CSS-Breakpoint; das Logo sitzt oben links auf jeder Seite als Teil des normalen Seiteninhalts, rein informativ ohne eigene Funktion.
+Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent sichtbare, beschriftete Buttons. Selten gebrauchte Einstellungen liegen hinter genau einem beschrifteten Button: Exportformate im Dialog «Exportieren», Gemeinde-/Strassen-/Statusfilter hinter «Filter», Bereichs-Umschalter hinter «Bereiche anpassen». Es gibt keine globale Kopfzeile; das Logo sitzt nur auf der Projektübersicht oben links, rein informativ ohne eigene Funktion.
 
 ## Daten und Navigation
 
@@ -23,17 +23,16 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Jede Aktion ist ein eigener, 
 - [ ] Neuer Schacht erhält Nummernvorschlag, aktuelles Datum und alle Bereiche.
 - [ ] Nummernvorschlag und Dublettenprüfung berücksichtigen nur das geöffnete Projekt.
 - [ ] Projektgemeinde wird bei neuen Schächten vorbelegt und bleibt bearbeitbar.
-- [ ] Projektübersicht zeigt standardmässig Kacheln und kann auf eine Listenansicht umgeschaltet werden.
-- [ ] Der Umschalter verwendet zugängliche Kachel- und Listen-Symbole mit `aria-pressed`.
-- [ ] Kachel und Listenzeile öffnen per Klick oder Tastatur die Schachtübersicht des Projekts.
-- [ ] Bis zu 8–10 Projekte sind in Kachel- und Listenansicht ohne Scrollen der Seite sichtbar (iPad-Querformat, ca. 1024×768); darüber hinaus wird normal gescrollt.
-- [ ] Kachel und Listenzeile zeigen `Bearbeiten` und `Löschen` als direkt sichtbare Icon-Buttons, ohne Menü.
-- [ ] `Projekt erstellen`, `Projekt-Backup importieren` und `Papierkorb` sind auf der Projektübersicht direkt als Buttons sichtbar, ohne Sammelmenü.
+- [ ] Projektübersicht zeigt die Projekte als Liste, ohne Ansichtsumschalter.
+- [ ] Eine Listenzeile öffnet per Klick oder Tastatur die Schachtübersicht des Projekts.
+- [ ] Mindestens 7 Projekte mit Auftraggeber und Gemeinde sind ohne Scrollen der Seite sichtbar (iPad-Querformat, ca. 1024×768); darüber hinaus wird normal gescrollt.
+- [ ] Jede Listenzeile zeigt `Bearbeiten` und `Löschen` als direkt sichtbare Icon-Buttons, ohne Menü.
+- [ ] `Projekt erstellen`, `Importieren` und `Papierkorb` sind auf der Projektübersicht direkt als Buttons sichtbar; einen weiteren Import-Button gibt es nicht.
 - [ ] Es gibt keine globale Kopfzeile mehr; `Papierkorb` ist ausschliesslich über die Projektübersicht erreichbar, dort aber immer direkt sichtbar.
-- [ ] Auf jeder Ansicht ist das Logo oben links sichtbar, als Teil der Seite statt einer eigenen Kopfzeile.
+- [ ] Das Logo ist nur auf der Projektübersicht oben links sichtbar, als Teil der Seite statt einer eigenen Kopfzeile.
 - [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`.
 - [ ] Die geöffnete Schachtübersicht zeigt genau einen Button `Schacht erfassen`.
-- [ ] Die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) sind im Formular direkt sichtbar, ohne Aufklappmenü.
+- [ ] `Bereiche anpassen` im Formular klappt die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) auf.
 - [ ] Feldänderung setzt `In Bearbeitung` und zeigt danach `Gespeichert`.
 - [ ] Eine Eingabe unmittelbar vor `Übersicht`, `Projekte` oder dem Öffnen eines anderen Schachts wird noch gespeichert.
 - [ ] Eine Änderung während eines laufenden Speichervorgangs geht nicht verloren.
@@ -43,9 +42,10 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Jede Aktion ist ein eigener, 
 
 ## Übersicht und Papierkorb
 
-- [ ] Suche, Gemeinde-, Strassen- und Statusfilter funktionieren kombiniert.
+- [ ] Beim Öffnen eines Projekts sind alle Filter zurückgesetzt.
+- [ ] Suche, Gemeinde-, Strassen- und Statusfilter funktionieren kombiniert; der Button `Filter` zeigt die Zahl aktiver Filter auch im zugeklappten Zustand.
 - [ ] Sortierung bleibt nach Reload erhalten.
-- [ ] Mehrfachauswahl steuert alle Übersichtsexporte.
+- [ ] `Exportieren` exportiert die Auswahl, ohne Auswahl das ganze Projekt; der Dialog nennt den Umfang.
 - [ ] Einzelne und mehrere Schächte können in ein anderes Projekt verschoben werden.
 - [ ] Nummernkollision im Zielprojekt bricht die gesamte Verschiebung ab.
 - [ ] Jede Löschaktion verlangt eine Bestätigung; Abbrechen und ESC lassen die Daten unverändert.
@@ -68,8 +68,8 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Jede Aktion ist ein eigener, 
 
 ## Import und Export
 
-- [ ] Backup der bisherigen App bis Schema-Version 3 wird importiert.
-- [ ] Ältere Backups werden dem geöffneten Projekt zugewiesen und ohne geöffnetes Projekt abgewiesen.
+- [ ] Backup der bisherigen App bis Schema-Version 3 wird in ein neues Projekt mit dem Dateinamen importiert.
+- [ ] Eine JSON-Datei, die kein Schachtprotokoll-Backup ist (z. B. `manifest.json`), wird abgewiesen und legt kein Projekt an.
 - [ ] Projektfähiges Backup stellt Projekt und Schächte anhand ihrer IDs ohne Löschung weiterer Daten wieder her.
 - [ ] Importkonflikt bricht ohne Teildaten ab.
 - [ ] Frühere Lagewerte erscheinen weder im neuen Datensatz noch in Exportdateien.

@@ -50,9 +50,11 @@ Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut. Hinweis
 
 ### Flächen und Daten
 
-- `.toolbar`: Suche, Filter und Sortierung
+- `.toolbar`: Suche und Sortierung; weitere Filter in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt
 - `.selection-bar`: Aktionen für eine aktuelle Auswahl
-- `.project-card`: Projekt in Kachel- oder Listenansicht
+- `.project-card`: Projekt als Listenzeile
+- `.truncate`: einzeilige Kürzung mit Auslassungspunkten
+- `.section-settings`: aufklappbare Einstellungen (`details`/`summary`) für selten gebrauchte Optionen
 - `.table-card`: Tabellen mit horizontalem Überlauf auf kleinen Bildschirmen
 - `.status-badge`: Statusdarstellung mit Text und zusätzlichem Farbindikator
 - `.empty-state` und `.inline-empty`: leerer Inhalt mit nächster sinnvoller Aktion
@@ -61,6 +63,7 @@ Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut. Hinweis
 
 - `.modal` und `.modal-card`: Formular- und Bestätigungsdialoge
 - `#confirm-dialog`: einheitliche Bestätigung für destruktive Aktionen
+- `#export-dialog`: alle Exportformate; exportiert die Auswahl, ohne Auswahl das ganze Projekt
 - `.system-banner`: globale Offline- oder Fehlermeldung
 - `#toast.is-visible`: kurzlebige Erfolgsmeldung ohne Unterbrechung des Arbeitsablaufs
 
@@ -72,7 +75,7 @@ Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut. Hinweis
 
 - Hover: leichte Hervorhebung der Fläche oder Linie
 - Fokus: sichtbarer Fokusrahmen mit ausreichendem Kontrast
-- Aktiv: `.is-active` oder `aria-pressed="true"`
+- Aktiv: `.is-active`; aufgeklappte Einstellungen über `aria-expanded="true"` bzw. `details[open]`
 - Deaktiviert: native `disabled`-Attribute; reduzierte Opazität und keine Interaktion
 - Speichern: `#save-status.save-status--saving`
 - Gespeichert: neutraler Status mit Erfolgston
@@ -81,8 +84,8 @@ Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut. Hinweis
 
 ## Responsive Verhalten
 
-- Desktop: mehrspaltige Toolbars, Projektkacheln und Stepper-Seitenleiste
-- Bis 1100 px: Toolbars umbrechen, Stepper und Medienraster werden kompakter
+- Desktop: mehrspaltige Toolbars, Projektliste und Stepper-Seitenleiste
+- Bis 1100 px: Stepper und Medienraster werden kompakter
 - Bis 760 px: einspaltige Formulare, Kartenlisten und mobile Tabellen-Darstellung
 - Touch-Flächen bleiben mindestens 44 px hoch
 - Die App erzeugt kein horizontales Seiten-Scrolling; Tabellen dürfen innerhalb ihrer Karte horizontal scrollen

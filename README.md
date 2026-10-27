@@ -21,7 +21,8 @@ Der Service Worker liefert `index.html`, JavaScript und CSS immer aus demselben 
 - Projektübersicht mit Suche, Standard-Projektdaten und Statusauswertung
 - projektbezogene Schacht-Erfassung mit eigener Nummernfolge
 - Einzel- und Sammelverschiebung von Schächten zwischen Projekten
-- Schachtübersicht mit Suche, Filtern, Sortierung und Mehrfachauswahl
+- Schachtübersicht mit Suche, Sortierung, aufklappbaren Filtern und Mehrfachauswahl
+- ein Export-Dialog für Auswahl oder ganzes Projekt
 - achtstufiges Formular ohne Pflichtfelder
 - Autosave und Wiederaufnahme beim zuletzt bearbeiteten Schritt
 - Status `Neu`, `In Bearbeitung` und `Exportiert`
@@ -53,7 +54,7 @@ Die Daten liegen unverschlüsselt im jeweiligen Browserprofil. Ein Wechsel des B
 
 ## Import
 
-Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backups der bisherigen App bis Schema-Version 3. Projekt-Backups stellen Projekte und Schächte anhand ihrer IDs wieder her. Ältere Backups werden in das geöffnete Projekt importiert. Frühere Lagewerte werden bewusst verworfen. Importierte Altbestände erhalten den Status `In Bearbeitung`.
+Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backups der bisherigen App bis Schema-Version 3. Projekt-Backups stellen Projekte und Schächte anhand ihrer IDs wieder her. Ältere Backups ohne Projektdaten werden in ein neues Projekt importiert, das nach der Datei benannt ist. Frühere Lagewerte werden bewusst verworfen. Importierte Altbestände erhalten den Status `In Bearbeitung`.
 
 ## Export
 

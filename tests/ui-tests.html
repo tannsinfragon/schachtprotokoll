@@ -47,10 +47,9 @@ await test('App startet ohne Fehler', async () => {
     if (!pick('#error-banner').hidden) throw new Error(`Fehlerbanner sichtbar: ${pick('#error-banner').textContent}`);
 });
 
-await test('Projekt erstellen, Backup-Import und Papierkorb sind direkt sichtbar', async () => {
-    if (pick('.project-page-menu')) throw new Error('Versteckendes «Weitere Aktionen»-Menü ist noch vorhanden');
+await test('Projekt erstellen, Import und Papierkorb sind direkt sichtbar', async () => {
     if (!pick('[data-action="new-project"]')) throw new Error('«Projekt erstellen» fehlt');
-    if (!pick('[data-action="import-json-project"]')) throw new Error('«Projekt-Backup importieren» fehlt');
+    if (!pick('#projects-view [data-action="import-json"]')) throw new Error('«Importieren» fehlt');
     if (!pick('[data-action="show-trash"]')) throw new Error('«Papierkorb» fehlt');
 });
 
@@ -60,14 +59,6 @@ await test('Projekt wird über den Dialog angelegt', async () => {
     pick('#project-name').value = PROJEKT;
     pick('#project-form').requestSubmit();
     await until(() => pick('.project-card'), 'Projektkachel erscheint');
-});
-
-await test('Ansichtsumschalter wechselt zwischen Kacheln und Liste', async () => {
-    pick('#project-view-list').click();
-    await until(() => pick('#projects-grid').classList.contains('projects-grid--list'), 'Listenansicht aktiv');
-    if (pick('#project-view-list').getAttribute('aria-pressed') !== 'true') throw new Error('aria-pressed nicht gesetzt');
-    pick('#project-view-cards').click();
-    await until(() => !pick('#projects-grid').classList.contains('projects-grid--list'), 'Kachelansicht aktiv');
 });
 
 await test('Bestätigungsdialog schützt das Löschen', async () => {
@@ -106,6 +97,20 @@ await test('Eingaben sind nach dem Neuladen persistent', async () => {
     if (!inhalt.includes('Zollikofen') || !inhalt.includes('Bahnhofstrasse')) throw new Error('Daten fehlen nach dem Neuladen');
 });
 
+await test('Filter liegen hinter «Filter» und zeigen aktive Filter an', async () => {
+    if (!pick('#filter-panel').hidden) throw new Error('Filterfelder sind ohne Klick sichtbar');
+    pick('#filter-toggle').click();
+    if (pick('#filter-panel').hidden || pick('#filter-toggle').getAttribute('aria-expanded') !== 'true') throw new Error('Filter öffnen nicht');
+    const status = pick('#filter-status');
+    status.value = 'exportiert';
+    status.dispatchEvent(ereignis('change', { bubbles: true }));
+    if (pick('#filter-count').hidden || pick('#filter-count').textContent !== '1') throw new Error('Aktiver Filter wird nicht gezählt');
+    status.value = '';
+    status.dispatchEvent(ereignis('change', { bubbles: true }));
+    pick('#filter-toggle').click();
+    if (!pick('#filter-panel').hidden) throw new Error('Filter schliessen nicht');
+});
+
 await test('PDF-Schriften werden nur einmal geladen', async () => {
     const fenster = frame.contentWindow;
     const originalFetch = fenster.fetch;
@@ -116,7 +121,10 @@ await test('PDF-Schriften werden nur einmal geladen', async () => {
     };
     try {
         for (const durchlauf of [1, 2]) {
-            pick('[data-export="project-pdf-preview"]').click();
+            pick('#export-open').click();
+            await until(() => pick('#export-dialog').open, `Export-Dialog ${durchlauf}`);
+            if (!pick('#export-scope').textContent.includes('Ganzes Projekt')) throw new Error(`Exportumfang falsch: ${pick('#export-scope').textContent}`);
+            pick('#export-dialog [data-export="pdf-preview"]').click();
             await until(() => pick('#pdf-dialog').open && pick('#pdf-frame').src.startsWith('blob:'), `PDF-Vorschau ${durchlauf}`, 200);
             pick('[data-action="close-pdf-preview"]').click();
             await until(() => !pick('#pdf-dialog').open, `PDF-Vorschau ${durchlauf} schliesst`);

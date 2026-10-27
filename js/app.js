@@ -16,13 +16,13 @@ import {
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
+const FILTER_SELECTS = ['#filter-gemeinde', '#filter-strasse', '#filter-status'];
 const state = {
     projects: [], projectTrash: [], records: [], trash: [], currentProject: null, current: null,
     currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
     autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
     cameraStream: null, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
-    confirmResolve: null,
-    projectViewMode: 'cards'
+    confirmResolve: null
 };
 
 function escapeHtml(value) {
@@ -321,26 +321,29 @@ const ICON_DELETE = icon('M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14
 
 function renderProjects() {
     const projects = filteredProjects();
-    const listMode = state.projectViewMode === 'list';
-    $('#project-view-cards').setAttribute('aria-pressed', String(!listMode));
-    $('#project-view-list').setAttribute('aria-pressed', String(listMode));
+    // Ein Durchlauf über alle Schächte statt einer Suche pro Projekt – renderProjects läuft bei jedem Tastendruck der Suche.
+    const counts = new Map();
+    for (const record of state.records) {
+        const count = counts.get(record.projectId) || { total: 0, editing: 0 };
+        count.total += 1;
+        if (record.status === STATUS.EDITING) count.editing += 1;
+        counts.set(record.projectId, count);
+    }
     $('#projects-empty').hidden = state.projects.length > 0;
     $('#projects-grid').hidden = state.projects.length === 0;
-    $('#projects-grid').classList.toggle('projects-grid--list', listMode);
     $('#projects-grid').innerHTML = projects.map(project => {
-        // Die Karte zeigt bewusst nur Gesamtzahl und «in Bearbeitung»; Neu/Exportiert stehen in der Schachtübersicht.
-        const records = projectRecords(project.id);
-        const editing = records.filter(record => record.status === STATUS.EDITING).length;
+        // Die Zeile zeigt bewusst nur Gesamtzahl und «in Bearbeitung»; Neu/Exportiert stehen in der Schachtübersicht.
+        const { total, editing } = counts.get(project.id) || { total: 0, editing: 0 };
         const name = escapeHtml(project.name);
         const metaLines = [project.auftraggeber, project.gemeinde].filter(Boolean);
         const metaHtml = (metaLines.length ? metaLines : ['Keine weiteren Angaben'])
-            .map(line => `<span class="project-card__meta-line">${escapeHtml(line)}</span>`).join('');
+            .map(line => `<span class="truncate">${escapeHtml(line)}</span>`).join('');
         return `<article class="project-card">
             <button class="project-card__open" data-project-action="open" data-id="${project.id}" type="button" aria-label="Projekt ${name} öffnen">
-                <span class="project-card__number">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</span>
-                <h2>${name}</h2>
+                <span class="project-card__number truncate">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</span>
+                <h2 class="truncate">${name}</h2>
                 <span class="project-card__meta">${metaHtml}</span>
-                <span class="project-card__stats"><span class="project-stat-total">${records.length} Schächte</span>${editing ? `<span class="project-stat-editing">${editing} in Bearbeitung</span>` : ''}</span>
+                <span class="project-card__stats"><span class="project-stat-total">${total} Schächte</span>${editing ? `<span class="status-badge status-badge--${STATUS.EDITING}">${editing} in Bearbeitung</span>` : ''}</span>
             </button>
             <div class="project-card__actions">
                 <button class="icon-button" data-project-action="edit" data-id="${project.id}" type="button" aria-label="Projekt ${name} bearbeiten">${ICON_EDIT}</button>
@@ -358,6 +361,9 @@ async function openProject(id) {
     state.currentProject = project;
     state.current = null;
     state.selected.clear();
+    // Filter gelten pro Besuch: zugeklappt würde ein alter Filter das neue Projekt unbemerkt leer zeigen.
+    FILTER_SELECTS.forEach(selector => { $(selector).value = ''; });
+    $('#filter-panel').hidden = true;
     renderOverview();
     view('overview');
 }
@@ -471,13 +477,21 @@ function renderOverview() {
     $('#overview-summary').textContent = `${state.filteredRecords.length} von ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächten'}`;
     $('#records-empty').hidden = records.length > 0;
     $('#records-table-wrap').hidden = records.length === 0;
-    $('#project-export-bar').hidden = records.length === 0;
+    $('#export-open').hidden = records.length === 0;
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
         return `<tr><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${escapeHtml(data.nummer || 'ohne Nummer')} auswählen"></td><td><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(data.aufnahmedatum || 'Kein Aufnahmedatum')}</span></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><button class="button button--quiet" type="button" data-record-action="open" data-id="${record.id}">Öffnen</button><button class="button button--quiet" type="button" data-record-action="move" data-id="${record.id}">Verschieben</button><button class="button button--danger" type="button" data-record-action="delete" data-id="${record.id}">Löschen</button></div></td></tr>`;
     }).join('');
     $('#select-all').checked = state.filteredRecords.length > 0 && state.filteredRecords.every(record => state.selected.has(record.id));
+    renderFilterToggle();
     renderSelectionBar();
+}
+
+function renderFilterToggle() {
+    const active = FILTER_SELECTS.filter(selector => $(selector).value).length;
+    $('#filter-count').textContent = String(active);
+    $('#filter-count').hidden = active === 0;
+    $('#filter-toggle').setAttribute('aria-expanded', String(!$('#filter-panel').hidden));
 }
 
 function renderSelectionBar() {
@@ -566,7 +580,7 @@ function renderPhotos() {
     $('#photos-empty').hidden = photos.length > 0;
     $('#photos-grid').innerHTML = photos.map((photo, index) => {
         const url = URL.createObjectURL(photo.blob); state.photoUrls.push(url);
-        return `<figure class="photo-card"><img src="${url}" alt="Foto ${index + 1}"><figcaption class="photo-card__footer"><span>${escapeHtml(photo.name || `Foto ${index + 1}`)}</span><div class="photo-card__actions"><button type="button" data-photo-action="left" data-id="${photo.id}" aria-label="Nach links">←</button><button type="button" data-photo-action="right" data-id="${photo.id}" aria-label="Nach rechts">→</button><button type="button" data-photo-action="delete" data-id="${photo.id}" aria-label="Foto löschen">×</button></div></figcaption></figure>`;
+        return `<figure class="photo-card"><img src="${url}" alt="Foto ${index + 1}"><figcaption class="photo-card__footer"><span class="truncate">${escapeHtml(photo.name || `Foto ${index + 1}`)}</span><div class="photo-card__actions"><button type="button" data-photo-action="left" data-id="${photo.id}" aria-label="Nach links">←</button><button type="button" data-photo-action="right" data-id="${photo.id}" aria-label="Nach rechts">→</button><button type="button" data-photo-action="delete" data-id="${photo.id}" aria-label="Foto löschen">×</button></div></figcaption></figure>`;
     }).join('');
 }
 
@@ -702,28 +716,34 @@ async function importJson(file) {
             }
         }
         await importProjectData(projects, records);
-        await refreshData();
-        state.currentProject = projects.length === 1 ? state.projects.find(project => project.id === projects[0].id) || null : null;
-        if (state.currentProject) { state.selected.clear(); renderOverview(); view('overview'); }
-        else { renderProjects(); view('projects'); }
+        if (projects.length === 1) await openProject(projects[0].id);
+        else { await refreshData(); renderProjects(); view('projects'); }
         toast(`${projects.length} ${projects.length === 1 ? 'Projekt' : 'Projekte'} und ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} wiederhergestellt.`);
         return;
     }
-    if (!state.currentProject) throw new Error('Ältere JSON-Dateien können nur in ein geöffnetes Projekt importiert werden.');
+    // Ältere Dateien kennen keine Projekte: Sie werden in ein neues Projekt mit dem Dateinamen importiert.
+    const legacyBackup = Array.isArray(payload) || Array.isArray(payload?.records) || ['nummer', 'gemeinde', 'strasse', 'aufnahmedatum'].some(key => key in Object(payload));
+    if (payload?.app !== 'schachtprotokoll-next' && !legacyBackup) throw new Error('Die Datei ist kein Schachtprotokoll-Backup.');
+    const project = newProject({ name: file.name.replace(/\.json$/i, '').trim() || `Import ${dateStamp()}` });
     let records;
-    if (payload?.app === 'schachtprotokoll-next') records = await Promise.all((payload.records || []).map(raw => importNextRecord(raw, { projectId: state.currentProject.id })));
-    else records = legacyPayloadRecords(payload).map(raw => migrateLegacyRecord(raw, { projectId: state.currentProject.id }));
+    if (payload?.app === 'schachtprotokoll-next') records = await Promise.all((payload.records || []).map(raw => importNextRecord(raw, { projectId: project.id })));
+    else records = legacyPayloadRecords(payload).map(raw => migrateLegacyRecord(raw, { projectId: project.id }));
     if (!records.length) throw new Error('Die Datei enthält keine Datensätze.');
-    await recordsPutMany(records);
-    await refreshData();
-    renderOverview();
-    toast(`${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} importiert. Altkoordinaten wurden verworfen.`);
+    await importProjectData([project], records);
+    await openProject(project.id);
+    toast(`${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} in das neue Projekt «${project.name}» importiert. Altkoordinaten wurden verworfen.`);
 }
 
+// Exporte aus der Übersicht betreffen die Auswahl, ohne Auswahl das ganze Projekt.
 function exportRecords(mode) {
     if (mode.startsWith('current-')) return state.current ? [state.current] : [];
-    if (mode.startsWith('project-')) return projectRecords();
-    return state.records.filter(record => state.selected.has(record.id));
+    return state.selected.size ? state.records.filter(record => state.selected.has(record.id)) : projectRecords();
+}
+
+function openExportDialog() {
+    const count = exportRecords('').length;
+    $('#export-scope').textContent = `${state.selected.size ? 'Auswahl' : 'Ganzes Projekt'} · ${count} ${count === 1 ? 'Schacht' : 'Schächte'}`;
+    $('#export-dialog').showModal();
 }
 
 async function markExported(records) {
@@ -757,18 +777,18 @@ function closePdfPreview() {
 
 async function runExport(mode) {
     clearError();
+    if ($('#export-dialog').open) $('#export-dialog').close();
     await saveCurrent();
     const records = exportRecords(mode);
     if (!records.length) { toast('Keine Schächte für den Export ausgewählt.'); return; }
     if (mode.includes('preview')) { await previewPdf(records); return; }
-    const exportMode = mode.startsWith('project-') ? mode.slice('project-'.length) : mode;
     let blob, filename;
-    if (exportMode === 'current-pdf') { blob = await pdfBlob(state.currentProject, records); filename = recordFilename(records[0], 'pdf', state.currentProject); }
-    else if (exportMode === 'pdf-combined') { blob = await pdfBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtprotokolle_${dateStamp()}`, 'pdf'); }
-    else if (exportMode === 'pdf-separate') { blob = await separatePdfZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `PDF_einzeln_${dateStamp()}`, 'zip'); }
-    else if (exportMode === 'xlsx') { blob = xlsxBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtübersicht_${dateStamp()}`, 'xlsx'); }
-    else if (exportMode === 'json') { blob = await jsonBlob(state.currentProject, records, true); filename = projectFilename(state.currentProject, `Backup_${dateStamp()}`, 'json'); }
-    else if (exportMode === 'zip') { blob = await completeZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Komplett_${dateStamp()}`, 'zip'); }
+    if (mode === 'current-pdf') { blob = await pdfBlob(state.currentProject, records); filename = recordFilename(records[0], 'pdf', state.currentProject); }
+    else if (mode === 'pdf-combined') { blob = await pdfBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtprotokolle_${dateStamp()}`, 'pdf'); }
+    else if (mode === 'pdf-separate') { blob = await separatePdfZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `PDF_einzeln_${dateStamp()}`, 'zip'); }
+    else if (mode === 'xlsx') { blob = xlsxBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtübersicht_${dateStamp()}`, 'xlsx'); }
+    else if (mode === 'json') { blob = await jsonBlob(state.currentProject, records, true); filename = projectFilename(state.currentProject, `Backup_${dateStamp()}`, 'json'); }
+    else if (mode === 'zip') { blob = await completeZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Komplett_${dateStamp()}`, 'zip'); }
     else return;
     downloadBlob(blob, filename);
     await markExported(records);
@@ -821,15 +841,14 @@ function bindEvents() {
         const action = event.target.closest('[data-action]')?.dataset.action;
         if (action === 'new-record') return createRecord();
         if (action === 'new-project') return openProjectDialog(null, false);
-        if (action === 'set-project-view') {
-            state.projectViewMode = event.target.closest('[data-view-mode]')?.dataset.viewMode === 'list' ? 'list' : 'cards';
-            return renderProjects();
-        }
         if (action === 'show-projects') return showProjects();
         if (action === 'show-overview') return showOverview();
         if (action === 'show-trash') return showTrash();
         if (action === 'edit-current-project' && state.currentProject) return openProjectDialog(state.currentProject, false);
-        if (action === 'import-json' || action === 'import-json-project') return $('#import-input').click();
+        if (action === 'import-json') return $('#import-input').click();
+        if (action === 'open-export') return openExportDialog();
+        if (action === 'close-export') return $('#export-dialog').close();
+        if (action === 'toggle-filters') { $('#filter-panel').hidden = !$('#filter-panel').hidden; return renderFilterToggle(); }
         if (action === 'move-selected') return openMoveDialog([...state.selected]);
         if (action === 'close-project-dialog') { state.createAfterProjectSave = false; return $('#project-dialog').close(); }
         if (action === 'close-move-dialog') { state.moveIds = []; return $('#move-dialog').close(); }
@@ -917,7 +936,7 @@ function bindEvents() {
         if (event.target === $('#gallery-input') || event.target === $('#camera-fallback')) { await addPhotoFiles(event.target.files); event.target.value = ''; return; }
         if (event.target.matches('[data-select-id]')) { event.target.checked ? state.selected.add(event.target.dataset.selectId) : state.selected.delete(event.target.dataset.selectId); renderSelectionBar(); return; }
         if (event.target === $('#select-all')) { state.filteredRecords.forEach(record => event.target.checked ? state.selected.add(record.id) : state.selected.delete(record.id)); renderOverview(); return; }
-        if (['filter-gemeinde', 'filter-strasse', 'filter-status'].includes(event.target.id)) renderOverview();
+        if (FILTER_SELECTS.some(selector => event.target.matches(selector))) renderOverview();
         if (event.target === $('#list-sort')) { await settingSet('listSort', event.target.value); renderOverview(); }
         if (event.target === $('#import-input')) { const file = event.target.files[0]; event.target.value = ''; await importJson(file); }
     });

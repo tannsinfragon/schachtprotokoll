@@ -43,14 +43,14 @@ for (const [name, source, pattern] of [['js/app.js', app, /\$\('#([\w-]+)/g], ['
     const missing = usedIds(source, pattern).filter(id => !ids.includes(id));
     assert(missing.length === 0, `${name} verwendet fehlende HTML-IDs: ${missing.join(', ')}`);
 }
-assert(/id="project-view-cards"[^>]*data-view-mode="cards"[^>]*aria-pressed="true"/.test(html), 'Die Kachelansicht ist nicht als Standardansicht definiert.');
-assert(/id="project-view-list"[^>]*data-view-mode="list"[^>]*aria-pressed="false"/.test(html), 'Der Umschalter für die Listenansicht fehlt.');
-assert(html.includes('view-toggle__icon--grid') && html.includes('view-toggle__icon--list'), 'Die Ansichten sind nicht als Symbole umgesetzt.');
-assert(html.includes('aria-label="Kachelansicht"') && html.includes('aria-label="Listenansicht"'), 'Die Ansichtssymbole sind nicht zugänglich beschriftet.');
-assert(html.includes('data-action="import-json-project"') && html.includes('data-action="new-project"') && html.includes('data-action="show-trash"'), 'Die direkt sichtbaren Projektübersicht-Aktionen fehlen.');
-assert(app.includes("projectViewMode: 'cards'") && app.includes('projects-grid--list'), 'Die Kachel- und Listenansicht ist in der Renderlogik nicht vorhanden.');
+assert(!html.includes('data-view-mode'), 'Die Projektübersicht hat nur noch eine Listenansicht.');
+assert(html.includes('data-action="import-json"') && html.includes('data-action="new-project"') && html.includes('data-action="show-trash"'), 'Die direkt sichtbaren Projektübersicht-Aktionen fehlen.');
+assert((html.match(/data-action="import-json"/g) || []).length === 1, 'Es darf nur einen Import-Button geben.');
+assert((html.match(/class="[^"]*\bbrand-mini\b/g) || []).length === 1, 'Das Logo erscheint nur in der Projektübersicht.');
+assert(!/data-export="project-/.test(html) && ids.includes('export-dialog'), 'Exporte laufen über den einen Export-Dialog.');
 assert(app.includes('project-card__actions') && app.includes('data-project-action="edit"') && app.includes('data-project-action="delete"'), 'Die direkt sichtbaren Projekt-Aktionsbuttons fehlen.');
-assert(html.includes('class="section-toggle-bar"'), 'Die Bereiche-Umschalter sind nicht direkt sichtbar.');
+const sectionSettings = html.match(/<details class="section-settings"[^>]*>([\s\S]*?)<\/details>/)?.[1] || '';
+assert(sectionSettings.includes('class="section-toggle-bar"'), 'Die Bereiche-Umschalter liegen hinter «Bereiche anpassen».');
 assert(!html.includes('<header'), 'Es darf keine globale Kopfzeile mehr geben.');
 assert(ids.includes('record-project-dialog') && ids.includes('record-project'), 'Die globale Projektwahl für neue Schächte fehlt.');
 

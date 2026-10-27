@@ -1,4 +1,4 @@
-const VERSION = '2.0.14';
+const VERSION = '2.0.15';
 const CACHE = `schachtprotokoll-next-${VERSION}`;
 const SHELL = [
     './', './index.html', './styles.css', './manifest.json',
@@ -17,8 +17,10 @@ const MEDIA = [
 
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE).then(async cache => {
-        await cache.addAll(SHELL);
-        await Promise.all(MEDIA.map(asset => cache.add(asset).catch(error => console.warn(`Nicht zwischengespeichert: ${asset}`, error))));
+        // cache: 'reload' umgeht den HTTP-Cache: sonst kann ein neuer Stand neben veralteten Dateien landen.
+        const fresh = url => new Request(url, { cache: 'reload' });
+        await cache.addAll(SHELL.map(fresh));
+        await Promise.all(MEDIA.map(asset => cache.add(fresh(asset)).catch(error => console.warn(`Nicht zwischengespeichert: ${asset}`, error))));
         await self.skipWaiting();
     }));
 });
@@ -30,9 +32,11 @@ self.addEventListener('activate', event => {
 // Eine Regel: Der Cache enthält genau SHELL und MEDIA der aktuellen VERSION, alles andere kommt
 // aus dem Netz. Auch die App-Seite selbst wird cache-first geliefert, damit index.html und JS/CSS
 // immer aus demselben Versionsstand stammen; ein neuer Stand kommt nur mit neuer VERSION.
-// ignoreSearch: index.html?nosw trifft denselben Eintrag wie index.html.
+// ignoreSearch nur für Seitenaufrufe: index.html?nosw trifft denselben Eintrag wie index.html,
+// übrige Anfragen mit Parametern werden nicht stillschweigend durch die Datei ohne Parameter ersetzt.
 self.addEventListener('fetch', event => {
     if (event.request.method !== 'GET') return;
     if (new URL(event.request.url).origin !== self.location.origin) return;
-    event.respondWith(caches.match(event.request, { ignoreSearch: true }).then(cached => cached || fetch(event.request)));
+    const ignoreSearch = event.request.mode === 'navigate';
+    event.respondWith(caches.match(event.request, { ignoreSearch }).then(cached => cached || fetch(event.request)));
 });
