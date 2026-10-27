@@ -26,13 +26,22 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Projektübersicht zeigt die Projekte als Liste, ohne Ansichtsumschalter.
 - [ ] Eine Listenzeile öffnet per Klick oder Tastatur die Schachtübersicht des Projekts.
 - [ ] Mindestens 7 Projekte mit Auftraggeber und Gemeinde sind ohne Scrollen der Seite sichtbar (iPad-Querformat, ca. 1024×768); darüber hinaus wird normal gescrollt.
+- [ ] Im iPad-Querformat zeigt die Schachtübersicht mindestens 6 Schächte ohne Scrollen; die Formularschritte 1–4 und 6–8 passen ohne Scrollen (leere Leitungs- und Fotolisten).
 - [ ] Jede Listenzeile zeigt `Bearbeiten` und `Löschen` als direkt sichtbare Icon-Buttons, ohne Menü.
 - [ ] `Projekt erstellen`, `Importieren` und `Papierkorb` sind auf der Projektübersicht direkt als Buttons sichtbar; einen weiteren Import-Button gibt es nicht.
 - [ ] Es gibt keine globale Kopfzeile mehr; `Papierkorb` ist ausschliesslich über die Projektübersicht erreichbar, dort aber immer direkt sichtbar.
 - [ ] Das Logo ist nur auf der Projektübersicht oben links sichtbar, als Teil der Seite statt einer eigenen Kopfzeile.
-- [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`.
+- [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`; einzige Ausnahme ist `Speichern und nächsten Schacht erfassen` in Schritt 8.
+- [ ] `Speichern und nächsten Schacht erfassen` öffnet einen neuen Schacht mit der nächsten Nummer und übernimmt Gemeinde, Strasse und Visum.
+- [ ] Auswahlfelder mit wenigen Optionen (z. B. Form, Durchmesser, Medium, Leitungsrichtung) sind Segment-Buttons: ein Tap wählt, ein zweiter Tap hebt die Auswahl auf.
+- [ ] Die Schadenstufe ist als grosse Segment-Buttons wählbar; Stufe 4 und 5 werden rot hervorgehoben.
+- [ ] Die Schrittliste zeigt pro Schritt den Ausfüllstand; vollständige Schritte sind grün markiert.
+- [ ] Am Telefon wechselt die Schrittauswahl über dem Fortschrittsbalken direkt in jeden aktiven Schritt.
+- [ ] Gemeinde und Strasse schlagen die im Projekt bereits erfassten Werte vor.
+- [ ] Toast-Meldungen erscheinen oben mittig und verdecken weder `Weiter` noch andere Aktionen.
 - [ ] Die geöffnete Schachtübersicht zeigt genau einen Button `Schacht erfassen`.
 - [ ] `Bereiche anpassen` im Formular klappt die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) auf.
+- [ ] Schrittzähler und Fortschrittsbalken zählen nur aktive Bereiche (z. B. «Schritt 2 von 7» ohne Deckel).
 - [ ] Feldänderung setzt `In Bearbeitung` und zeigt danach `Gespeichert`.
 - [ ] Eine Eingabe unmittelbar vor `Übersicht`, `Projekte` oder dem Öffnen eines anderen Schachts wird noch gespeichert.
 - [ ] Eine Änderung während eines laufenden Speichervorgangs geht nicht verloren.
@@ -43,6 +52,8 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 ## Übersicht und Papierkorb
 
 - [ ] Beim Öffnen eines Projekts sind alle Filter zurückgesetzt.
+- [ ] Ein leeres Projekt verweist auf `Schacht erfassen`; Suche oder Filter ohne Treffer zeigen «Keine Treffer» mit `Filter zurücksetzen`.
+- [ ] Das Aufnahmedatum erscheint in der Liste als TT.MM.JJJJ.
 - [ ] Suche, Gemeinde-, Strassen- und Statusfilter funktionieren kombiniert; der Button `Filter` zeigt die Zahl aktiver Filter auch im zugeklappten Zustand.
 - [ ] Sortierung bleibt nach Reload erhalten.
 - [ ] `Exportieren` exportiert die Auswahl, ohne Auswahl das ganze Projekt; der Dialog nennt den Umfang.
@@ -107,4 +118,5 @@ Fall nach; die Punkte hier prüfen ihn am Gerät.
 - [ ] Nach dem Schliessen des alten Tabs arbeitet der neue Tab weiter; ein Reload des alten Tabs genügt, um ihn wieder nutzbar zu machen.
 - [ ] Wird ein Tab während eines Speichervorgangs geschlossen, bleibt der andere bedienbar.
 - [ ] Ein Datenbankfehler erscheint immer im roten Fehlerband; keine Aktion bleibt ohne sichtbare Reaktion — spätestens nach 8 Sekunden.
+- [ ] Das rote Fehlerband lässt sich mit × schliessen; ein voller Gerätespeicher wird als verständliche Meldung mit Handlungsanweisung angezeigt.
 - [ ] Ein Datenbank-Upgrade, das länger als 8 Sekunden dauert (grosser Altbestand), läuft ohne Fehlermeldung durch.

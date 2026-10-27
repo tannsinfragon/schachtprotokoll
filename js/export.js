@@ -56,7 +56,7 @@ export async function jsonBlob(project, records, includeMedia = true) {
     return new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
 }
 
-function dateDisplay(value) {
+export function dateDisplay(value) {
     return /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value.split('-').reverse().join('.') : value || '';
 }
 

@@ -1,4 +1,4 @@
-const VERSION = '2.0.15';
+const VERSION = '2.0.18';
 const CACHE = `schachtprotokoll-next-${VERSION}`;
 const SHELL = [
     './', './index.html', './styles.css', './manifest.json',

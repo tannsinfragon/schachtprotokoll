@@ -88,6 +88,26 @@ await test('Zweiter Schacht wird gespeichert, ohne den ersten zu überschreiben'
     if (!inhalt.includes('Zollikofen')) throw new Error('Erster Schacht verlor seine Daten');
 });
 
+await test('Schrittzählung berücksichtigt nur aktive Bereiche', async () => {
+    await wechseln('[data-record-action="open"]', '#form-view', 'Schacht öffnet');
+    await wechseln('[data-go-step="1"]', '[data-step="1"]', 'Schritt 1 sichtbar');
+    if (pick('#step-counter').textContent !== 'Schritt 1 von 8') throw new Error(`Zähler mit allen Bereichen: ${pick('#step-counter').textContent}`);
+    const deckel = pick('[data-section-toggle="deckel"]');
+    deckel.checked = false;
+    deckel.dispatchEvent(ereignis('change', { bubbles: true }));
+    try {
+        pick('#next-step').click();
+        await until(() => !pick('[data-step="3"]').hidden, 'Weiter überspringt den ausgeblendeten Bereich');
+        if (pick('#step-counter').textContent !== 'Schritt 2 von 7') throw new Error(`Zähler ohne Deckel: ${pick('#step-counter').textContent}`);
+        if (pick('#progress-track').getAttribute('aria-valuenow') !== '2' || pick('#progress-track').getAttribute('aria-valuemax') !== '7') throw new Error('Fortschrittsbalken meldet falsche Werte');
+        if (pick('#step-list [aria-current="step"]')?.dataset.goStep !== '3') throw new Error('Aktueller Schritt ist nicht mit aria-current markiert');
+    } finally {
+        deckel.checked = true;
+        deckel.dispatchEvent(ereignis('change', { bubbles: true }));
+    }
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
+});
+
 await test('Eingaben sind nach dem Neuladen persistent', async () => {
     frame.contentWindow.location.reload();
     await laden();
@@ -109,6 +129,57 @@ await test('Filter liegen hinter «Filter» und zeigen aktive Filter an', async 
     status.dispatchEvent(ereignis('change', { bubbles: true }));
     pick('#filter-toggle').click();
     if (!pick('#filter-panel').hidden) throw new Error('Filter schliessen nicht');
+});
+
+await test('Suche ohne Treffer zeigt einen Hinweis mit «Filter zurücksetzen»', async () => {
+    tippen('#filter-search', 'gibt-es-nicht');
+    if (pick('#records-no-results').hidden) throw new Error('Hinweis «Keine Treffer» fehlt');
+    if (!pick('#records-table-wrap').hidden) throw new Error('Leere Tabelle bleibt sichtbar');
+    if (!pick('#records-empty').hidden) throw new Error('Leerzustand für ein leeres Projekt erscheint fälschlich');
+    pick('[data-action="reset-filters"]').click();
+    if (pick('#filter-search').value !== '') throw new Error('Suche wurde nicht zurückgesetzt');
+    if (!pick('#records-no-results').hidden || pick('#records-table-wrap').hidden) throw new Error('Tabelle erscheint nach dem Zurücksetzen nicht wieder');
+});
+
+await test('Fehlerbanner lässt sich schliessen', async () => {
+    pick('#error-banner').hidden = false;
+    pick('[data-action="dismiss-error"]').click();
+    if (!pick('#error-banner').hidden) throw new Error('Banner bleibt nach dem Schliessen sichtbar');
+});
+
+await test('Segment-Buttons setzen und löschen den Wert per Tap', async () => {
+    await wechseln('[data-record-action="open"]', '#form-view', 'Schacht öffnet');
+    await wechseln('[data-go-step="2"]', '[data-step="2"]', 'Schritt 2 sichtbar');
+    const select = pick('select[data-field="deckel.form"]');
+    const rund = select.closest('.segmented-field')?.querySelector('[data-segmented-option][value="Rund"]');
+    if (!rund) throw new Error('Segment «Rund» fehlt');
+    const status = () => pick('#step-list [data-go-step="2"] .step-status').textContent;
+    const vorher = status();
+    rund.click();
+    if (select.value !== 'Rund' || !rund.checked) throw new Error(`Wert nach dem Tap: «${select.value}»`);
+    if (status() === vorher) throw new Error(`Ausfüllstand bleibt bei ${vorher}`);
+    rund.click();
+    if (select.value !== '' || rund.checked) throw new Error('Zweiter Tap hebt die Auswahl nicht auf');
+    if (status() !== vorher) throw new Error(`Ausfüllstand nach dem Aufheben: ${status()} statt ${vorher}`);
+});
+
+await test('Schrittauswahl wechselt den Schritt', async () => {
+    const picker = pick('#step-picker');
+    if (picker.options.length !== 8) throw new Error(`${picker.options.length} Einträge statt 8`);
+    picker.value = '3';
+    picker.dispatchEvent(ereignis('change', { bubbles: true }));
+    await until(() => !pick('[data-step="3"]').hidden, 'Schritt 3 sichtbar');
+});
+
+await test('Nächster Schacht erhält eine neue Nummer und Vorschläge', async () => {
+    await wechseln('[data-go-step="8"]', '[data-step="8"]', 'Kontrolle sichtbar');
+    const nummer = () => pick('[data-field="allgemein.nummer"]').value;
+    const bisher = nummer();
+    pick('[data-action="next-record"]').click();
+    await until(() => nummer() !== bisher && !pick('[data-step="1"]').hidden && pick('#toast').textContent.includes('gespeichert'), () => `Neuer Schacht geöffnet (Nummer «${nummer()}», Toast «${pick('#toast').textContent}»)`);
+    if (![...pick('#gemeinde-options').options].some(option => option.value === 'Zollikofen')) throw new Error('Vorschlagsliste Gemeinde enthält «Zollikofen» nicht');
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
+    if (pick('#records-body').children.length !== 3) throw new Error(`${pick('#records-body').children.length} Schächte statt 3`);
 });
 
 await test('PDF-Schriften werden nur einmal geladen', async () => {
@@ -141,7 +212,7 @@ await test('Papierkorb zeigt das gelöschte Projekt mit Anzahl', async () => {
     await wechseln('[data-action="show-trash"]', '#trash-view', 'Papierkorb öffnet');
     const eintrag = pick('#project-trash-list').textContent;
     if (!eintrag.includes(PROJEKT)) throw new Error('Projekt fehlt im Papierkorb');
-    if (!eintrag.includes('2 zugehörige Schächte')) throw new Error(`Falsche Anzahl im Papierkorb: ${eintrag}`);
+    if (!eintrag.includes('3 zugehörige Schächte')) throw new Error(`Falsche Anzahl im Papierkorb: ${eintrag}`);
     if (pick('#trash-list').textContent.includes('Zollikofen')) throw new Error('Schächte eines gelöschten Projekts werden zusätzlich einzeln gelistet');
 });
 

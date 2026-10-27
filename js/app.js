@@ -10,7 +10,7 @@ import {
 } from './model.js';
 import { SketchPad } from './sketch.js';
 import {
-    completeZipBlob, downloadBlob, jsonBlob, pdfBlob, projectFilename, recordFilename,
+    completeZipBlob, dateDisplay, downloadBlob, jsonBlob, pdfBlob, projectFilename, recordFilename,
     separatePdfZipBlob, xlsxBlob
 } from './export.js';
 
@@ -55,11 +55,24 @@ function toast(message) {
     state.toastTimer = setTimeout(() => element.classList.remove('is-visible'), 3200);
 }
 
+// Browserfehler tragen technische Meldungen («QuotaExceededError: …»). Bekannte Fälle erhalten
+// einen Text mit Handlungsanweisung; alle anderen behalten ihre Meldung, die Details stehen in der Konsole.
+const ERROR_MESSAGES = Object.freeze({
+    QuotaExceededError: 'Der Gerätespeicher ist voll. Bitte Projekte exportieren und nicht mehr benötigte Fotos oder Schächte löschen.',
+    NotAllowedError: 'Der Zugriff wurde verweigert. Bitte die Berechtigung in den Browsereinstellungen erlauben.',
+    NotReadableError: 'Die Datei oder das Gerät konnte nicht gelesen werden. Bitte erneut versuchen.',
+    UnknownError: 'Die lokale Datenbank meldet einen unbekannten Fehler. Bitte die App neu laden.'
+});
+
+function errorMessage(error) {
+    const name = error?.name || error?.inner?.name;
+    return ERROR_MESSAGES[name] || error?.message || String(error);
+}
+
 function showError(error) {
     console.error(error);
-    const banner = $('#error-banner');
-    banner.textContent = `Fehler: ${error?.message || error}`;
-    banner.hidden = false;
+    $('#error-message').textContent = `Fehler: ${errorMessage(error)}`;
+    $('#error-banner').hidden = false;
 }
 
 function clearError() { $('#error-banner').hidden = true; }
@@ -177,7 +190,15 @@ async function createRecord() {
     });
     await recordPut(record);
     state.records.push(record);
-    openRecord(record.id);
+    await openRecord(record.id);
+}
+
+// Feldablauf: Der aktuelle Schacht ist per Autosave gespeichert; createRecord sichert den letzten Stand
+// und übernimmt Gemeinde, Strasse und Visum als Vorschlag für den nächsten Schacht.
+async function createNextRecord() {
+    const previous = state.current?.allgemein?.nummer;
+    await createRecord();
+    toast(`${previous ? `Schacht ${previous}` : 'Schacht'} gespeichert – weiter mit Schacht ${state.current?.allgemein?.nummer || 'ohne Nummer'}.`);
 }
 
 async function openRecord(id) {
@@ -193,6 +214,37 @@ async function openRecord(id) {
     view('form');
 }
 
+// Ersetzt die Beschriftung eines select[data-segmented] durch eine Gruppe von Segment-Buttons. Das select
+// bleibt versteckt im Formular und ist weiter die Datenquelle: fillForm, Leitungsdialog und Autosave lesen
+// und schreiben nur das select; syncSegmented überträgt den Wert in die Buttons.
+function enhanceSegmented() {
+    $$('select[data-segmented]').forEach(select => {
+        const label = select.closest('label');
+        const name = `segmented-${select.dataset.field || select.id}`;
+        const options = [...select.options].filter(option => option.value !== '');
+        const fieldset = document.createElement('fieldset');
+        fieldset.className = 'segmented-field';
+        fieldset.innerHTML = `<legend>${escapeHtml(label.querySelector('span').textContent)}</legend><div class="segmented">${options.map(option => `<label class="segmented__option"><input type="radio" name="${escapeHtml(name)}" value="${escapeHtml(option.value)}" data-segmented-option><span>${escapeHtml(option.textContent)}</span></label>`).join('')}</div>`;
+        select.tabIndex = -1;
+        label.replaceWith(fieldset);
+        fieldset.append(select);
+    });
+}
+
+function segmentedSelect(input) { return input.closest('.segmented-field').querySelector('select[data-segmented]'); }
+
+function setSegmentedValue(input, value) {
+    const select = segmentedSelect(input);
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function syncSegmented() {
+    $$('select[data-segmented]').forEach(select => {
+        select.closest('.segmented-field').querySelectorAll('[data-segmented-option]').forEach(input => { input.checked = input.value === select.value; });
+    });
+}
+
 async function fillForm() {
     $$('[data-field]').forEach(element => {
         const value = getPath(state.current, element.dataset.field);
@@ -205,6 +257,8 @@ async function fillForm() {
     renderPhotos();
     await state.sketch.load(state.current.skizze);
     $('#sketch-grid').checked = state.current.skizze.grid !== false;
+    syncSegmented();
+    fillSuggestionLists();
     updateNumberHint();
 }
 
@@ -217,15 +271,48 @@ function renderForm() {
     if (state.currentStep === 8) renderReview();
 }
 
+// Ausfüllstand eines Schritts für Schrittliste und Schrittauswahl. Es gibt keine Pflichtfelder:
+// «vollständig» heisst nur, dass alles erfasst ist, nicht dass etwas fehlen darf.
+function stepProgress(step, record = state.current) {
+    const count = (filled, total) => ({ text: `${filled}/${total}`, complete: total > 0 && filled === total });
+    const amount = value => ({ text: value ? String(value) : '–', complete: value > 0 });
+    if (step.id === 'kontrolle') return { text: '', complete: false };
+    if (step.id === 'leitungen') return amount(record.leitungen.length);
+    if (step.id === 'fotos') return amount(record.fotos.length);
+    // Bis zum nächsten Speichern liegen neue Striche nur im SketchPad.
+    const strokes = (state.sketch?.strokes || record.skizze.strokes).length;
+    if (step.id === 'skizze') return { text: strokes ? 'vorhanden' : '–', complete: strokes > 0 };
+    if (step.id === 'zustand') {
+        const groups = record.zustandspruefung?.gruppen || {};
+        return count(ZUSTAND_GRUPPEN.filter(([key]) => groups[key]?.length).length, ZUSTAND_GRUPPEN.length);
+    }
+    const fields = [...new Set($$(`.form-step[data-step="${step.number}"] [data-field]`).map(element => element.dataset.field))];
+    return count(fields.filter(field => String(getPath(record, field) ?? '').trim()).length, fields.length);
+}
+
 function renderStepNavigation() {
     const steps = activeSteps();
     if (!steps.some(step => step.number === state.currentStep)) state.currentStep = steps[0].number;
     $$('.form-step').forEach(section => { section.hidden = Number(section.dataset.step) !== state.currentStep; });
-    $('#step-counter').textContent = `Schritt ${state.currentStep} von 8`;
-    $('#progress-bar').style.width = `${state.currentStep / 8 * 100}%`;
-    $('#step-list').innerHTML = steps.map(step => `<li><button type="button" data-go-step="${step.number}" class="${step.number === state.currentStep ? 'is-active' : ''}"><span class="step-number">${String(step.number).padStart(2, '0')}</span><span class="step-label">${escapeHtml(step.title)}</span></button></li>`).join('');
-    $('#step-position').innerHTML = steps.map(step => `<span class="${step.number === state.currentStep ? 'is-active' : ''}"></span>`).join('');
+    // Zählung über die aktiven Schritte: Ausgeblendete Bereiche zählen weder für die Position noch für den Fortschritt.
     const index = steps.findIndex(step => step.number === state.currentStep);
+    const position = index + 1;
+    $('#step-counter').textContent = `Schritt ${position} von ${steps.length}`;
+    $('#progress-bar').style.width = `${position / steps.length * 100}%`;
+    const track = $('#progress-track');
+    track.setAttribute('aria-valuemax', String(steps.length));
+    track.setAttribute('aria-valuenow', String(position));
+    track.setAttribute('aria-valuetext', `Schritt ${position} von ${steps.length}: ${steps[index].title}`);
+    const progress = new Map(steps.map(step => [step.number, stepProgress(step)]));
+    $('#step-list').innerHTML = steps.map(step => {
+        const { text, complete } = progress.get(step.number);
+        return `<li><button type="button" data-go-step="${step.number}" class="${step.number === state.currentStep ? 'is-active' : ''}"${step.number === state.currentStep ? ' aria-current="step"' : ''}><span class="step-number${complete ? ' is-complete' : ''}">${String(step.number).padStart(2, '0')}</span><span class="step-label">${escapeHtml(step.title)}</span><span class="step-status">${escapeHtml(text)}</span></button></li>`;
+    }).join('');
+    $('#step-picker').innerHTML = steps.map((step, stepIndex) => {
+        const { text } = progress.get(step.number);
+        return `<option value="${step.number}"${step.number === state.currentStep ? ' selected' : ''}>${stepIndex + 1}. ${escapeHtml(step.title)}${text ? ` (${escapeHtml(text)})` : ''}</option>`;
+    }).join('');
+    $('#step-position').innerHTML = steps.map(step => `<span class="${step.number === state.currentStep ? 'is-active' : ''}"></span>`).join('');
     $('#previous-step').disabled = index <= 0;
     $('#next-step').hidden = index >= steps.length - 1;
     if (state.currentStep === 8) renderReview();
@@ -262,6 +349,8 @@ function markEdited() {
     $('#save-status').classList.remove('save-status--error');
     clearTimeout(state.autosaveTimer);
     state.autosaveTimer = setTimeout(() => saveCurrent(), 500);
+    // Leitungen, Fotos, Zustand und Skizze ändern den Ausfüllstand, ohne über renderForm zu laufen.
+    renderStepNavigation();
 }
 
 async function saveCurrent() {
@@ -317,6 +406,8 @@ function filteredProjects() {
 
 const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
 const ICON_EDIT = icon('M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z');
+const ICON_LEFT = icon('M15 18l-6-6 6-6');
+const ICON_RIGHT = icon('M9 18l6-6-6-6');
 const ICON_DELETE = icon('M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6h16ZM10 11v6M14 11v6');
 
 function renderProjects() {
@@ -456,10 +547,21 @@ function filteredRecords() {
     return records;
 }
 
+// Sortierte, eindeutige Werte eines allgemein-Felds im geöffneten Projekt – für Filter und Vorschlagslisten.
+function projectValues(key, extra = []) {
+    const values = [...extra, ...projectRecords().map(record => record.allgemein?.[key])].filter(Boolean);
+    return [...new Set(values)].sort((a, b) => a.localeCompare(b, 'de-CH'));
+}
+
+function fillSuggestionLists() {
+    const options = values => values.map(item => `<option value="${escapeHtml(item)}">`).join('');
+    $('#gemeinde-options').innerHTML = options(projectValues('gemeinde', [state.currentProject?.gemeinde]));
+    $('#strasse-options').innerHTML = options(projectValues('strasse'));
+}
+
 function fillFilterOptions() {
-    const records = projectRecords();
-    const gemeinden = [...new Set(records.map(record => record.allgemein?.gemeinde).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de-CH'));
-    const strassen = [...new Set(records.map(record => record.allgemein?.strasse).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de-CH'));
+    const gemeinden = projectValues('gemeinde');
+    const strassen = projectValues('strasse');
     const currentGemeinde = $('#filter-gemeinde').value;
     const currentStrasse = $('#filter-strasse').value;
     $('#filter-gemeinde').innerHTML = '<option value="">Alle Gemeinden</option>' + gemeinden.map(item => `<option ${item === currentGemeinde ? 'selected' : ''}>${escapeHtml(item)}</option>`).join('');
@@ -476,11 +578,12 @@ function renderOverview() {
     $('#project-context').textContent = [state.currentProject.nummer, state.currentProject.auftraggeber, state.currentProject.gemeinde].filter(Boolean).join(' · ') || 'Projekt';
     $('#overview-summary').textContent = `${state.filteredRecords.length} von ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächten'}`;
     $('#records-empty').hidden = records.length > 0;
-    $('#records-table-wrap').hidden = records.length === 0;
+    $('#records-no-results').hidden = records.length === 0 || state.filteredRecords.length > 0;
+    $('#records-table-wrap').hidden = state.filteredRecords.length === 0;
     $('#export-open').hidden = records.length === 0;
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
-        return `<tr><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${escapeHtml(data.nummer || 'ohne Nummer')} auswählen"></td><td><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(data.aufnahmedatum || 'Kein Aufnahmedatum')}</span></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><button class="button button--quiet" type="button" data-record-action="open" data-id="${record.id}">Öffnen</button><button class="button button--quiet" type="button" data-record-action="move" data-id="${record.id}">Verschieben</button><button class="button button--danger" type="button" data-record-action="delete" data-id="${record.id}">Löschen</button></div></td></tr>`;
+        return `<tr><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${escapeHtml(data.nummer || 'ohne Nummer')} auswählen"></td><td><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><button class="button button--quiet" type="button" data-record-action="open" data-id="${record.id}">Öffnen</button><button class="button button--quiet" type="button" data-record-action="move" data-id="${record.id}">Verschieben</button><button class="button button--danger" type="button" data-record-action="delete" data-id="${record.id}">Löschen</button></div></td></tr>`;
     }).join('');
     $('#select-all').checked = state.filteredRecords.length > 0 && state.filteredRecords.every(record => state.selected.has(record.id));
     renderFilterToggle();
@@ -492,6 +595,12 @@ function renderFilterToggle() {
     $('#filter-count').textContent = String(active);
     $('#filter-count').hidden = active === 0;
     $('#filter-toggle').setAttribute('aria-expanded', String(!$('#filter-panel').hidden));
+}
+
+function resetFilters() {
+    $('#filter-search').value = '';
+    FILTER_SELECTS.forEach(selector => { $(selector).value = ''; });
+    renderOverview();
 }
 
 function renderSelectionBar() {
@@ -580,7 +689,7 @@ function renderPhotos() {
     $('#photos-empty').hidden = photos.length > 0;
     $('#photos-grid').innerHTML = photos.map((photo, index) => {
         const url = URL.createObjectURL(photo.blob); state.photoUrls.push(url);
-        return `<figure class="photo-card"><img src="${url}" alt="Foto ${index + 1}"><figcaption class="photo-card__footer"><span class="truncate">${escapeHtml(photo.name || `Foto ${index + 1}`)}</span><div class="photo-card__actions"><button type="button" data-photo-action="left" data-id="${photo.id}" aria-label="Nach links">←</button><button type="button" data-photo-action="right" data-id="${photo.id}" aria-label="Nach rechts">→</button><button type="button" data-photo-action="delete" data-id="${photo.id}" aria-label="Foto löschen">×</button></div></figcaption></figure>`;
+        return `<figure class="photo-card"><img src="${url}" alt="Foto ${index + 1}"><figcaption class="photo-card__footer"><span class="truncate">${escapeHtml(photo.name || `Foto ${index + 1}`)}</span><div class="photo-card__actions"><button type="button" class="icon-button" data-photo-action="left" data-id="${photo.id}" aria-label="Foto ${index + 1} nach vorne verschieben"${index === 0 ? ' disabled' : ''}>${ICON_LEFT}</button><button type="button" class="icon-button" data-photo-action="right" data-id="${photo.id}" aria-label="Foto ${index + 1} nach hinten verschieben"${index === photos.length - 1 ? ' disabled' : ''}>${ICON_RIGHT}</button><button type="button" class="icon-button button--danger" data-photo-action="delete" data-id="${photo.id}" aria-label="Foto ${index + 1} löschen">${ICON_DELETE}</button></div></figcaption></figure>`;
     }).join('');
 }
 
@@ -602,6 +711,7 @@ function openLineDialog(line = null) {
     $('#line-dialog-title').textContent = line ? 'Leitung bearbeiten' : 'Leitung erfassen';
     $('#line-id').value = line?.id || '';
     ['richtung', 'tiefe', 'profil', 'material', 'nennweite', 'funktion', 'art', 'betrieb', 'hydraulik', 'notiz'].forEach(key => { $(`#line-${key}`).value = line?.[key] || ''; });
+    syncSegmented();
     $('#line-dialog').showModal();
 }
 
@@ -838,8 +948,15 @@ function bindEvents() {
     });
     $('#camera-dialog').addEventListener('close', closeCamera);
     document.addEventListener('click', async event => {
+        // Ein Tap auf das bereits gewählte Segment hebt die Auswahl auf (wie «–» in der Auswahlliste).
+        // Der click läuft vor change: Das select hält hier noch den bisherigen Wert.
+        if (event.target.matches('input[data-segmented-option]')) {
+            if (segmentedSelect(event.target).value === event.target.value) { event.target.checked = false; setSegmentedValue(event.target, ''); }
+            return;
+        }
         const action = event.target.closest('[data-action]')?.dataset.action;
         if (action === 'new-record') return createRecord();
+        if (action === 'next-record') return createNextRecord();
         if (action === 'new-project') return openProjectDialog(null, false);
         if (action === 'show-projects') return showProjects();
         if (action === 'show-overview') return showOverview();
@@ -848,6 +965,8 @@ function bindEvents() {
         if (action === 'import-json') return $('#import-input').click();
         if (action === 'open-export') return openExportDialog();
         if (action === 'close-export') return $('#export-dialog').close();
+        if (action === 'reset-filters') return resetFilters();
+        if (action === 'dismiss-error') return clearError();
         if (action === 'toggle-filters') { $('#filter-panel').hidden = !$('#filter-panel').hidden; return renderFilterToggle(); }
         if (action === 'move-selected') return openMoveDialog([...state.selected]);
         if (action === 'close-project-dialog') { state.createAfterProjectSave = false; return $('#project-dialog').close(); }
@@ -914,6 +1033,8 @@ function bindEvents() {
     });
 
     document.addEventListener('change', async event => {
+        if (event.target.matches('[data-segmented-option]')) { if (event.target.checked) setSegmentedValue(event.target, event.target.value); return; }
+        if (event.target === $('#step-picker')) { await goToStep(Number(event.target.value)); return; }
         if (event.target.matches('[data-field]') && state.current) {
             setPath(state.current, event.target.dataset.field, event.target.value); renderForm(); markEdited(); return;
         }
@@ -1018,6 +1139,7 @@ async function init() {
         await refreshData();
         $('#list-sort').value = await settingGet('listSort', 'updatedAt-desc');
         state.sketch = new SketchPad($('#sketch-canvas'), markEdited);
+        enhanceSegmented();
         bindEvents();
         updateOnlineStatus();
         renderProjects();

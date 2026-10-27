@@ -22,6 +22,7 @@ Die Tokens liegen in `styles.css` unter `:root`.
 | Bereich | Tokens |
 | --- | --- |
 | Farbrollen | `--color-bg`, `--color-surface`, `--color-text`, `--color-text-muted`, `--color-border`, `--color-brand`, `--color-accent`, `--color-success`, `--color-warning`, `--color-danger` |
+| Bannerflächen | `--color-warning-surface`, `--color-on-warning-surface`, `--color-danger-surface`, `--color-on-danger-surface` |
 | Typografie | `--font-body`, `--font-display`, `--text-xs` bis `--text-xl` |
 | Abstand | `--space-1` bis `--space-10` |
 | Form | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-pill`, `--control-height` |
@@ -46,30 +47,37 @@ Jeder Button hat mindestens 44 px Höhe. Der sichtbare Text beschreibt die Aktio
 
 ### Formulare
 
-Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut. Hinweise stehen in `.field-hint`. Fehlerfelder erhalten `aria-invalid="true"` und eine verständliche Fehlermeldung.
+Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut.
+
+Auswahlfelder mit bis zu vier kurzen Optionen erhalten `data-segmented`. Beim Start ersetzt `enhanceSegmented()` ihre Beschriftung durch eine `.segmented-field` mit Segment-Buttons (`.segmented`, `.segmented__option`); das `select` bleibt versteckt erhalten und ist die Datenquelle. Ein Tap wählt, ein zweiter Tap auf dasselbe Segment hebt die Auswahl auf. Längere Listen bleiben `select`. `.segmented__option--severe` färbt kritische Werte (Schadenstufe 4–5) beim Auswählen rot, der Text bleibt sichtbar.
+
+Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten Werte vor. Hinweise stehen in `.field-hint`. Fehlerfelder erhalten `aria-invalid="true"` und eine verständliche Fehlermeldung.
 
 ### Flächen und Daten
 
-- `.toolbar`: Suche und Sortierung; weitere Filter in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt
+- `.toolbar`: Suche und Sortierung; weitere Filter in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt. Ausnahme von der Regel sichtbarer Beschriftungen: Suche und Sortierung tragen ihre Beschriftung als Platzhalter bzw. gewählten Wert, das `label` ist `sr-only`
 - `.selection-bar`: Aktionen für eine aktuelle Auswahl
 - `.project-card`: Projekt als Listenzeile
 - `.truncate`: einzeilige Kürzung mit Auslassungspunkten
-- `.section-settings`: aufklappbare Einstellungen (`details`/`summary`) für selten gebrauchte Optionen
+- `.section-settings`: aufklappbare Einstellungen (`details`/`summary`) für selten gebrauchte Optionen; im Formular sitzt der Button in der Kopfzeile neben dem Status und öffnet ein schwebendes Panel ohne eigene Layoutzeile
 - `.table-card`: Tabellen mit horizontalem Überlauf auf kleinen Bildschirmen
 - `.status-badge`: Statusdarstellung mit Text und zusätzlichem Farbindikator
 - `.empty-state` und `.inline-empty`: leerer Inhalt mit nächster sinnvoller Aktion
+- `#records-no-results`: Suche oder Filter ohne Treffer, mit `Filter zurücksetzen`; getrennt vom Leerzustand eines Projekts ohne Schächte
 
 ### Dialoge und Rückmeldungen
 
 - `.modal` und `.modal-card`: Formular- und Bestätigungsdialoge
 - `#confirm-dialog`: einheitliche Bestätigung für destruktive Aktionen
 - `#export-dialog`: alle Exportformate; exportiert die Auswahl, ohne Auswahl das ganze Projekt
-- `.system-banner`: globale Offline- oder Fehlermeldung
-- `#toast.is-visible`: kurzlebige Erfolgsmeldung ohne Unterbrechung des Arbeitsablaufs
+- `.system-banner`: globale Offline- oder Fehlermeldung; die Fehlermeldung lässt sich über `.system-banner__close` schliessen und übersetzt bekannte Browserfehler (z. B. voller Speicher) in eine Handlungsanweisung
+- `#toast.is-visible`: kurzlebige Erfolgsmeldung oben mittig, ohne Unterbrechung des Arbeitsablaufs und ohne Aktionen zu verdecken
 
 ### Formulardurchlauf
 
-`.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar`, `#step-counter` und den aktuellen Schritt im `#step-list` sichtbar gemacht. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+`.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl.
+
+Schritt 8 bietet als Hauptaktion `Speichern und nächsten Schacht erfassen`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
 
 ## Zustände
 
@@ -81,6 +89,10 @@ Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut. Hinweis
 - Gespeichert: neutraler Status mit Erfolgston
 - Fehler: `.system-banner--error`, `.review-hint` oder `.save-status--error`
 - Destruktiv: Bestätigungsdialog vor der Ausführung
+
+## Dichte
+
+Ziel ist das iPad im Querformat (1024×768): Formularschritte ohne lange Listen passen ohne Scrollen, die Schachtübersicht zeigt mindestens 6 Zeilen. Platz entsteht durch knappe Abstände, nicht durch kleinere Touchflächen – Controls bleiben 44 px, bei Touch 48 px hoch. Schrittköpfe zeigen Titel und Untertitel in einer Zeile ohne Nummernkreis, die Nummer steht in der Schrittliste. Die Zeichenfläche richtet ihre Grösse nach der verfügbaren Höhe.
 
 ## Responsive Verhalten
 
