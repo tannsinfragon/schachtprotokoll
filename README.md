@@ -12,6 +12,10 @@ python -m http.server 8000
 
 Anschliessend `http://localhost:8000/` öffnen. PWA-Installation, Kamera und Offline-Cache benötigen `localhost` oder HTTPS.
 
+Für die Entwicklung lädt `http://localhost:8000/index.html?nosw` die App ohne Service Worker und entfernt eine bestehende Registrierung, damit kein veralteter Cache-Stand weiter ausgeliefert wird. Ohne den Parameter verhält sich die App auf `localhost` wie im Betrieb.
+
+Der Service Worker liefert `index.html`, JavaScript und CSS immer aus demselben Versionsstand (`VERSION` in `service-worker.js`). Ein neuer Stand erreicht ein Gerät erst mit erhöhter `VERSION`: Ein Reload installiert ihn, danach lädt sich die App einmal selbst neu – ausser während einer Schacht-Bearbeitung oder mit ungespeicherten Eingaben.
+
 ## Funktionen
 
 - Projektübersicht mit Suche, Standard-Projektdaten und Statusauswertung
@@ -82,10 +86,10 @@ Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backup
 
 ```sh
 node tests/node-tests.mjs         # Modell- und Strukturprüfungen, ohne Browser
-node tests/run-browser-tests.mjs  # Datenbank- und Oberflächentests im headless Firefox
+node tests/run-browser-tests.mjs  # Logik-, Datenbank- und Oberflächentests im headless Firefox
 ```
 
-Der Browser-Runner startet einen lokalen Webserver und ein Wegwerf-Browserprofil; über `BROWSER=/pfad/zu/firefox` lässt sich der Browser vorgeben. `tests/db-tests.html`, `tests/ui-tests.html` und `tests/test-runner.html` können auch von Hand über einen lokalen Webserver geöffnet werden. Die Abnahmecheckliste für alles, was sich nicht automatisieren lässt, steht in `tests/ABNAHME.md`.
+Der Browser-Runner startet einen lokalen Webserver und ein Wegwerf-Browserprofil; über `BROWSER=/pfad/zu/firefox` lässt sich der Browser vorgeben. Die Browsertests laufen mit Service Worker; er liefert nur die App-Dateien aus seinem Cache, die Testseiten kommen immer vom Server. `tests/db-tests.html`, `tests/ui-tests.html` und `tests/test-runner.html` können auch von Hand über einen lokalen Webserver geöffnet werden. Die Abnahmecheckliste für alles, was sich nicht automatisieren lässt, steht in `tests/ABNAHME.md`.
 
 ## Drittbibliotheken
 

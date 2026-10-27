@@ -12,13 +12,19 @@ function createLegacyProject(id, timestamp) {
 
 export function openDatabase() {
     if (connection) return connection;
-    const pending = new Promise((resolve, reject) => {
+    connection = new Promise((resolve, reject) => {
         const openRequest = indexedDB.open(DB_NAME, DB_VERSION);
-        let blockiert = false;
-        const notbremse = setTimeout(() => reject(new Error(blockiert
-            ? 'Die lokale Datenbank wird durch ein anderes Fenster blockiert. Bitte alle weiteren Tabs dieser App schliessen und neu laden.'
-            : 'Die lokale Datenbank antwortet nicht. Bitte alle weiteren Tabs dieser App schliessen und neu laden.')), DB_OPEN_TIMEOUT_MS);
+        // Notbremse: Hinter einem fremden, blockierten Upgrade oder Löschen bleibt die Anfrage ohne
+        // jedes Ereignis (auch ohne onblocked). Nach Ablauf wartet niemand mehr auf die Verbindung –
+        // kommt sie doch noch, wird sie sofort geschlossen, damit sie nichts Späteres aufhält.
+        const notbremse = setTimeout(() => {
+            openRequest.onsuccess = () => openRequest.result.close();
+            reject(new Error('Die lokale Datenbank antwortet nicht – vermutlich blockiert durch ein anderes Fenster. Bitte alle weiteren Tabs dieser App schliessen und neu laden.'));
+        }, DB_OPEN_TIMEOUT_MS);
         openRequest.onupgradeneeded = event => {
+            // Ab hier läuft die Anfrage nachweislich – ein langes Upgrade (etwa die Migration
+            // vieler Altdatensätze) darf nicht als Blockade gelten.
+            clearTimeout(notbremse);
             const db = openRequest.result;
             const tx = openRequest.transaction;
             let records;
@@ -79,19 +85,16 @@ export function openDatabase() {
         openRequest.onsuccess = () => {
             clearTimeout(notbremse);
             const db = openRequest.result;
-            db.onversionchange = () => { db.close(); if (connection === pending) connection = null; };
+            db.onversionchange = () => { db.close(); connection = null; };
             resolve(db);
         };
         openRequest.onerror = () => { clearTimeout(notbremse); reject(openRequest.error); };
-        // onblocked meldet nur die eigene Anfrage. Steht sie hinter einem fremden,
-        // bereits blockierten Upgrade oder Löschen, bleibt sie ohne jedes Ereignis –
-        // dafür ist die Notbremse oben zuständig.
-        openRequest.onblocked = () => { blockiert = true; };
+    }).catch(error => {
+        // Eine gescheiterte Verbindung darf nicht zwischengespeichert bleiben: sonst liefert
+        // jeder spätere Aufruf denselben veralteten Fehler, bis die Seite neu geladen wird.
+        connection = null;
+        throw error;
     });
-    // Eine gescheiterte Verbindung darf nicht zwischengespeichert bleiben: sonst liefert
-    // jeder spätere Aufruf denselben veralteten Fehler, bis die Seite neu geladen wird.
-    pending.catch(() => { if (connection === pending) connection = null; });
-    connection = pending;
     return connection;
 }
 

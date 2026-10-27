@@ -31,23 +31,27 @@ assert(backup.schema_version === 2 && backup.projects[0].id === projectOne.id, '
 assert(backup.records.every(record => record.projectId), 'Projektzuordnung fehlt im JSON-Backup.');
 assert(projectFilename(projectOne, 'Backup', 'json').startsWith('P-1_Projekt_1_'), 'Projektdateiname ist fehlerhaft.');
 
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
+const html = read('../index.html');
+const app = read('../js/app.js');
 const ids = [...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
 const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
 assert(duplicateIds.length === 0, `Doppelte HTML-IDs: ${duplicateIds.join(', ')}`);
-const selectors = [...app.matchAll(/\$\('#([^']+)'\)/g)].map(match => match[1]).filter(id => !id.includes('$'));
-const missingIds = [...new Set(selectors.filter(id => !ids.includes(id)))];
-assert(missingIds.length === 0, `Fehlende HTML-IDs: ${missingIds.join(', ')}`);
-assert(!html.includes('id="header-new-record"'), 'Der globale Button für neue Schächte ist noch vorhanden.');
+// Jede per $('#id') bzw. pick('#id') angesprochene ID muss in index.html existieren – in der App wie in den Oberflächentests.
+const usedIds = (source, pattern) => [...new Set([...source.matchAll(pattern)].map(match => match[1]))];
+for (const [name, source, pattern] of [['js/app.js', app, /\$\('#([\w-]+)/g], ['tests/ui-tests.html', read('./ui-tests.html'), /pick\('#([\w-]+)/g]]) {
+    const missing = usedIds(source, pattern).filter(id => !ids.includes(id));
+    assert(missing.length === 0, `${name} verwendet fehlende HTML-IDs: ${missing.join(', ')}`);
+}
 assert(/id="project-view-cards"[^>]*data-view-mode="cards"[^>]*aria-pressed="true"/.test(html), 'Die Kachelansicht ist nicht als Standardansicht definiert.');
 assert(/id="project-view-list"[^>]*data-view-mode="list"[^>]*aria-pressed="false"/.test(html), 'Der Umschalter für die Listenansicht fehlt.');
 assert(html.includes('view-toggle__icon--grid') && html.includes('view-toggle__icon--list'), 'Die Ansichten sind nicht als Symbole umgesetzt.');
 assert(html.includes('aria-label="Kachelansicht"') && html.includes('aria-label="Listenansicht"'), 'Die Ansichtssymbole sind nicht zugänglich beschriftet.');
-assert(!html.includes('>Kacheln</button>') && !html.includes('>Liste</button>'), 'Der Ansichtsschalter enthält noch sichtbare Textlabels.');
-assert(html.includes('class="project-page-menu"') && html.includes('data-action="import-json-project"') && html.includes('data-action="new-project"'), 'Das Projektübersicht-Menü fehlt.');
+assert(html.includes('data-action="import-json-project"') && html.includes('data-action="new-project"') && html.includes('data-action="show-trash"'), 'Die direkt sichtbaren Projektübersicht-Aktionen fehlen.');
 assert(app.includes("projectViewMode: 'cards'") && app.includes('projects-grid--list'), 'Die Kachel- und Listenansicht ist in der Renderlogik nicht vorhanden.');
-assert(app.includes('project-card__menu') && app.includes('data-project-action="edit"') && app.includes('data-project-action="delete"'), 'Das Projektaktionsmenü fehlt.');
+assert(app.includes('project-card__actions') && app.includes('data-project-action="edit"') && app.includes('data-project-action="delete"'), 'Die direkt sichtbaren Projekt-Aktionsbuttons fehlen.');
+assert(html.includes('class="section-toggle-bar"'), 'Die Bereiche-Umschalter sind nicht direkt sichtbar.');
+assert(!html.includes('<header'), 'Es darf keine globale Kopfzeile mehr geben.');
 assert(ids.includes('record-project-dialog') && ids.includes('record-project'), 'Die globale Projektwahl für neue Schächte fehlt.');
 
 console.log('Modell- und Strukturtests bestanden.');

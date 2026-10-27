@@ -1,4 +1,4 @@
-// Startet die Browsertests (Datenbank und Oberfläche) in einem headless Browser.
+// Startet die Browsertests (Logik, Datenbank und Oberfläche) in einem headless Browser.
 // Aufruf: node tests/run-browser-tests.mjs   (Browser über BROWSER=... überschreibbar)
 import http from 'node:http';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8788);
 const TIMEOUT = Number(process.env.TIMEOUT || 180000);
-const SEITEN = ['tests/db-tests.html', 'tests/ui-tests.html'];
+const SEITEN = ['tests/test-runner.html', 'tests/db-tests.html', 'tests/ui-tests.html'];
 const TYPES = {
     '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
     '.json': 'application/json', '.png': 'image/png', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json'

@@ -1,9 +1,7 @@
 <!doctype html>
 <html lang="de-CH">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Schachtprotokoll Next – Oberflächentests</title>
-<style>body{font:16px system-ui;margin:32px;max-width:900px}li{padding:7px}li.pass{color:#17633e}li.fail{color:#a12e2a}
-.hinweis{padding:12px 16px;border:1px solid #e0c98a;border-radius:8px;background:#faf1da}
-iframe{width:1200px;height:800px;border:1px solid #d8dce3;transform:scale(.5);transform-origin:top left;margin-bottom:-380px}</style></head>
+<link rel="stylesheet" href="./tests.css"></head>
 <body>
 <h1>Oberflächentests</h1>
 <p class="hinweis">Diese Tests bedienen die App im Rahmen unten und schreiben dabei in die lokale Datenbank dieses Browserprofils. Sie räumen ihre Daten am Ende über die Oberfläche wieder ab. Nicht auf einem Profil mit produktiven Aufnahmen ausführen.</p>
@@ -13,40 +11,51 @@ iframe{width:1200px;height:800px;border:1px solid #d8dce3;transform:scale(.5);tr
 <script type="module">
 // Diese Seite öffnet bewusst keine eigene IndexedDB-Verbindung: eine zweite Verbindung
 // aus demselben Ursprung verschiebt das Transaktions-Timing der getesteten App.
-import { finish, report, test, until } from './harness.js';
+import { finish, test, until, watchErrors } from './harness.js';
 
 const PROJEKT = 'Oberflächentest (automatisch)';
 const frame = document.querySelector('#app');
 const laden = () => new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
 const pick = selector => frame.contentDocument.querySelector(selector);
-const bereit = () => until(() => pick('#projects-summary')?.textContent.includes('von'), 'App ist initialisiert');
+// Fertig, sobald init() durch ist (Oberfläche bedienbar oder Fehlerbanner sichtbar). Nach einem
+// Neuladen entsteht ein neues Fenster, deshalb werden dessen Laufzeitfehler hier jedes Mal beobachtet.
+const bereit = async () => {
+    await until(() => frame.contentDocument.documentElement.dataset.appReady === 'true', 'App ist initialisiert');
+    watchErrors(frame.contentWindow);
+};
 const ereignis = (typ, optionen) => new frame.contentWindow.Event(typ, optionen);
 const tippen = (selector, wert) => {
     const feld = pick(selector);
     feld.value = wert;
     feld.dispatchEvent(ereignis('input', { bubbles: true }));
 };
+// Klickt und wartet, bis die Zielansicht sichtbar ist; label darf wie bei until() eine Funktion sein.
+const wechseln = async (selector, ansicht, label) => {
+    pick(selector).click();
+    await until(() => !pick(ansicht).hidden, label);
+};
+const bestaetigen = async label => {
+    await until(() => pick('#confirm-dialog').open, label);
+    pick('#confirm-dialog-submit').click();
+};
 
 if (frame.contentDocument?.readyState !== 'complete') await laden();
 await bereit();
-frame.contentWindow.addEventListener('error', event => report(false, `Laufzeitfehler: ${event.message}`));
-frame.contentWindow.addEventListener('unhandledrejection', event => report(false, `Unbehandelte Rejection: ${event.reason?.message || event.reason}`));
 
 await test('App startet ohne Fehler', async () => {
     if (pick('#projects-view').hidden) throw new Error('Projektübersicht ist nicht sichtbar');
     if (!pick('#error-banner').hidden) throw new Error(`Fehlerbanner sichtbar: ${pick('#error-banner').textContent}`);
 });
 
-await test('Projekt erstellen und Backup-Import liegen unter «Weitere Aktionen»', async () => {
-    const menu = pick('.project-page-menu');
-    if (!menu) throw new Error('Menü fehlt');
-    if (!menu.querySelector('[data-action="new-project"]')) throw new Error('«Projekt erstellen» fehlt im Menü');
-    if (!menu.querySelector('[data-action="import-json-project"]')) throw new Error('«Projekt-Backup importieren» fehlt im Menü');
-    if (pick('#header-new-record')) throw new Error('Globaler Button «Neuer Schacht» ist noch vorhanden');
+await test('Projekt erstellen, Backup-Import und Papierkorb sind direkt sichtbar', async () => {
+    if (pick('.project-page-menu')) throw new Error('Versteckendes «Weitere Aktionen»-Menü ist noch vorhanden');
+    if (!pick('[data-action="new-project"]')) throw new Error('«Projekt erstellen» fehlt');
+    if (!pick('[data-action="import-json-project"]')) throw new Error('«Projekt-Backup importieren» fehlt');
+    if (!pick('[data-action="show-trash"]')) throw new Error('«Papierkorb» fehlt');
 });
 
 await test('Projekt wird über den Dialog angelegt', async () => {
-    pick('.project-page-menu [data-action="new-project"]').click();
+    pick('[data-action="new-project"]').click();
     await until(() => pick('#project-dialog').open, 'Projektdialog öffnet');
     pick('#project-name').value = PROJEKT;
     pick('#project-form').requestSubmit();
@@ -72,22 +81,17 @@ await test('Bestätigungsdialog schützt das Löschen', async () => {
 });
 
 await test('Eingabe überlebt einen sofortigen Ansichtswechsel', async () => {
-    pick('[data-project-action="open"]').click();
-    await until(() => !pick('#overview-view').hidden, () => `Schachtübersicht öffnet (Toast: "${pick('#toast').textContent}", Banner: "${pick('#error-banner').textContent}")`);
-    pick('#overview-view [data-action="new-record"]').click();
-    await until(() => !pick('#form-view').hidden, 'Formular öffnet');
+    await wechseln('[data-project-action="open"]', '#overview-view', () => `Schachtübersicht öffnet (Toast: "${pick('#toast').textContent}", Banner: "${pick('#error-banner').textContent}")`);
+    await wechseln('#overview-view [data-action="new-record"]', '#form-view', 'Formular öffnet');
     tippen('[data-field="allgemein.gemeinde"]', 'Zollikofen');
-    pick('#form-view [data-action="show-overview"]').click();
-    await until(() => !pick('#overview-view').hidden, 'Zurück in der Übersicht');
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
     if (!pick('#records-body').textContent.includes('Zollikofen')) throw new Error('Eingabe ging beim Ansichtswechsel verloren');
 });
 
 await test('Zweiter Schacht wird gespeichert, ohne den ersten zu überschreiben', async () => {
-    pick('#overview-view [data-action="new-record"]').click();
-    await until(() => !pick('#form-view').hidden, 'Zweites Formular öffnet');
+    await wechseln('#overview-view [data-action="new-record"]', '#form-view', 'Zweites Formular öffnet');
     tippen('[data-field="allgemein.strasse"]', 'Bahnhofstrasse');
-    pick('#form-view [data-action="show-overview"]').click();
-    await until(() => !pick('#overview-view').hidden, 'Zurück in der Übersicht');
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
     const inhalt = pick('#records-body').textContent;
     if (!inhalt.includes('Bahnhofstrasse')) throw new Error('Zweite Eingabe fehlt');
     if (!inhalt.includes('Zollikofen')) throw new Error('Erster Schacht verlor seine Daten');
@@ -97,8 +101,7 @@ await test('Eingaben sind nach dem Neuladen persistent', async () => {
     frame.contentWindow.location.reload();
     await laden();
     await bereit();
-    pick('[data-project-action="open"]').click();
-    await until(() => !pick('#overview-view').hidden, 'Projekt nach Neuladen geöffnet');
+    await wechseln('[data-project-action="open"]', '#overview-view', 'Projekt nach Neuladen geöffnet');
     const inhalt = pick('#records-body').textContent;
     if (!inhalt.includes('Zollikofen') || !inhalt.includes('Bahnhofstrasse')) throw new Error('Daten fehlen nach dem Neuladen');
 });
@@ -123,14 +126,11 @@ await test('PDF-Schriften werden nur einmal geladen', async () => {
 });
 
 await test('Papierkorb zeigt das gelöschte Projekt mit Anzahl', async () => {
-    pick('[data-action="show-projects"]').click();
-    await until(() => !pick('#projects-view').hidden, 'Projektübersicht');
+    await wechseln('[data-action="show-projects"]', '#projects-view', 'Projektübersicht');
     pick('[data-project-action="delete"]').click();
-    await until(() => pick('#confirm-dialog').open, 'Bestätigungsdialog');
-    pick('#confirm-dialog-submit').click();
+    await bestaetigen('Bestätigungsdialog');
     await until(() => !pick('.project-card'), 'Projekt verschwindet');
-    pick('.project-page-menu [data-action="show-trash"]').click();
-    await until(() => !pick('#trash-view').hidden, 'Papierkorb öffnet');
+    await wechseln('[data-action="show-trash"]', '#trash-view', 'Papierkorb öffnet');
     const eintrag = pick('#project-trash-list').textContent;
     if (!eintrag.includes(PROJEKT)) throw new Error('Projekt fehlt im Papierkorb');
     if (!eintrag.includes('2 zugehörige Schächte')) throw new Error(`Falsche Anzahl im Papierkorb: ${eintrag}`);
@@ -138,21 +138,17 @@ await test('Papierkorb zeigt das gelöschte Projekt mit Anzahl', async () => {
 });
 
 await test('Service Worker registriert sich und hält die Schriften offline bereit', async () => {
-    await until(async () => (await frame.contentWindow.navigator.serviceWorker.getRegistrations()).length > 0, 'Service Worker registriert sich');
-    if (!frame.contentWindow.navigator.serviceWorker.controller) throw new Error('Seite wird nicht von einem Service Worker kontrolliert');
-    const namen = await frame.contentWindow.caches.keys();
-    const name = namen.find(eintrag => eintrag.startsWith('schachtprotokoll-next-'));
-    if (!name) throw new Error('Kein Cache angelegt');
-    const eintraege = (await (await frame.contentWindow.caches.open(name)).keys()).map(anfrage => new URL(anfrage.url).pathname);
-    for (const pflicht of ['/js/app.js', '/styles.css', 'Figtree-Regular', 'KlintforBKW-Regular']) {
-        if (!eintraege.some(pfad => pfad.includes(pflicht))) throw new Error(`${pflicht} fehlt im Cache`);
+    const fenster = frame.contentWindow;
+    await fenster.navigator.serviceWorker.ready;
+    if (!fenster.navigator.serviceWorker.controller) throw new Error('Seite wird nicht von einem Service Worker kontrolliert');
+    for (const pflicht of ['js/app.js', 'styles.css', 'assets/fonts/Figtree-Regular.ttf', 'assets/fonts/KlintforBKW-Regular.ttf']) {
+        if (!await fenster.caches.match(new URL(pflicht, fenster.location.href))) throw new Error(`${pflicht} fehlt im Cache`);
     }
 });
 
 await test('Testdaten werden über die Oberfläche entfernt', async () => {
     pick('[data-project-trash-action="purge"]').click();
-    await until(() => pick('#confirm-dialog').open, 'Bestätigung für endgültiges Löschen');
-    pick('#confirm-dialog-submit').click();
+    await bestaetigen('Bestätigung für endgültiges Löschen');
     await until(() => !pick('#project-trash-list').textContent.includes(PROJEKT), 'Projekt endgültig gelöscht');
     if (pick('#trash-list').textContent.includes('Zollikofen')) throw new Error('Schächte blieben im Papierkorb zurück');
     if (pick('#trash-count').textContent !== '0') throw new Error(`Papierkorb-Zähler steht auf ${pick('#trash-count').textContent}`);

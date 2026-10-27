@@ -64,10 +64,6 @@ function showError(error) {
 
 function clearError() { $('#error-banner').hidden = true; }
 
-// Event-Listener verwerfen den Rückgabewert. Ohne diese Hülle scheitert eine
-// async-Aktion lautlos: keine Meldung, keine Ansichtsänderung, nichts passiert.
-const guarded = handler => event => { Promise.resolve(handler(event)).catch(showError); };
-
 function askConfirmation({ title, message, confirmLabel = 'Bestätigen', danger = true } = {}) {
     const dialog = $('#confirm-dialog');
     if (!dialog || dialog.open) return Promise.resolve(false);
@@ -113,12 +109,18 @@ function activeSteps(record = state.current) {
     return STEPS.filter(step => step.always || record.enabledSections?.[step.id] !== false);
 }
 
+// Im festen Layout scrollen die .view-scroll-Container, im Telefon-Layout das Dokument – beides zurücksetzen.
+function scrollToTop(behavior) {
+    window.scrollTo({ top: 0, behavior });
+    $$('.view-scroll').forEach(element => element.scrollTo({ top: 0, behavior }));
+}
+
 function view(name) {
     $('#projects-view').hidden = name !== 'projects';
     $('#overview-view').hidden = name !== 'overview';
     $('#trash-view').hidden = name !== 'trash';
     $('#form-view').hidden = name !== 'form';
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scrollToTop('instant');
 }
 
 async function showProjects() {
@@ -238,7 +240,7 @@ async function goToStep(number) {
     state.dirty = true;
     renderStepNavigation();
     await saveCurrent();
-    $('#step-viewport').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    scrollToTop('smooth');
 }
 
 function adjacentStep(direction) {
@@ -306,16 +308,6 @@ function updateNumberHint() {
     $('#allgemein-nummer')?.setAttribute('aria-invalid', String(hints.length > 0));
 }
 
-function projectStats(project) {
-    const records = projectRecords(project.id);
-    return {
-        total: records.length,
-        new: records.filter(record => record.status === STATUS.NEW).length,
-        editing: records.filter(record => record.status === STATUS.EDITING).length,
-        exported: records.filter(record => record.status === STATUS.EXPORTED).length
-    };
-}
-
 function filteredProjects() {
     const search = $('#project-search').value.trim().toLocaleLowerCase('de-CH');
     return [...state.projects].filter(project => !search || [project.name, project.nummer, project.auftraggeber, project.gemeinde]
@@ -323,31 +315,37 @@ function filteredProjects() {
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
 
+const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
+const ICON_EDIT = icon('M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z');
+const ICON_DELETE = icon('M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6h16ZM10 11v6M14 11v6');
+
 function renderProjects() {
     const projects = filteredProjects();
     const listMode = state.projectViewMode === 'list';
     $('#project-view-cards').setAttribute('aria-pressed', String(!listMode));
     $('#project-view-list').setAttribute('aria-pressed', String(listMode));
-    $('#projects-summary').textContent = `${projects.length} von ${state.projects.length} ${state.projects.length === 1 ? 'Projekt' : 'Projekten'}`;
     $('#projects-empty').hidden = state.projects.length > 0;
     $('#projects-grid').hidden = state.projects.length === 0;
     $('#projects-grid').classList.toggle('projects-grid--list', listMode);
     $('#projects-grid').innerHTML = projects.map(project => {
-        const stats = projectStats(project);
+        // Die Karte zeigt bewusst nur Gesamtzahl und «in Bearbeitung»; Neu/Exportiert stehen in der Schachtübersicht.
+        const records = projectRecords(project.id);
+        const editing = records.filter(record => record.status === STATUS.EDITING).length;
+        const name = escapeHtml(project.name);
+        const metaLines = [project.auftraggeber, project.gemeinde].filter(Boolean);
+        const metaHtml = (metaLines.length ? metaLines : ['Keine weiteren Angaben'])
+            .map(line => `<span class="project-card__meta-line">${escapeHtml(line)}</span>`).join('');
         return `<article class="project-card">
-            <button class="project-card__open" data-project-action="open" data-id="${project.id}" type="button" aria-label="Projekt ${escapeHtml(project.name)} öffnen">
-                <div class="project-card__content"><div class="project-card__number">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</div><h2>${escapeHtml(project.name)}</h2>
-                <p class="project-card__meta">${escapeHtml([project.auftraggeber, project.gemeinde].filter(Boolean).join(' · ') || 'Keine weiteren Angaben')}</p>
-                ${project.beschreibung ? `<p class="project-card__description">${escapeHtml(project.beschreibung)}</p>` : ''}</div>
-                <div class="project-card__stats"><span class="project-stat">${stats.total} Schächte</span><span class="project-stat">${stats.new} neu</span><span class="project-stat">${stats.editing} in Bearbeitung</span><span class="project-stat">${stats.exported} exportiert</span></div>
+            <button class="project-card__open" data-project-action="open" data-id="${project.id}" type="button" aria-label="Projekt ${name} öffnen">
+                <span class="project-card__number">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</span>
+                <h2>${name}</h2>
+                <span class="project-card__meta">${metaHtml}</span>
+                <span class="project-card__stats"><span class="project-stat-total">${records.length} Schächte</span>${editing ? `<span class="project-stat-editing">${editing} in Bearbeitung</span>` : ''}</span>
             </button>
-            <details class="project-card__menu">
-                <summary class="icon-button" aria-label="Aktionen für ${escapeHtml(project.name)}">⋯</summary>
-                <div class="project-card__menu-panel">
-                    <button class="button button--quiet" data-project-action="edit" data-id="${project.id}" type="button">Bearbeiten</button>
-                    <button class="button button--danger" data-project-action="delete" data-id="${project.id}" type="button">Löschen</button>
-                </div>
-            </details>
+            <div class="project-card__actions">
+                <button class="icon-button" data-project-action="edit" data-id="${project.id}" type="button" aria-label="Projekt ${name} bearbeiten">${ICON_EDIT}</button>
+                <button class="icon-button button--danger" data-project-action="delete" data-id="${project.id}" type="button" aria-label="Projekt ${name} löschen">${ICON_DELETE}</button>
+            </div>
         </article>`;
     }).join('');
 }
@@ -426,10 +424,8 @@ async function submitRecordProject() {
 async function deleteProject(id) {
     const project = state.projects.find(item => item.id === id);
     if (!project || !await askConfirmation({ title: 'Projekt löschen', message: `Projekt «${project.name}» in den Papierkorb verschieben?`, confirmLabel: 'In Papierkorb verschieben' })) return;
-    try {
-        await moveProjectToTrash(id);
-        await refreshData(); renderProjects(); toast('Projekt in den Papierkorb verschoben.');
-    } catch (error) { showError(error); }
+    await moveProjectToTrash(id);
+    await refreshData(); renderProjects(); toast('Projekt in den Papierkorb verschoben.');
 }
 
 function filteredRecords() {
@@ -683,47 +679,45 @@ async function importNextRecord(raw, { projectId = raw?.projectId, preserveId = 
 async function importJson(file) {
     if (!file) return;
     clearError();
-    try {
-        const payload = JSON.parse(await file.text());
-        const projectAware = payload?.app === 'schachtprotokoll-next' && Number(payload.schema_version) >= 2 && Array.isArray(payload.projects);
-        if (projectAware) {
-            const projects = payload.projects.map(normaliseProject);
-            const records = await Promise.all((payload.records || []).map(raw => importNextRecord(raw, { preserveId: true })));
-            if (!projects.length) throw new Error('Die Datei enthält keine Projekte.');
-            const importedIds = new Set(projects.map(project => project.id));
-            if (records.some(record => !record.projectId || (!importedIds.has(record.projectId) && !state.projects.some(project => project.id === record.projectId)))) {
-                throw new Error('Mindestens ein Schacht verweist auf ein nicht vorhandenes Projekt.');
-            }
-            const projectPool = [...state.projects.filter(existing => !importedIds.has(existing.id)), ...projects];
-            const projectHints = projects.flatMap(project => validationHintsProject(project, projectPool, state.projectTrash));
-            if (projectHints.length) throw new Error(projectHints.map(hint => hint.text).join(' '));
-            const importedRecordIds = new Set(records.map(record => record.id));
-            const mergedRecords = [...state.records.filter(record => !importedRecordIds.has(record.id)), ...records];
-            for (const record of records) {
-                const number = String(record.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH');
-                if (!number) continue;
-                if (mergedRecords.some(other => other.id !== record.id && other.projectId === record.projectId && String(other.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === number)) {
-                    throw new Error(`Doppelte Schacht-Nummer im Import: ${record.allgemein.nummer}.`);
-                }
-            }
-            await importProjectData(projects, records);
-            await refreshData();
-            state.currentProject = projects.length === 1 ? state.projects.find(project => project.id === projects[0].id) || null : null;
-            if (state.currentProject) { state.selected.clear(); renderOverview(); view('overview'); }
-            else { renderProjects(); view('projects'); }
-            toast(`${projects.length} ${projects.length === 1 ? 'Projekt' : 'Projekte'} und ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} wiederhergestellt.`);
-            return;
+    const payload = JSON.parse(await file.text());
+    const projectAware = payload?.app === 'schachtprotokoll-next' && Number(payload.schema_version) >= 2 && Array.isArray(payload.projects);
+    if (projectAware) {
+        const projects = payload.projects.map(normaliseProject);
+        const records = await Promise.all((payload.records || []).map(raw => importNextRecord(raw, { preserveId: true })));
+        if (!projects.length) throw new Error('Die Datei enthält keine Projekte.');
+        const importedIds = new Set(projects.map(project => project.id));
+        if (records.some(record => !record.projectId || (!importedIds.has(record.projectId) && !state.projects.some(project => project.id === record.projectId)))) {
+            throw new Error('Mindestens ein Schacht verweist auf ein nicht vorhandenes Projekt.');
         }
-        if (!state.currentProject) throw new Error('Ältere JSON-Dateien können nur in ein geöffnetes Projekt importiert werden.');
-        let records;
-        if (payload?.app === 'schachtprotokoll-next') records = await Promise.all((payload.records || []).map(raw => importNextRecord(raw, { projectId: state.currentProject.id })));
-        else records = legacyPayloadRecords(payload).map(raw => migrateLegacyRecord(raw, { projectId: state.currentProject.id }));
-        if (!records.length) throw new Error('Die Datei enthält keine Datensätze.');
-        await recordsPutMany(records);
+        const projectPool = [...state.projects.filter(existing => !importedIds.has(existing.id)), ...projects];
+        const projectHints = projects.flatMap(project => validationHintsProject(project, projectPool, state.projectTrash));
+        if (projectHints.length) throw new Error(projectHints.map(hint => hint.text).join(' '));
+        const importedRecordIds = new Set(records.map(record => record.id));
+        const mergedRecords = [...state.records.filter(record => !importedRecordIds.has(record.id)), ...records];
+        for (const record of records) {
+            const number = String(record.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH');
+            if (!number) continue;
+            if (mergedRecords.some(other => other.id !== record.id && other.projectId === record.projectId && String(other.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === number)) {
+                throw new Error(`Doppelte Schacht-Nummer im Import: ${record.allgemein.nummer}.`);
+            }
+        }
+        await importProjectData(projects, records);
         await refreshData();
-        renderOverview();
-        toast(`${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} importiert. Altkoordinaten wurden verworfen.`);
-    } catch (error) { showError(error); }
+        state.currentProject = projects.length === 1 ? state.projects.find(project => project.id === projects[0].id) || null : null;
+        if (state.currentProject) { state.selected.clear(); renderOverview(); view('overview'); }
+        else { renderProjects(); view('projects'); }
+        toast(`${projects.length} ${projects.length === 1 ? 'Projekt' : 'Projekte'} und ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} wiederhergestellt.`);
+        return;
+    }
+    if (!state.currentProject) throw new Error('Ältere JSON-Dateien können nur in ein geöffnetes Projekt importiert werden.');
+    let records;
+    if (payload?.app === 'schachtprotokoll-next') records = await Promise.all((payload.records || []).map(raw => importNextRecord(raw, { projectId: state.currentProject.id })));
+    else records = legacyPayloadRecords(payload).map(raw => migrateLegacyRecord(raw, { projectId: state.currentProject.id }));
+    if (!records.length) throw new Error('Die Datei enthält keine Datensätze.');
+    await recordsPutMany(records);
+    await refreshData();
+    renderOverview();
+    toast(`${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} importiert. Altkoordinaten wurden verworfen.`);
 }
 
 function exportRecords(mode) {
@@ -763,25 +757,23 @@ function closePdfPreview() {
 
 async function runExport(mode) {
     clearError();
-    try {
-        await saveCurrent();
-        const records = exportRecords(mode);
-        if (!records.length) { toast('Keine Schächte für den Export ausgewählt.'); return; }
-        if (mode.includes('preview')) { await previewPdf(records); return; }
-        const exportMode = mode.startsWith('project-') ? mode.slice('project-'.length) : mode;
-        let blob, filename;
-        if (exportMode === 'current-pdf') { blob = await pdfBlob(state.currentProject, records); filename = recordFilename(records[0], 'pdf', state.currentProject); }
-        else if (exportMode === 'pdf-combined') { blob = await pdfBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtprotokolle_${dateStamp()}`, 'pdf'); }
-        else if (exportMode === 'pdf-separate') { blob = await separatePdfZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `PDF_einzeln_${dateStamp()}`, 'zip'); }
-        else if (exportMode === 'xlsx') { blob = xlsxBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtübersicht_${dateStamp()}`, 'xlsx'); }
-        else if (exportMode === 'json') { blob = await jsonBlob(state.currentProject, records, true); filename = projectFilename(state.currentProject, `Backup_${dateStamp()}`, 'json'); }
-        else if (exportMode === 'zip') { blob = await completeZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Komplett_${dateStamp()}`, 'zip'); }
-        else return;
-        downloadBlob(blob, filename);
-        await markExported(records);
-        renderOverview(); renderForm();
-        toast(`${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} exportiert.`);
-    } catch (error) { showError(error); }
+    await saveCurrent();
+    const records = exportRecords(mode);
+    if (!records.length) { toast('Keine Schächte für den Export ausgewählt.'); return; }
+    if (mode.includes('preview')) { await previewPdf(records); return; }
+    const exportMode = mode.startsWith('project-') ? mode.slice('project-'.length) : mode;
+    let blob, filename;
+    if (exportMode === 'current-pdf') { blob = await pdfBlob(state.currentProject, records); filename = recordFilename(records[0], 'pdf', state.currentProject); }
+    else if (exportMode === 'pdf-combined') { blob = await pdfBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtprotokolle_${dateStamp()}`, 'pdf'); }
+    else if (exportMode === 'pdf-separate') { blob = await separatePdfZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `PDF_einzeln_${dateStamp()}`, 'zip'); }
+    else if (exportMode === 'xlsx') { blob = xlsxBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtübersicht_${dateStamp()}`, 'xlsx'); }
+    else if (exportMode === 'json') { blob = await jsonBlob(state.currentProject, records, true); filename = projectFilename(state.currentProject, `Backup_${dateStamp()}`, 'json'); }
+    else if (exportMode === 'zip') { blob = await completeZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Komplett_${dateStamp()}`, 'zip'); }
+    else return;
+    downloadBlob(blob, filename);
+    await markExported(records);
+    renderOverview(); renderForm();
+    toast(`${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'} exportiert.`);
 }
 
 async function deleteRecord(id) {
@@ -825,7 +817,7 @@ function bindEvents() {
         resolveConfirmation(false);
     });
     $('#camera-dialog').addEventListener('close', closeCamera);
-    document.addEventListener('click', guarded(async event => {
+    document.addEventListener('click', async event => {
         const action = event.target.closest('[data-action]')?.dataset.action;
         if (action === 'new-record') return createRecord();
         if (action === 'new-project') return openProjectDialog(null, false);
@@ -855,6 +847,8 @@ function bindEvents() {
         if (action === 'download-preview-pdf' && state.previewBlob) { downloadBlob(state.previewBlob, state.previewFilename || `Schachtprotokolle_${dateStamp()}.pdf`); return; }
         const step = event.target.closest('[data-go-step]')?.dataset.goStep;
         if (step) return goToStep(Number(step));
+        const exportButton = event.target.closest('[data-export]');
+        if (exportButton) return runExport(exportButton.dataset.export);
         const recordButton = event.target.closest('[data-record-action]');
         if (recordButton?.dataset.recordAction === 'open') return openRecord(recordButton.dataset.id);
         if (recordButton?.dataset.recordAction === 'move') return openMoveDialog([recordButton.dataset.id]);
@@ -891,7 +885,7 @@ function bindEvents() {
         if (sketchAction === 'undo') state.sketch.undo();
         if (sketchAction === 'redo') state.sketch.redo();
         if (sketchAction === 'clear' && await askConfirmation({ title: 'Skizze zurücksetzen', message: 'Die aktuelle Skizze wird gelöscht und neu begonnen.', confirmLabel: 'Skizze zurücksetzen' })) state.sketch.clear();
-    }));
+    });
 
     document.addEventListener('input', event => {
         if (!state.current || !event.target.matches('[data-field]')) return;
@@ -900,7 +894,7 @@ function bindEvents() {
         renderForm(); markEdited();
     });
 
-    document.addEventListener('change', guarded(async event => {
+    document.addEventListener('change', async event => {
         if (event.target.matches('[data-field]') && state.current) {
             setPath(state.current, event.target.dataset.field, event.target.value); renderForm(); markEdited(); return;
         }
@@ -925,23 +919,27 @@ function bindEvents() {
         if (event.target === $('#select-all')) { state.filteredRecords.forEach(record => event.target.checked ? state.selected.add(record.id) : state.selected.delete(record.id)); renderOverview(); return; }
         if (['filter-gemeinde', 'filter-strasse', 'filter-status'].includes(event.target.id)) renderOverview();
         if (event.target === $('#list-sort')) { await settingSet('listSort', event.target.value); renderOverview(); }
-        if (event.target === $('#import-input')) { await importJson(event.target.files[0]); event.target.value = ''; }
-    }));
+        if (event.target === $('#import-input')) { const file = event.target.files[0]; event.target.value = ''; await importJson(file); }
+    });
 
     $('#filter-search').addEventListener('input', renderOverview);
     $('#project-search').addEventListener('input', renderProjects);
     $('#line-form').addEventListener('submit', event => { event.preventDefault(); saveLine(); });
-    $('#project-form').addEventListener('submit', event => { event.preventDefault(); saveProjectForm().catch(showError); });
-    $('#move-form').addEventListener('submit', event => { event.preventDefault(); submitMove().catch(showError); });
-    $('#record-project-form').addEventListener('submit', event => { event.preventDefault(); submitRecordProject().catch(showError); });
-    $$('[data-export]').forEach(button => button.addEventListener('click', () => runExport(button.dataset.export).catch(showError)));
+    $('#project-form').addEventListener('submit', event => { event.preventDefault(); saveProjectForm(); });
+    $('#move-form').addEventListener('submit', event => { event.preventDefault(); submitMove(); });
+    $('#record-project-form').addEventListener('submit', event => { event.preventDefault(); submitRecordProject(); });
 
+    const stepViewport = $('#step-viewport');
     let swipeStart = null;
-    $('#step-viewport').addEventListener('pointerdown', event => {
+    stepViewport.addEventListener('pointerdown', event => {
+        swipeStart = null;
         if (event.target.closest('input, select, textarea, button, canvas, table, dialog')) return;
         swipeStart = { x: event.clientX, y: event.clientY };
     });
-    $('#step-viewport').addEventListener('pointerup', event => {
+    // Übernimmt der Browser die Geste (Scrollen im Viewport), kommt pointercancel statt pointerup –
+    // ein stehengebliebener Startpunkt würde sonst beim nächsten Tippen eine Wischgeste vortäuschen.
+    stepViewport.addEventListener('pointercancel', () => { swipeStart = null; });
+    stepViewport.addEventListener('pointerup', event => {
         if (!swipeStart) return;
         const dx = event.clientX - swipeStart.x, dy = event.clientY - swipeStart.y;
         swipeStart = null;
@@ -949,17 +947,49 @@ function bindEvents() {
         adjacentStep(dx < 0 ? 1 : -1);
     });
 
+    bindViewportReset();
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
     window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
+    // Fehler aus Listenern landen hier: synchrone Würfe als error, verworfene Rückgabewerte
+    // async-Aktionen als unhandledrejection. Beides zeigt der Banner, ohne Hülle pro Listener.
+    window.addEventListener('error', event => showError(event.error || event.message));
     window.addEventListener('unhandledrejection', event => { event.preventDefault(); showError(event.reason); });
 }
 
 function updateOnlineStatus() { $('#offline-banner').hidden = navigator.onLine; }
 
+// iPad/iOS Safari verschiebt bei eingeblendeter Bildschirmtastatur das Fenster, um ein Feld
+// freizulegen – auch wenn html/body nicht scrollen. Nach dem Schliessen der Tastatur kann die
+// Seite versetzt stehen bleiben (leerer Streifen unten, Fusszeile abgeschnitten). Nur im festen
+// Layout (html overflow:hidden) zurücksetzen; im Telefon-Layout scrollt das Dokument regulär.
+function bindViewportReset() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    viewport.addEventListener('resize', () => {
+        const keyboardClosed = viewport.height + 1 >= window.innerHeight;
+        if (!keyboardClosed || window.scrollY === 0) return;
+        if (getComputedStyle(document.documentElement).overflow === 'hidden') window.scrollTo(0, 0);
+    });
+}
+
 async function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
-    try { await navigator.serviceWorker.register('./service-worker.js'); } catch (error) { console.warn('Service Worker konnte nicht registriert werden:', error); }
+    try {
+        // Entwicklung ohne Cache: index.html?nosw entfernt eine bestehende Registrierung,
+        // damit kein veralteter Cache-Stand weiter ausgeliefert wird.
+        if (new URLSearchParams(location.search).has('nosw')) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(registrations.map(registration => registration.unregister()));
+            return;
+        }
+        // hadController: bei der Erstinstallation löst clients.claim() ebenfalls controllerchange aus – kein Reload.
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (hadController && !state.dirty && !state.current) location.reload();
+        });
+        await navigator.serviceWorker.register('./service-worker.js');
+    } catch (error) { console.warn('Service Worker konnte nicht registriert werden:', error); }
 }
 
 async function init() {
@@ -977,6 +1007,8 @@ async function init() {
         if (removed) toast(`${removed} abgelaufene ${removed === 1 ? 'Papierkorb-Eintrag' : 'Papierkorb-Einträge'} endgültig gelöscht.`);
         console.info(`Schachtprotokoll Next ${APP_VERSION} bereit.`);
     } catch (error) { showError(error); }
+    // Signal für Tests und Werkzeuge: init ist durch – Oberfläche bedienbar oder Fehlerbanner sichtbar.
+    finally { document.documentElement.dataset.appReady = 'true'; }
 }
 
 init();

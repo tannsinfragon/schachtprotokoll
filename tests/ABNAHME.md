@@ -4,19 +4,21 @@
 
 ```sh
 node tests/node-tests.mjs         # Modell- und Strukturprüfungen
-node tests/run-browser-tests.mjs  # Datenbank- und Oberflächentests im headless Browser
+node tests/run-browser-tests.mjs  # Logik-, Datenbank- und Oberflächentests im headless Browser
 ```
 
 `tests/node-tests.mjs` prüft unter anderem, dass jede von `js/app.js` angesprochene HTML-ID in `index.html` existiert. `tests/db-tests.html` und `tests/ui-tests.html` lassen sich auch von Hand über einen lokalen Webserver öffnen; sie schreiben in die lokale Datenbank des Browserprofils und räumen ihre Daten selbst wieder ab.
 
 Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen: Kamera, Skizze, Gesten, Geräte und den Offline-Betrieb.
 
+Zielgerät ist Tablet/iPad, primär im Querformat. Jede Aktion ist ein eigener, permanent sichtbarer und beschrifteter Button oder Icon – es gibt kein Aufklapp- oder Sammelmenü (⋯, «Weitere Aktionen», «Bereiche») und keine globale Kopfzeile. Kein Button verschwindet durch einen CSS-Breakpoint; das Logo sitzt oben links auf jeder Seite als Teil des normalen Seiteninhalts, rein informativ ohne eigene Funktion.
+
 ## Daten und Navigation
 
 - [ ] Erster Start zeigt eine leere Projektübersicht mit `Projekt erstellen` als nächstem Schritt.
 - [ ] Projekt kann mit Standarddaten erstellt und bearbeitet werden.
 - [ ] Projektname ist erforderlich; doppelte Projektnummer und Enddatum vor Startdatum werden blockiert.
-- [ ] Ein Projekt zeigt Anzahl und Statusverteilung seiner Schächte.
+- [ ] Ein Projekt zeigt die Anzahl seiner Schächte und wie viele davon in Bearbeitung sind.
 - [ ] Datenbankupgrade ordnet bestehende aktive und gelöschte Schächte dem Projekt «Bestehende Schächte» zu.
 - [ ] Neuer Schacht erhält Nummernvorschlag, aktuelles Datum und alle Bereiche.
 - [ ] Nummernvorschlag und Dublettenprüfung berücksichtigen nur das geöffnete Projekt.
@@ -24,11 +26,14 @@ Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen:
 - [ ] Projektübersicht zeigt standardmässig Kacheln und kann auf eine Listenansicht umgeschaltet werden.
 - [ ] Der Umschalter verwendet zugängliche Kachel- und Listen-Symbole mit `aria-pressed`.
 - [ ] Kachel und Listenzeile öffnen per Klick oder Tastatur die Schachtübersicht des Projekts.
-- [ ] Projekt bearbeiten und löschen sind nur über das Drei-Punkte-Menü der Kachel oder Listenzeile erreichbar.
-- [ ] Projekt erstellen, Projekt-Backup importieren und Papierkorb sind über «Weitere Aktionen» erreichbar.
-- [ ] Auf schmalen Bildschirmen bleibt der Papierkorb über «Weitere Aktionen» erreichbar, obwohl die Kopfzeile ihn ausblendet.
+- [ ] Bis zu 8–10 Projekte sind in Kachel- und Listenansicht ohne Scrollen der Seite sichtbar (iPad-Querformat, ca. 1024×768); darüber hinaus wird normal gescrollt.
+- [ ] Kachel und Listenzeile zeigen `Bearbeiten` und `Löschen` als direkt sichtbare Icon-Buttons, ohne Menü.
+- [ ] `Projekt erstellen`, `Projekt-Backup importieren` und `Papierkorb` sind auf der Projektübersicht direkt als Buttons sichtbar, ohne Sammelmenü.
+- [ ] Es gibt keine globale Kopfzeile mehr; `Papierkorb` ist ausschliesslich über die Projektübersicht erreichbar, dort aber immer direkt sichtbar.
+- [ ] Auf jeder Ansicht ist das Logo oben links sichtbar, als Teil der Seite statt einer eigenen Kopfzeile.
 - [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`.
 - [ ] Die geöffnete Schachtübersicht zeigt genau einen Button `Schacht erfassen`.
+- [ ] Die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) sind im Formular direkt sichtbar, ohne Aufklappmenü.
 - [ ] Feldänderung setzt `In Bearbeitung` und zeigt danach `Gespeichert`.
 - [ ] Eine Eingabe unmittelbar vor `Übersicht`, `Projekte` oder dem Öffnen eines anderen Schachts wird noch gespeichert.
 - [ ] Eine Änderung während eines laufenden Speichervorgangs geht nicht verloren.
@@ -77,10 +82,12 @@ Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen:
 ## Geräte und Offline-Betrieb
 
 - [ ] Querformat auf Tablet und iPad ist ohne horizontales Seiten-Scrolling bedienbar.
+- [ ] iPad-Querformat, Bildschirmtastatur: Ein Feld am unteren Rand eines Schritts (z. B. «Bemerkungen») antippen, tippen, Tastatur schliessen – die Seite steht danach wieder bündig, Fusszeile mit `Zurück`/`Weiter` und Seitenleiste sind vollständig sichtbar, kein leerer Streifen unten.
 - [ ] Wischgeste wechselt Schritte, aber nicht beim Zeichnen oder in Eingabefeldern.
 - [ ] App startet nach erstem vollständigem Laden ohne Netzwerk.
 - [ ] Ohne Netzwerk bleiben Schriftbild und Logo unverändert.
 - [ ] Ein PDF-Export gelingt auch offline.
+- [ ] Nach einem Update (neue `VERSION` in `service-worker.js`): Ein Reload lädt die App, danach lädt sie sich einmal selbst neu und zeigt den neuen Stand; während einer Schacht-Bearbeitung oder mit ungespeicherten Eingaben bleibt das automatische Neuladen aus.
 
 ## Mehrere Tabs
 
@@ -100,3 +107,4 @@ Fall nach; die Punkte hier prüfen ihn am Gerät.
 - [ ] Nach dem Schliessen des alten Tabs arbeitet der neue Tab weiter; ein Reload des alten Tabs genügt, um ihn wieder nutzbar zu machen.
 - [ ] Wird ein Tab während eines Speichervorgangs geschlossen, bleibt der andere bedienbar.
 - [ ] Ein Datenbankfehler erscheint immer im roten Fehlerband; keine Aktion bleibt ohne sichtbare Reaktion — spätestens nach 8 Sekunden.
+- [ ] Ein Datenbank-Upgrade, das länger als 8 Sekunden dauert (grosser Altbestand), läuft ohne Fehlermeldung durch.
