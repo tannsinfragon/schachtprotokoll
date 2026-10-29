@@ -17,7 +17,7 @@ npm run preview -- --host   # gebauten Stand ausliefern, auch für Tablets im LA
 
 PWA-Installation, Kamera, Offline-Cache und dauerhafter Speicher benötigen `localhost` oder HTTPS. Über eine LAN-Adresse wie `http://192.168.…:4321/` (z. B. vom Tablet aus) läuft die Erfassung, die App zeigt dann aber einen Hinweis, dass diese Funktionen fehlen; die Kamera fällt auf die Kamera-App des Geräts zurück.
 
-`index.html?nosw` lädt den gebauten Stand ohne Service Worker und entfernt eine bestehende Registrierung, damit kein veralteter Cache-Stand weiter ausgeliefert wird. `?pdfjs` erzwingt die Canvas-PDF-Vorschau, wie sie Android verwendet.
+`index.html?nosw` lädt den gebauten Stand ohne Service Worker und entfernt eine bestehende Registrierung, damit kein veralteter Cache-Stand weiter ausgeliefert wird. `?pdfteilen` erzwingt das Teilen des PDFs statt der Vorschau, wie es Android verwendet.
 
 Der Service Worker liefert `index.html`, JavaScript und CSS immer aus demselben Versionsstand. Die Integration `src/integrations/service-worker.mjs` schreibt ihn beim Build aus `src/sw/service-worker.template.js`: Dateiliste und `VERSION` (Hash über alle Dateien) entstehen automatisch, ein neuer Build mit Änderungen ist eine neue Version. Ein Reload installiert sie, danach lädt sich die App einmal selbst neu – ausser während einer Schacht-Bearbeitung oder mit ungespeicherten Eingaben.
 
@@ -40,7 +40,7 @@ Auf der externen SSD legt macOS zu jeder Datei eine AppleDouble-Datei `._…` an
 - Originalfotos aus Kamera oder Galerie; auf Android und iOS über die Kamera-App des Geräts (mit «Weiteres Foto»), sonst eingebaute Kamera mit Serienaufnahme – umschaltbar über `CAMERA_MODE` in `src/lib/config.js`
 - Fotos im Vollbild mit Wischen, Sortieren per Ziehen
 - Skizze ohne Scrollen mit Raster, Farbmustern, Radiergummi (lässt das Raster stehen), Rückgängig und Wiederherstellen
-- PDF-Vorschau auch auf Android (pdf.js), wo Chrome keinen eingebauten PDF-Betrachter hat
+- PDF-Vorschau; auf Android, wo Chrome keinen eingebauten PDF-Betrachter hat, über Teilen bzw. den PDF-Betrachter des Geräts
 - JSON-Import der bisherigen App bis Schema-Version 3
 - PDF-, XLSX-, JSON- und vollständiger ZIP-Export
 - helle Darstellung und Kontrastmodus für direkte Sonne
@@ -90,7 +90,7 @@ Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backup
 │   │   ├── steps/                 # Formularschritte 1–8
 │   │   ├── dialogs/
 │   │   └── SegmentedField.astro
-│   ├── lib/                       # App-Logik als reines JavaScript: config, db, export, model, sketch, pdf-preview
+│   ├── lib/                       # App-Logik als reines JavaScript: config, db, export, model, sketch
 │   │   ├── app.js                 # Start, Ereignisbindung, Service Worker
 │   │   └── app/                   # Oberfläche nach Bereichen: state, dom, feedback, navigation, form, projects,
 │   │                              # overview, trash, lines, photos, transfer, interaction
@@ -118,6 +118,5 @@ Der Browser-Runner startet einen lokalen Webserver und ein Wegwerf-Browserprofil
 - jsPDF-AutoTable 5.0.8, MIT-Lizenz
 - SheetJS Community Edition 0.18.5, Apache-2.0-Lizenz
 - lokaler ZIP-Writer aus der bestehenden App
-- pdf.js (pdfjs-dist) 6.4, Apache-2.0-Lizenz – nur für die PDF-Vorschau ohne eingebauten Betrachter
 
 Alle Laufzeitdateien sind lokal eingebunden bzw. werden beim Build mitgebündelt. Die App lädt im Betrieb keine Bibliotheken aus dem Internet.

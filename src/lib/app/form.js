@@ -128,7 +128,8 @@ export function stepProgress(step, record = state.current) {
         const groups = record.zustandspruefung?.gruppen || {};
         return count(ZUSTAND_GRUPPEN.filter(([key]) => groups[key]?.length).length, ZUSTAND_GRUPPEN.length);
     }
-    const fields = [...new Set($$(`.form-step[data-step="${step.number}"] [data-field]`).map(element => element.dataset.field))];
+    // Bemerkungsfelder (data-optional) sind freiwillig und zählen nicht zum Ausfüllstand.
+    const fields = [...new Set($$(`.form-step[data-step="${step.number}"] [data-field]:not([data-optional])`).map(element => element.dataset.field))];
     return count(fields.filter(field => String(getPath(record, field) ?? '').trim()).length, fields.length);
 }
 

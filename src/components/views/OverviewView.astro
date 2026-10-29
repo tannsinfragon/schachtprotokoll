@@ -11,7 +11,7 @@
         <div class="page-actions">
             <button type="button" class="button button--quiet" data-action="edit-current-project">Projekt bearbeiten</button>
             <button id="export-open" type="button" class="button button--quiet" data-action="open-export">Exportieren</button>
-            <button type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
+            <button id="new-record-top" type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
         </div>
     </div>
 
@@ -42,7 +42,7 @@
 
     <div id="records-empty" class="empty-state view-scroll">
         <h2>Noch keine Schächte erfasst</h2>
-        <p>Mit «Schacht erfassen» oben rechts beginnt die Aufnahme des ersten Schachts.</p>
+        <button type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
     </div>
 
     <div id="records-no-results" class="empty-state view-scroll" hidden>

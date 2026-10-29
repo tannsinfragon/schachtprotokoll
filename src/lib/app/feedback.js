@@ -34,7 +34,7 @@ export function runToastAction() {
 }
 
 // Fotos und Leitungen werden ohne Rückfrage entfernt und lassen sich über den Toast zurückholen –
-// nur solange derselbe Schacht geöffnet ist. Schächte und Projekte gehen weiter mit Bestätigung in den Papierkorb.
+// nur solange derselbe Schacht geöffnet ist. Schächte und Projekte nutzen den Papierkorb (deleteRecord, deleteProject).
 export function removeWithUndo(listKey, id, message, afterChange) {
     const record = state.current;
     const index = record?.[listKey].findIndex(item => item.id === id);

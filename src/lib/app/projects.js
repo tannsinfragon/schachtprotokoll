@@ -1,10 +1,10 @@
 // Projektübersicht und Projektdialoge.
 import { STATUS } from '../config.js';
-import { moveProjectToTrash, projectPut } from '../db.js';
+import { moveProjectToTrash, projectPut, restoreTrashProject } from '../db.js';
 import { backupStatus, createId, newProject, normaliseProject, validationHintsProject } from '../model.js';
 import { state } from './state.js';
 import { escapeHtml, ICON_DELETE, ICON_EDIT, $ } from './dom.js';
-import { askConfirmation, requestPersistentStorage, toast } from './feedback.js';
+import { requestPersistentStorage, toast } from './feedback.js';
 import { refreshData, view } from './navigation.js';
 import { createRecord, saveCurrent } from './form.js';
 import { FILTER_SELECTS, renderOverview } from './overview.js';
@@ -128,9 +128,17 @@ export async function submitRecordProject() {
     await createRecord();
 }
 
+// Wie bei Schächten: ohne Rückfrage in den Papierkorb, «Rückgängig» stellt Projekt und seine aktiven Schächte wieder her.
 export async function deleteProject(id) {
     const project = state.projects.find(item => item.id === id);
-    if (!project || !await askConfirmation({ title: 'Projekt löschen', message: `Projekt «${project.name}» in den Papierkorb verschieben?`, confirmLabel: 'In Papierkorb verschieben' })) return;
+    if (!project) return;
     await moveProjectToTrash(id);
-    await refreshData(); renderProjects(); toast('Projekt in den Papierkorb verschoben.');
+    await refreshData(); renderProjects();
+    toast(`Projekt «${project.name}» in den Papierkorb verschoben.`, {
+        undo: async () => {
+            await restoreTrashProject(id);
+            await refreshData();
+            if (state.view === 'projects') renderProjects();
+        }
+    });
 }

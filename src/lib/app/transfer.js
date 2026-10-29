@@ -103,22 +103,37 @@ export async function previewPdf(records) {
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
     state.previewBlob = blob;
     state.previewFilename = projectFilename(state.currentProject, 'Schachtprotokolle', 'pdf');
+    // Chrome auf Android hat keinen eingebauten PDF-Betrachter (pdfViewerEnabled false) und zeigt im iframe nichts.
+    // Dort geht das PDF an das Teilen-Menü bzw. den PDF-Betrachter des Geräts. ?pdfteilen erzwingt das am Desktop.
+    if (navigator.pdfViewerEnabled === false || new URLSearchParams(location.search).has('pdfteilen')) {
+        await sharePdf(blob, state.previewFilename);
+        return;
+    }
     state.previewUrl = URL.createObjectURL(blob);
-    // ?pdfjs erzwingt die Canvas-Vorschau zum Prüfen am Desktop.
-    const inline = navigator.pdfViewerEnabled !== false && !new URLSearchParams(location.search).has('pdfjs');
-    $('#pdf-frame').hidden = !inline;
-    $('#pdf-pages').hidden = inline;
+    $('#pdf-frame').src = state.previewUrl;
     $('#pdf-dialog').showModal();
-    if (inline) { $('#pdf-frame').src = state.previewUrl; return; }
-    $('#pdf-pages').textContent = 'Vorschau wird erstellt …';
-    const { renderPdfPages } = await import('../pdf-preview.js');
-    await renderPdfPages(blob, $('#pdf-pages'));
+}
+
+async function sharePdf(blob, filename) {
+    const file = new File([blob], filename, { type: 'application/pdf' });
+    const share = () => navigator.share({ files: [file], title: filename }).catch(error => { if (error.name !== 'AbortError') throw error; });
+    if (!navigator.canShare?.({ files: [file] })) {
+        downloadBlob(blob, filename);
+        toast('PDF heruntergeladen – über die Download-Meldung öffnen.');
+        return;
+    }
+    // Teilen verlangt eine frische Benutzeraktion; dauert das Erzeugen zu lange, ist sie verfallen.
+    // Dann öffnet ein Tipp auf «Öffnen» im Toast das Teilen-Menü.
+    try { await share(); }
+    catch (error) {
+        if (error.name !== 'NotAllowedError') throw error;
+        toast('PDF ist bereit.', { action: { label: 'Öffnen', run: share } });
+    }
 }
 
 export function closePdfPreview() {
     if ($('#pdf-dialog').open) $('#pdf-dialog').close();
     $('#pdf-frame').src = 'about:blank';
-    $('#pdf-pages').replaceChildren();
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
     state.previewUrl = null;
 }

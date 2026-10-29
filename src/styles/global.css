@@ -319,10 +319,12 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--brand) 10%, va
 .condition-options input, .tool-toggle input, .section-toggle-bar input { width: 17px; min-height: auto; }
 .section-toggle-bar label { font-size: .9rem; font-weight: 600; }
 .section-toggle-bar input { width: 18px; }
-.damage-level { margin-top: 10px; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 7px; }
-.damage-level > legend { padding: 0 8px; }
-.damage-level__note { margin: 0 0 2px; color: var(--muted); font-size: var(--text-sm); font-style: italic; }
-.damage-level .segmented__option { flex: 1 1 0; }
+/* Schadenstufe als eigene Zeile im Stil der Zustandsliste, direkt darunter. */
+.damage-level { margin: 4px 0 0; border: 1px solid var(--line); border-radius: 7px; }
+/* Der Hinweis steht rechts in derselben Zeile, damit die Schadenstufe nur eine Zeile hoch ist. */
+.damage-level__note { align-self: center; margin: 0 0 0 auto; color: var(--muted); font-size: .8rem; font-style: italic; }
+.damage-level .condition-options input { accent-color: var(--brand); }
+.damage-level__severe { color: var(--danger) !important; font-weight: 700 !important; }
 
 .sketch-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .tool-button { min-height: var(--control-height); padding: 7px 11px; font-size: .8rem; }
@@ -415,9 +417,6 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
 .pdf-modal__header { margin-bottom: 12px; }
 .pdf-modal iframe { width: 100%; min-height: 0; flex: 1; border: 1px solid var(--line); background: #fff; }
 .pdf-modal .modal-actions { margin-top: 12px; }
-.pdf-pages { display: grid; flex: 1; min-height: 0; align-content: start; gap: 12px; padding: 0; overflow: auto; color: var(--muted); }
-.pdf-pages canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
-.pdf-modal iframe[hidden], .pdf-pages[hidden] { display: none; }
 /* Oben mittig: Unten rechts verdeckte der Toast «Weiter» in der Schrittnavigation. */
 .toast { position: fixed; z-index: 100; top: max(16px, env(safe-area-inset-top)); left: 50%; width: max-content; max-width: min(520px, calc(100vw - 32px)); padding: 12px 16px; border-radius: var(--radius-sm); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-md); text-align: center; opacity: 0; transform: translate(-50%, -12px); pointer-events: none; transition: .2s; }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
@@ -453,8 +452,8 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
     .empty-state { min-height: 0; padding: 28px 24px; }
     /* Zustandsprüfung: 11 Zeilen plus Schadenstufe sollen bei 1280×800 ohne Scrollen passen. */
     .condition-group { padding-block: 1px; }
-    .condition-options label { min-height: 34px; }
-    .damage-level { margin-top: 8px; padding-block: 4px 8px; }
+    /* Spezifischer als die Touch-Regel (40 px) weiter unten; 36 px bleiben gut antippbar. */
+    .form-step .condition-options label { min-height: 36px; }
     /* Skizze: Werkzeuge als Spalte links, damit die Zeichenfläche die ganze Höhe bekommt. */
     .sketch-step:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; }
     .sketch-step .step-heading { grid-column: 1 / -1; }

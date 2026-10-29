@@ -35,16 +35,16 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`; einzige Ausnahme ist `Speichern und nächsten Schacht erfassen`, das im letzten Schritt an der Stelle von `Weiter` steht.
 - [ ] `Speichern und nächsten Schacht erfassen` öffnet einen neuen Schacht ohne Nummer (Fokus im Nummernfeld) und übernimmt Gemeinde, Strasse und Visum.
 - [ ] Auswahlfelder mit wenigen Optionen (z. B. Form, Durchmesser, Medium, Leitungsrichtung) sind Segment-Buttons: ein Tap wählt, ein zweiter Tap hebt die Auswahl auf.
-- [ ] Die Schadenstufe ist als grosse Segment-Buttons wählbar, darüber steht «Wird durch GeP Ing. ausgefüllt»; Stufe 4 und 5 werden rot hervorgehoben.
+- [ ] Die Schadenstufe steht als eigene Zeile unter der Zustandsliste (keine, 1–5 als Auswahlpunkte wie bei den Zuständen) mit dem Hinweis «Wird durch GeP Ing. ausgefüllt»; Stufe 4 und 5 sind rot beschriftet.
 - [ ] Die Zustandsprüfung zeigt eine Zeile pro Art (Bezeichnung links, Optionen rechts).
 - [ ] Leitungen erhalten je Richtung eigene Nummern (E1, E2 … / A1 … / Ü1 …); ein Richtungswechsel nummeriert neu, auch in PDF und XLSX.
 - [ ] Gespeicherte Leitungen lassen sich am Tablet über die Zeile oder das Stift-Icon wieder öffnen und ändern.
 - [ ] `Kontrolle und Speichern` zeigt pro aktivem Bereich die erfassten Werte (Optionen mit ihrem Text, Leitungen, Mängel, Skizze und Fotos als Vorschau) oder «Nichts erfasst»; `Bearbeiten` und die Prüfhinweise springen direkt in den Schritt.
-- [ ] Die Schrittliste zeigt pro Schritt den Ausfüllstand; vollständige Schritte sind grün markiert.
+- [ ] Die Schrittliste zeigt pro Schritt den Ausfüllstand; vollständige Schritte sind grün markiert. Bemerkungsfelder zählen nicht mit.
 - [ ] Am Telefon wechselt die Schrittauswahl über dem Fortschrittsbalken direkt in jeden aktiven Schritt.
 - [ ] Gemeinde und Strasse schlagen die im Projekt bereits erfassten Werte vor.
 - [ ] Toast-Meldungen erscheinen oben mittig und verdecken weder `Weiter` noch andere Aktionen.
-- [ ] Die geöffnete Schachtübersicht zeigt genau einen Button `Schacht erfassen`.
+- [ ] Die geöffnete Schachtübersicht zeigt genau einen Button `Schacht erfassen`: im leeren Projekt gross in der Mitte, sonst oben rechts.
 - [ ] `Bereiche anpassen` im Formular klappt die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) auf.
 - [ ] Schrittzähler und Fortschrittsbalken zählen nur aktive Bereiche (z. B. «Schritt 2 von 7» ohne Deckel).
 - [ ] Feldänderung setzt `In Bearbeitung` und zeigt danach `Gespeichert`.
@@ -58,15 +58,15 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 ## Übersicht und Papierkorb
 
 - [ ] Beim Öffnen eines Projekts sind alle Filter zurückgesetzt.
-- [ ] Ein leeres Projekt verweist auf `Schacht erfassen`; Suche oder Filter ohne Treffer zeigen «Keine Treffer» mit `Filter zurücksetzen`.
+- [ ] Ein leeres Projekt zeigt `Schacht erfassen` in der Mitte; Suche oder Filter ohne Treffer zeigen «Keine Treffer» mit `Filter zurücksetzen`.
 - [ ] Das Aufnahmedatum erscheint in der Liste als TT.MM.JJJJ.
 - [ ] Suche, Gemeinde- und Strassenfilter und Status-Chips funktionieren kombiniert; der Button `Filter` zeigt die Zahl aktiver Gemeinde-/Strassenfilter auch im zugeklappten Zustand.
 - [ ] Sortierung bleibt nach Reload erhalten.
 - [ ] `Exportieren` exportiert die Auswahl, ohne Auswahl das ganze Projekt; der Dialog nennt den Umfang.
 - [ ] Einzelne und mehrere Schächte können in ein anderes Projekt verschoben werden.
 - [ ] Nummernkollision im Zielprojekt bricht die gesamte Verschiebung ab.
-- [ ] Löschen von Schächten, Projekten und endgültiges Löschen verlangt eine Bestätigung; Abbrechen und ESC lassen die Daten unverändert.
-- [ ] Fotos und Leitungen werden ohne Rückfrage entfernt; `Rückgängig` im Toast (ca. 7 Sekunden) stellt sie an ihrem Platz wieder her.
+- [ ] Schächte, Projekte, Fotos und Leitungen werden ohne Rückfrage entfernt; `Rückgängig` im Toast (ca. 7 Sekunden) stellt sie wieder her. Schächte und Projekte bleiben danach 30 Tage im Papierkorb.
+- [ ] Endgültiges Löschen im Papierkorb verlangt eine Bestätigung; Abbrechen und ESC lassen die Daten unverändert.
 - [ ] Die Status-Chips (Alle · Neu · In Bearbeitung · Exportiert) filtern mit einem Tap und zeigen die Anzahl je Status; `Filter zurücksetzen` setzt sie auf «Alle».
 - [ ] Löschen verschiebt in den Papierkorb.
 - [ ] Projekte mit aktiven oder gelöschten Schächten können jederzeit gelöscht werden.
@@ -111,7 +111,7 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Querformat auf Tablet und iPad ist ohne horizontales Seiten-Scrolling bedienbar.
 - [ ] Android-Tablet 1920×1200 (Chrome, Querformat), mit Anzeigegrösse Standard und gross: Schritte 1–4 und 6 ohne Scrollen, Navigation immer sichtbar.
 - [ ] Android: Die Bildschirmtastatur verdeckt das fokussierte Feld nicht (z. B. «Bemerkungen», «Skizzenbeschreibung», Leitungsdialog).
-- [ ] Android: Die PDF-Vorschau zeigt die Seiten (gerendert mit pdf.js), `PDF herunterladen` speichert die Datei.
+- [ ] Android: `PDF-Vorschau` öffnet das Teilen-Menü bzw. den PDF-Betrachter des Geräts; dauert das Erzeugen lange, erscheint «PDF ist bereit» mit `Öffnen`. `PDF herunterladen` speichert die Datei.
 - [ ] iPad-Querformat, Bildschirmtastatur: Ein Feld am unteren Rand eines Schritts (z. B. «Bemerkungen») antippen, tippen, Tastatur schliessen – die Seite steht danach wieder bündig, Fusszeile mit `Zurück`/`Weiter` und Seitenleiste sind vollständig sichtbar, kein leerer Streifen unten.
 - [ ] Wischgeste wechselt Schritte, aber nicht beim Zeichnen oder in Eingabefeldern.
 - [ ] App startet nach erstem vollständigem Laden ohne Netzwerk.

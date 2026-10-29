@@ -1,11 +1,11 @@
 // Schachtübersicht: Suche, Filter, Status-Chips, Auswahl, Verschieben und Löschen.
 import { STATUS_LABELS } from '../config.js';
-import { moveRecordsToProject, moveRecordToTrash } from '../db.js';
+import { moveRecordsToProject, moveRecordToTrash, restoreTrashRecord } from '../db.js';
 import { backupStatus } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
 import { escapeHtml, formatDateTime, ICON_DELETE, ICON_MOVE, $, $$ } from './dom.js';
-import { askConfirmation, showError, toast } from './feedback.js';
+import { showError, toast } from './feedback.js';
 import { projectRecords, refreshData } from './navigation.js';
 
 export const FILTER_SELECTS = ['#filter-gemeinde', '#filter-strasse'];
@@ -73,6 +73,8 @@ export function renderOverview() {
     $('#records-no-results').hidden = records.length === 0 || state.filteredRecords.length > 0;
     $('#records-table-wrap').hidden = state.filteredRecords.length === 0;
     $('#export-open').hidden = records.length === 0;
+    // Leeres Projekt: «Schacht erfassen» nur gross in der Mitte, sonst oben rechts.
+    $('#new-record-top').hidden = records.length === 0;
     renderBackupHint();
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
@@ -157,11 +159,19 @@ export async function submitMove() {
     toast(`${count} ${count === 1 ? 'Schacht' : 'Schächte'} verschoben.`);
 }
 
+// Ohne Rückfrage in den Papierkorb; «Rückgängig» holt den Schacht sofort zurück, danach bleibt er 30 Tage im Papierkorb.
 export async function deleteRecord(id) {
     const record = state.records.find(item => item.id === id);
-    if (!record || !await askConfirmation({ title: 'Schacht löschen', message: `Schacht ${record.allgemein?.nummer || 'ohne Nummer'} in den Papierkorb verschieben?`, confirmLabel: 'In Papierkorb verschieben' })) return;
+    if (!record) return;
     await moveRecordToTrash(id);
     state.selected.delete(id);
     if (state.current?.id === id) state.current = null;
-    await refreshData(); renderOverview(); toast('Schacht in den Papierkorb verschoben.');
+    await refreshData(); renderOverview();
+    toast(`Schacht ${record.allgemein?.nummer || 'ohne Nummer'} in den Papierkorb verschoben.`, {
+        undo: async () => {
+            await restoreTrashRecord(id);
+            await refreshData();
+            if (state.view === 'overview') renderOverview();
+        }
+    });
 }

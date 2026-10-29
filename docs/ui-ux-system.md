@@ -11,7 +11,7 @@ Die Oberfläche bleibt hell, touch-tauglich, offlinefähig und ohne zusätzliche
 - Aufgaben und Primäraktionen sind pro Ansicht klar erkennbar.
 - Sekundäre Aktionen bleiben verfügbar, konkurrieren aber nicht mit der Hauptaktion.
 - Status, Speichervorgang und Fehler werden immer sichtbar und verständlich kommuniziert.
-- Destruktive Aktionen verlangen eine explizite Bestätigung.
+- Endgültige Löschungen verlangen eine explizite Bestätigung; alles, was in den Papierkorb geht oder im Schacht bleibt, lässt sich per `Rückgängig` zurückholen.
 - Textbeschriftungen bleiben auch ohne Farbe oder Symbol verständlich.
 - Bedienung mit Tastatur, Touch und reduzierter Bewegung wird unterstützt.
 
@@ -49,7 +49,7 @@ Jeder Button hat mindestens 44 px Höhe. Der sichtbare Text beschreibt die Aktio
 
 Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut.
 
-Auswahlfelder mit bis zu vier kurzen Optionen erhalten `data-segmented`. Beim Start ersetzt `enhanceSegmented()` ihre Beschriftung durch eine `.segmented-field` mit Segment-Buttons (`.segmented`, `.segmented__option`); das `select` bleibt versteckt erhalten und ist die Datenquelle. Ein Tap wählt, ein zweiter Tap auf dasselbe Segment hebt die Auswahl auf. Längere Listen bleiben `select`. `.segmented__option--severe` färbt kritische Werte (Schadenstufe 4–5) beim Auswählen rot, der Text bleibt sichtbar.
+Auswahlfelder mit bis zu vier kurzen Optionen erhalten `data-segmented`. Beim Start ersetzt `enhanceSegmented()` ihre Beschriftung durch eine `.segmented-field` mit Segment-Buttons (`.segmented`, `.segmented__option`); das `select` bleibt versteckt erhalten und ist die Datenquelle. Ein Tap wählt, ein zweiter Tap auf dasselbe Segment hebt die Auswahl auf. Längere Listen bleiben `select`. Die Schadenstufe ist keine Segmentgruppe, sondern eine Zeile `.damage-level` im Stil der Zustandsliste; Stufe 4–5 sind rot beschriftet (`.damage-level__severe`).
 
 Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten Werte vor. Hinweise stehen in `.field-hint`. Fehlerfelder erhalten `aria-invalid="true"` und eine verständliche Fehlermeldung.
 
@@ -63,14 +63,14 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 - `.section-settings`: aufklappbare Einstellungen (`details`/`summary`) für selten gebrauchte Optionen; im Formular sitzt der Button in der Kopfzeile neben dem Status und öffnet ein schwebendes Panel ohne eigene Layoutzeile
 - `.table-card`: Tabellen mit horizontalem Überlauf auf kleinen Bildschirmen
 - `.status-badge`: Statusdarstellung mit Text und zusätzlichem Farbindikator
-- `.empty-state` und `.inline-empty`: leerer Inhalt mit nächster sinnvoller Aktion
+- `.empty-state` und `.inline-empty`: leerer Inhalt mit nächster sinnvoller Aktion; im leeren Projekt steht `Schacht erfassen` nur dort, nicht zusätzlich oben rechts
 - `#records-no-results`: Suche oder Filter ohne Treffer, mit `Filter zurücksetzen`; getrennt vom Leerzustand eines Projekts ohne Schächte
 
 ### Dialoge und Rückmeldungen
 
 - `.modal` und `.modal-card`: Formular- und Bestätigungsdialoge
-- `#confirm-dialog`: einheitliche Bestätigung für Löschungen von Schächten und Projekten
-- `.toast--action`: Toast mit `Rückgängig` statt Bestätigung beim Entfernen von Fotos und Leitungen (7 Sekunden, nur im selben Schacht)
+- `#confirm-dialog`: einheitliche Bestätigung für endgültiges Löschen im Papierkorb
+- `.toast--action`: Toast mit Aktion (7 Sekunden): `Rückgängig` statt Bestätigung beim Löschen von Schächten, Projekten, Fotos und Leitungen (Fotos und Leitungen nur im selben Schacht), `Weiteres Foto` nach der Kamera-App, `Öffnen` für ein geteiltes PDF
 - `#export-dialog`: alle Exportformate; exportiert die Auswahl, ohne Auswahl das ganze Projekt
 - `#storage-status`: Belegung des lokalen Speichers und ob er dauerhaft gesichert ist (`navigator.storage`), auf der Projektübersicht; ohne Schutz in Warnfarbe mit `Dauerhaft speichern`. Die Anfrage läuft nur nach einer Benutzeraktion (Button oder neues Projekt), weil Firefox dafür einen Dialog zeigt
 - `#backup-hint` und `.status-badge--warning` («Backup fällig»): Erinnerung, wenn seit mindestens `BACKUP_REMINDER_DAYS` (7) Tagen kein vollständiges Projekt-Backup (ZIP oder JSON ohne Auswahl) erstellt wurde und sich seither Schächte geändert haben; `Jetzt sichern (ZIP)` sichert immer das ganze Projekt
@@ -79,7 +79,7 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 
 ### Formulardurchlauf
 
-`.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl.
+`.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Bemerkungsfelder (`data-optional`) zählen nicht mit. Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl.
 
 Die Zustandsprüfung steht als Zeilenliste (`.condition-group`: Bezeichnung links, Optionen rechts). Die Skizze füllt den Schritt ohne Scrollen: `SketchPad.fitInto()` passt die Zeichenfläche (3:2) in `.sketch-stage` ein; im flachen Querformat stehen die Werkzeuge links. Der Radiergummi wirkt nur auf der Strich-Ebene, nicht auf dem Raster. Farben sind runde Farbmuster (`.sketch-swatch`). Fotokarten (`.photo-card`): Antippen öffnet das Vollbild (`#photo-viewer`, Wischen zum Blättern), Ziehen am Bild sortiert (Touch nach kurzem Halten, Tastatur mit Pfeiltasten), Löschen sitzt als Symbol oben rechts. `Kamera öffnen` nutzt auf Android und iOS die Kamera-App des Geräts, danach bietet der Toast `Weiteres Foto` an; auf anderen Geräten nimmt die eingebaute Kamera eine Serie auf (`.camera-shots`), die erst `n Fotos einfügen` übernimmt. Umschalten über `CAMERA_MODE` in `src/lib/config.js`.
 
@@ -98,7 +98,7 @@ Jede Ansicht hat eine Adresse (`#/`, `#/projekt/<id>`, `#/projekt/<id>/schacht/<
 - Speichern: `#save-status.save-status--saving`
 - Gespeichert: neutraler Status mit Erfolgston
 - Fehler: `.system-banner--error`, `.review-hint` oder `.save-status--error`
-- Destruktiv: Bestätigungsdialog vor der Ausführung; bei Fotos und Leitungen stattdessen `Rückgängig` im Toast
+- Destruktiv: `Rückgängig` im Toast; Bestätigungsdialog nur vor endgültigem Löschen
 
 ## Dichte
 

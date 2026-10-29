@@ -61,26 +61,27 @@ await test('Projekt wird über den Dialog angelegt', async () => {
     await until(() => pick('.project-card'), 'Projektkachel erscheint');
 });
 
-await test('Bestätigungsdialog schützt das Löschen', async () => {
+await test('Projekt löschen ohne Rückfrage, «Rückgängig» holt es zurück', async () => {
     pick('[data-project-action="delete"]').click();
-    await until(() => pick('#confirm-dialog').open, 'Bestätigungsdialog öffnet');
-    if (!pick('#confirm-dialog-message').textContent) throw new Error('Dialogtext fehlt');
-    if (frame.contentDocument.activeElement?.value !== 'cancel') throw new Error('Fokus liegt nicht auf «Abbrechen»');
-    pick('#confirm-dialog').dispatchEvent(ereignis('cancel', { cancelable: true }));
-    await until(() => !pick('#confirm-dialog').open, 'Dialog schliesst');
-    if (!pick('.project-card')) throw new Error('Abbruch hat das Projekt trotzdem gelöscht');
+    await until(() => !pick('.project-card') && pick('#toast [data-action="toast-action"]'), 'Projekt verschwindet, Toast bietet «Rückgängig»');
+    if (pick('#confirm-dialog').open) throw new Error('Löschen fragt noch nach');
+    pick('#toast [data-action="toast-action"]').click();
+    await until(() => pick('.project-card'), 'Projekt ist wieder da');
 });
 
 await test('Eingabe überlebt einen sofortigen Ansichtswechsel', async () => {
     await wechseln('[data-open="project"]', '#overview-view', () => `Schachtübersicht öffnet (Toast: "${pick('#toast').textContent}", Banner: "${pick('#error-banner').textContent}")`);
-    await wechseln('#overview-view [data-action="new-record"]', '#form-view', 'Formular öffnet');
+    // Leeres Projekt: «Schacht erfassen» nur in der Mitte.
+    if (!pick('#new-record-top').hidden || !pick('#records-empty [data-action="new-record"]')) throw new Error('Im leeren Projekt steht «Schacht erfassen» nicht nur in der Mitte');
+    await wechseln('#records-empty [data-action="new-record"]', '#form-view', 'Formular öffnet');
     tippen('[data-field="allgemein.gemeinde"]', 'Zollikofen');
     await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
     if (!pick('#records-body').textContent.includes('Zollikofen')) throw new Error('Eingabe ging beim Ansichtswechsel verloren');
 });
 
 await test('Zweiter Schacht wird gespeichert, ohne den ersten zu überschreiben', async () => {
-    await wechseln('#overview-view [data-action="new-record"]', '#form-view', 'Zweites Formular öffnet');
+    if (pick('#new-record-top').hidden) throw new Error('Mit Schächten fehlt «Schacht erfassen» oben rechts');
+    await wechseln('#new-record-top', '#form-view', 'Zweites Formular öffnet');
     tippen('[data-field="allgemein.strasse"]', 'Bahnhofstrasse');
     await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
     const inhalt = pick('#records-body').textContent;
@@ -264,6 +265,10 @@ await test('Zustandsprüfung in Zeilen, Schadenstufe mit Hinweis', async () => {
     if (zeilen.length !== 11) throw new Error(`${zeilen.length} Zeilen statt 11`);
     if (zeilen[0].getBoundingClientRect().width < pick('#condition-groups').getBoundingClientRect().width - 4) throw new Error('Arten stehen nicht als volle Zeilen');
     if (pick('#damage-level-note')?.textContent !== 'Wird durch GeP Ing. ausgefüllt') throw new Error('Hinweis zur Schadenstufe fehlt');
+    const stufe = pick('.damage-level').getBoundingClientRect().height;
+    if (stufe > zeilen[0].getBoundingClientRect().height + 20) throw new Error(`Schadenstufe ist ${Math.round(stufe)} px hoch statt einer Zeile`);
+    const viewport = pick('#step-viewport');
+    if (viewport.scrollHeight > viewport.clientHeight + 1) throw new Error(`Zustandsprüfung braucht Scrollen (${viewport.scrollHeight} > ${viewport.clientHeight})`);
     if (!pick('input[name="damage-level"][value="3"]')) throw new Error('Auswahl der Schadenstufe fehlt');
 });
 
@@ -430,7 +435,6 @@ await test('PDF-Schriften werden nur einmal geladen', async () => {
 await test('Papierkorb zeigt das gelöschte Projekt mit Anzahl', async () => {
     await wechseln('[data-action="show-projects"]', '#projects-view', 'Projektübersicht');
     pick('[data-project-action="delete"]').click();
-    await bestaetigen('Bestätigungsdialog');
     await until(() => !pick('.project-card'), 'Projekt verschwindet');
     await wechseln('[data-action="show-trash"]', '#trash-view', 'Papierkorb öffnet');
     const eintrag = pick('#project-trash-list').textContent;

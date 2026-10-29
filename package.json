@@ -13,7 +13,6 @@
     "test": "npm run build && node tests/node-tests.mjs && node tests/run-browser-tests.mjs"
   },
   "dependencies": {
-    "astro": "^7.4.4",
-    "pdfjs-dist": "^6.4.299"
+    "astro": "^7.4.4"
   }
 }
