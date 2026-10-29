@@ -90,7 +90,10 @@ Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backup
 │   │   ├── steps/                 # Formularschritte 1–8
 │   │   ├── dialogs/
 │   │   └── SegmentedField.astro
-│   ├── lib/                       # App-Logik als reines JavaScript (app, config, db, export, model, sketch, pdf-preview)
+│   ├── lib/                       # App-Logik als reines JavaScript: config, db, export, model, sketch, pdf-preview
+│   │   ├── app.js                 # Start, Ereignisbindung, Service Worker
+│   │   └── app/                   # Oberfläche nach Bereichen: state, dom, feedback, navigation, form, projects,
+│   │                              # overview, trash, lines, photos, transfer, interaction
 │   ├── styles/global.css
 │   ├── sw/service-worker.template.js
 │   └── integrations/service-worker.mjs

@@ -6,7 +6,7 @@
 npm test   # Build, Modell- und Strukturprüfungen, Logik-, Datenbank- und Oberflächentests im headless Firefox
 ```
 
-`tests/node-tests.mjs` prüft unter anderem, dass jede von `src/lib/app.js` angesprochene HTML-ID im gebauten `dist/index.html` existiert. `tests/db-tests.html` und `tests/ui-tests.html` lassen sich auch von Hand über einen lokalen Webserver öffnen; sie schreiben in die lokale Datenbank des Browserprofils und räumen ihre Daten selbst wieder ab.
+`tests/node-tests.mjs` prüft unter anderem, dass jede von `src/lib/app.js` und `src/lib/app/` angesprochene HTML-ID im gebauten `dist/index.html` existiert. `tests/db-tests.html` und `tests/ui-tests.html` lassen sich auch von Hand über einen lokalen Webserver öffnen; sie schreiben in die lokale Datenbank des Browserprofils und räumen ihre Daten selbst wieder ab.
 
 Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen: Kamera, Skizze, Gesten, Geräte und den Offline-Betrieb.
 

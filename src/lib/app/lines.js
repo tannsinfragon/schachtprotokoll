@@ -1,0 +1,45 @@
+// Leitungen: Tabelle und Leitungsdialog.
+import { createId, numberLines } from '../model.js';
+import { state } from './state.js';
+import { escapeHtml, ICON_DELETE, ICON_EDIT, $ } from './dom.js';
+import { removeWithUndo } from './feedback.js';
+import { markEdited, syncSegmented } from './form.js';
+
+export function renderLines() {
+    const lines = state.current?.leitungen || [];
+    $('#lines-empty').hidden = lines.length > 0;
+    $('#lines-wrap').hidden = lines.length === 0;
+    // Die ganze Zeile öffnet den Leitungsdialog (Tippen bzw. Doppelklick); die Icons bleiben als feste Spalte rechts sichtbar.
+    $('#lines-body').innerHTML = lines.map(line => {
+        const label = `Leitung ${escapeHtml(line.nr || 'ohne Richtung')}`;
+        return `<tr data-open="line" data-id="${line.id}"><td><strong>${escapeHtml(line.nr || '–')}</strong></td><td>${escapeHtml(line.richtung)}</td><td>${escapeHtml(line.tiefe)}</td><td>${escapeHtml(line.profil)}</td><td>${escapeHtml(line.material)}</td><td>${escapeHtml(line.nennweite)}</td><td>${escapeHtml(line.funktion)}</td><td class="lines-actions"><div class="record-actions"><button type="button" class="icon-button" data-line-action="edit" data-id="${line.id}" aria-label="${label} bearbeiten" title="Bearbeiten">${ICON_EDIT}</button><button type="button" class="icon-button button--danger" data-line-action="delete" data-id="${line.id}" aria-label="${label} löschen" title="Löschen">${ICON_DELETE}</button></div></td></tr>`;
+    }).join('');
+}
+
+export function openLineDialog(line = null) {
+    $('#line-dialog-title').textContent = line ? 'Leitung bearbeiten' : 'Leitung erfassen';
+    $('#line-id').value = line?.id || '';
+    ['richtung', 'tiefe', 'profil', 'material', 'nennweite', 'funktion', 'art', 'betrieb', 'hydraulik', 'notiz'].forEach(key => { $(`#line-${key}`).value = line?.[key] || ''; });
+    syncSegmented();
+    $('#line-dialog').showModal();
+}
+
+export function saveLine() {
+    const id = $('#line-id').value || createId();
+    const line = { id };
+    ['richtung', 'tiefe', 'profil', 'material', 'nennweite', 'funktion', 'art', 'betrieb', 'hydraulik', 'notiz'].forEach(key => { line[key] = $(`#line-${key}`).value.trim(); });
+    const index = state.current.leitungen.findIndex(item => item.id === id);
+    if (index >= 0) state.current.leitungen[index] = line; else state.current.leitungen.push(line);
+    state.current.leitungen = numberLines(state.current.leitungen);
+    $('#line-dialog').close();
+    renderLines();
+    markEdited();
+}
+
+export function deleteLine(id) {
+    const nr = state.current.leitungen.find(line => line.id === id)?.nr;
+    removeWithUndo('leitungen', id, `Leitung ${nr || 'ohne Richtung'} gelöscht.`, () => {
+        state.current.leitungen = numberLines(state.current.leitungen);
+        renderLines(); markEdited();
+    });
+}

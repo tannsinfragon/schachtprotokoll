@@ -48,13 +48,15 @@ assert(projectFilename(projectOne, 'Backup', 'json').startsWith('P-1_Projekt_1_'
 
 const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
 const html = read('../dist/index.html');
-const app = read('../src/lib/app.js');
+// Die Oberfläche liegt in src/lib/app.js und den Modulen unter src/lib/app/; geprüft wird alles zusammen.
+const appFiles = ['../src/lib/app.js', ...fs.readdirSync(new URL('../src/lib/app/', import.meta.url)).filter(file => file.endsWith('.js') && !file.startsWith('.')).map(file => `../src/lib/app/${file}`)];
+const app = appFiles.map(read).join('\n');
 const ids = [...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
 const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
 assert(duplicateIds.length === 0, `Doppelte HTML-IDs: ${duplicateIds.join(', ')}`);
 // Jede per $('#id') bzw. pick('#id') angesprochene ID muss in index.html existieren – in der App wie in den Oberflächentests.
 const usedIds = (source, pattern) => [...new Set([...source.matchAll(pattern)].map(match => match[1]))];
-for (const [name, source, pattern] of [['js/app.js', app, /\$\('#([\w-]+)/g], ['tests/ui-tests.html', read('./ui-tests.html'), /pick\('#([\w-]+)/g]]) {
+for (const [name, source, pattern] of [['src/lib/app.js + src/lib/app/', app, /\$\('#([\w-]+)/g], ['tests/ui-tests.html', read('./ui-tests.html'), /pick\('#([\w-]+)/g]]) {
     const missing = usedIds(source, pattern).filter(id => !ids.includes(id));
     assert(missing.length === 0, `${name} verwendet fehlende HTML-IDs: ${missing.join(', ')}`);
 }

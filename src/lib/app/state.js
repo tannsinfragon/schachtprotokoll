@@ -1,0 +1,8 @@
+// Gemeinsamer Zustand der Oberfläche. Alle Module lesen und ändern dieses eine Objekt.
+export const state = {
+    projects: [], projectTrash: [], records: [], trash: [], currentProject: null, current: null,
+    currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
+    autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
+    cameraStream: null, cameraShots: [], capturing: false, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
+    confirmResolve: null, backups: {}, view: null, routing: false, statusFilter: '', toastAction: null, viewerIndex: 0
+};
