@@ -4,7 +4,7 @@
 
 Das UI/UX-System hält die Bedienung von Schachtprotokoll Next über alle Ansichten hinweg konsistent. Es gilt für die Projektübersicht, Schachtübersicht, Formulare, Tabellen, Medienansichten und Dialoge.
 
-Die Oberfläche bleibt hell, touch-tauglich, offlinefähig und ohne zusätzliche Laufzeitabhängigkeiten.
+Die Oberfläche folgt dem Erscheinungsbild von BKW Engineering (Petrol `#155c6b`, Orange `#ff4100` als sparsames Signal, neutrale Grautöne, kantige Formen ohne weiche Schatten), ist touch-tauglich, offlinefähig und ohne zusätzliche Laufzeitabhängigkeiten. Es gibt drei Darstellungen: Hell, Dunkel und Sonne.
 
 ## Gestaltungsprinzipien
 
@@ -25,8 +25,8 @@ Die Tokens liegen in `src/styles/global.css` unter `:root`. Farben gibt es nur a
 | Bannerflächen | `--color-warning-surface`, `--color-on-warning-surface`, `--color-danger-surface`, `--color-on-danger-surface` |
 | Typografie | `--font-body`, `--font-display`, `--text-xs` bis `--text-xl` |
 | Abstand | `--space-1` bis `--space-10` |
-| Form | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-pill`, `--control-height` |
-| Tiefe | `--shadow-sm`, `--shadow-md`, `--shadow-overlay` |
+| Form | `--radius-sm` (2 px), `--radius-md`, `--radius-lg` (je 3 px), `--control-height` |
+| Tiefe | `--shadow-sm`, `--shadow-md` (beide `none`; Flächen trennen sich über Linien), `--shadow-overlay` nur für Dialoge |
 | Layout | `--content-max` |
 
 ## Komponenten
@@ -57,7 +57,7 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 - `.project-card`: Projekt als Listenzeile
 - `[data-open]`: Projektkarte, Schacht- und Leitungszeile. Mit der Maus markiert ein Klick (`.is-highlighted`) und ein Doppelklick öffnet; Touch, Stift und Tastatur öffnen direkt. Bedienelemente in der Zeile (Checkbox, Icons) behalten ihre eigene Aktion
 - `.truncate`: einzeilige Kürzung mit Auslassungspunkten
-- `.section-settings`: Zahnrad «Einstellungen» (`details`/`summary`) im Formularkopf; das schwebende `.settings-panel` enthält Kontrast und sichtbare Bereiche und schliesst bei `Esc` oder einem Tipp daneben
+- `.section-settings`: Zahnrad «Einstellungen» (`details`/`summary`) im Formularkopf; das schwebende `.settings-panel` enthält Darstellung und sichtbare Bereiche und schliesst bei `Esc` oder einem Tipp daneben
 - `.table-card`: Tabellen mit horizontalem Überlauf auf kleinen Bildschirmen
 - `.status-badge`: Statusdarstellung mit Text und zusätzlichem Farbindikator
 - `.empty-state` und `.inline-empty`: leerer Inhalt mit nächster sinnvoller Aktion; im leeren Projekt steht `Schacht erfassen` nur dort, nicht zusätzlich oben rechts
@@ -115,9 +115,9 @@ Die Bildschirm-Regeln stehen am Ende von `global.css` in fester Reihenfolge: Tou
 - Touch-Flächen bleiben mindestens 44 px hoch
 - Die App erzeugt kein horizontales Seiten-Scrolling; Tabellen dürfen innerhalb ihrer Karte horizontal scrollen
 
-## Kontrastmodus und Tastatur
+## Darstellung und Tastatur
 
-`:root[data-contrast="hoch"]` überschreibt die Farbrollen: Schwarz auf Weiss, schwarze Linien, 2 px Rahmen, keine Schatten und Halbtöne. Gesperrte Grossbuchstaben (`.eyebrow`, Projektnummer, Tabellenköpfe) werden normal gesetzt. Der Schalter `.contrast-toggle` sitzt auf der Projektübersicht und im Formular unter «Einstellungen»; die Wahl liegt pro Gerät in `localStorage` und wird im `<head>` vor dem ersten Zeichnen gesetzt. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
+`:root[data-theme="dunkel"]` und `:root[data-theme="sonne"]` überschreiben die Farbrollen; ohne Überschreibung gilt Hell. Dunkel nutzt Petrol-900 als Grund und helles Petrol als Marke (`--color-on-brand` wird dunkel). Sonne setzt Schwarz auf Weiss, schwarze Linien, 2 px Rahmen und kräftigere Schrift. Orange (`--color-accent`, `--color-focus`) erreicht auf Weiss nur 3.5:1 und dient nur als Marker, Balken und Fokusring, nie als Text. Die Umschaltung `ThemeSwitch.astro` (`.theme-switch`, «Hell / Dunkel / Sonne») sitzt auf der Projektübersicht und im Formular unter «Einstellungen»; die Wahl liegt pro Gerät in `localStorage` (`schachtprotokoll.darstellung`). Ohne eigene Wahl setzt das Inline-Skript im `<head>` vor dem ersten Zeichnen Hell oder Dunkel nach der Systemeinstellung; der frühere Kontrastschalter wird als Sonne übernommen. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
 
 ## Accessibility
 

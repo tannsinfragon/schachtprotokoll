@@ -55,9 +55,38 @@
 }
 
 
-/* Kontrastmodus für direkte Sonne: reines Schwarz auf Weiss, schwarze Linien, kräftigere Schrift, keine
-   Schatten und keine Halbtöne. Gilt pro Gerät (localStorage), umschaltbar über «Kontrast». */
-:root[data-contrast="hoch"] {
+/* Darstellung pro Gerät (localStorage), gewählt über die Umschaltung «Hell / Dunkel / Sonne». Ohne eigene
+   Wahl setzt das Inline-Skript im <head> «hell» oder «dunkel» nach der Systemeinstellung. */
+
+/* Dunkel: Petrol-900 als Grund, helles Petrol als Marke; Primärbuttons hell mit dunkler Schrift. */
+:root[data-theme="dunkel"] {
+    color-scheme: dark;
+    --color-bg: #071f24;
+    --color-surface: #0d2a31;
+    --color-surface-subtle: #10323a;
+    --color-surface-muted: #173f48;
+    --color-text: #f2f2f2;
+    --color-text-muted: #a9b9bc;
+    --color-border: #24474f;
+    --color-border-strong: #5f7f86;
+    --color-brand: #9dbbc1;
+    --color-brand-hover: #c3d6da;
+    --color-accent: #ff6a33;
+    --color-success: #6fbf5a;
+    --color-warning: #ffb066;
+    --color-danger: #ff7a6b;
+    --color-warning-surface: #4a3a00;
+    --color-on-warning-surface: #ffe680;
+    --color-danger-surface: #4a1620;
+    --color-on-danger-surface: #ffc9c2;
+    --color-on-brand: #071f24;
+    --color-focus: #ff6a33;
+    --shadow-overlay: 0 12px 32px rgba(0, 0, 0, .6);
+}
+
+/* Sonne: reines Schwarz auf Weiss, schwarze Linien, kräftigere Schrift, keine Halbtöne. Orange bleibt nur
+   als Marker (Fortschritt, aktiver Schritt, Fokus), nie als Text. */
+:root[data-theme="sonne"] {
     --color-bg: #ffffff;
     --color-surface: #ffffff;
     --color-surface-subtle: #ffffff;
@@ -66,29 +95,32 @@
     --color-text-muted: #1c1c1c;
     --color-border: #000000;
     --color-border-strong: #000000;
-    --color-brand: #000000;
+    --color-brand: #071f24;
     --color-brand-hover: #000000;
-    --color-accent: #003d8f;
     --color-success: #00570f;
     --color-warning: #7a2e00;
     --color-danger: #8a0a00;
-    --color-focus: #003d8f;
-    --shadow-sm: none;
-    --shadow-md: none;
     --shadow-overlay: 0 0 0 3px #000;
 }
-:root[data-contrast="hoch"] body { font-weight: 500; }
-:root[data-contrast="hoch"] label, :root[data-contrast="hoch"] .segmented-field > legend, :root[data-contrast="hoch"] th { font-weight: 700; }
-:root[data-contrast="hoch"] input, :root[data-contrast="hoch"] select, :root[data-contrast="hoch"] textarea, :root[data-contrast="hoch"] .button, :root[data-contrast="hoch"] .tool-button, :root[data-contrast="hoch"] .segmented__option span { border-width: 2px; }
-:root[data-contrast="hoch"] input::placeholder, :root[data-contrast="hoch"] textarea::placeholder { color: #3a3a3a; opacity: 1; }
-:root[data-contrast="hoch"] dialog::backdrop { backdrop-filter: none; background: rgba(0, 0, 0, .85); }
+:root[data-theme="sonne"] body { font-weight: 500; }
+:root[data-theme="sonne"] label, :root[data-theme="sonne"] .segmented-field > legend, :root[data-theme="sonne"] th { font-weight: 700; }
+:root[data-theme="sonne"] input, :root[data-theme="sonne"] select, :root[data-theme="sonne"] textarea, :root[data-theme="sonne"] .button, :root[data-theme="sonne"] .tool-button, :root[data-theme="sonne"] .segmented__option span { border-width: 2px; }
+:root[data-theme="sonne"] input::placeholder, :root[data-theme="sonne"] textarea::placeholder { color: #3a3a3a; opacity: 1; }
+:root[data-theme="sonne"] dialog::backdrop { background: rgba(0, 0, 0, .85); }
+:root[data-theme="sonne"] .theme-switch .button + .button { margin-left: -2px; }
 .shortcut-list { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 0; }
 .shortcut-list dt { white-space: nowrap; }
 .shortcut-list dd { margin: 0; color: var(--color-text-muted); }
 kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--color-border-strong); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--color-surface-subtle); font: 600 .82rem var(--font-body); text-align: center; }
-.contrast-toggle { display: inline-flex; align-items: center; gap: 6px; }
-.contrast-toggle svg { width: 18px; height: 18px; }
-.contrast-toggle[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
+/* Drei Darstellungen als zusammenhängende Leiste; die gewählte ist gefüllt. Die Markierung hängt direkt an
+   data-theme, damit sie ab dem ersten Zeichnen stimmt; aria-pressed setzt interaction.js für Screenreader. */
+.theme-switch { display: inline-flex; }
+.theme-switch .button { min-width: 0; padding-inline: 12px; }
+.theme-switch .button + .button { margin-left: -1px; }
+.theme-switch .button:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.theme-switch .button:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.theme-switch .button:hover { position: relative; }
+:root[data-theme="hell"] .theme-switch [data-theme-choice="hell"], :root[data-theme="dunkel"] .theme-switch [data-theme-choice="dunkel"], :root[data-theme="sonne"] .theme-switch [data-theme-choice="sonne"] { position: relative; transition: none; border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
 
 * { box-sizing: border-box; }
 html { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--color-bg); }
@@ -233,6 +265,8 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .section-settings summary svg { width: 20px; height: 20px; }
 .section-settings[open] summary { border-color: var(--color-brand); }
 .settings-panel { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: grid; justify-items: start; gap: 12px; width: max-content; max-width: min(560px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); }
+.settings-group { display: grid; gap: 4px; }
+.settings-group__label { color: var(--color-text-muted); font-size: .82rem; font-weight: 600; }
 .section-toggle-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; border: 0; }
 .section-toggle-bar legend { margin-bottom: 4px; padding: 0; color: var(--color-text-muted); font-size: .82rem; font-weight: 600; }
 

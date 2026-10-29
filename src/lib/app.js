@@ -26,8 +26,8 @@ import {
 } from './app/photos.js';
 import { closePdfPreview, importJson, openExportDialog, runExport } from './app/transfer.js';
 import {
-    bindOpenGestures, handleShortcut, highlightItem, lastPointerType, openItem, openTarget, renderContrast,
-    toggleContrast
+    bindOpenGestures, handleShortcut, highlightItem, lastPointerType, openItem, openTarget, renderTheme,
+    setTheme
 } from './app/interaction.js';
 
 function bindEvents() {
@@ -68,7 +68,7 @@ function bindEvents() {
         if (action === 'reset-filters') return resetFilters();
         if (action === 'dismiss-error') return clearError();
         if (action === 'toast-action') return runToastAction();
-        if (action === 'toggle-contrast') return toggleContrast();
+        if (action === 'set-theme') return setTheme(event.target.closest('[data-action]').dataset.themeChoice);
         if (action === 'close-shortcuts') return $('#shortcuts-dialog').close();
         if (action === 'photo-prev') return showViewerPhoto(state.viewerIndex - 1);
         if (action === 'photo-next') return showViewerPhoto(state.viewerIndex + 1);
@@ -277,7 +277,7 @@ async function init() {
         state.sketch.fitInto($('#sketch-stage'));
         bindEvents();
         updateOnlineStatus();
-        renderContrast();
+        renderTheme();
         $('#insecure-banner').hidden = window.isSecureContext !== false;
         renderProjects();
         await applyRoute();

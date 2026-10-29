@@ -43,7 +43,7 @@ Auf der externen SSD legt macOS zu jeder Datei eine AppleDouble-Datei `._…` an
 - PDF-Vorschau; auf Android, wo Chrome keinen eingebauten PDF-Betrachter hat, über Teilen bzw. den PDF-Betrachter des Geräts
 - JSON-Import der bisherigen App bis Schema-Version 3
 - PDF-, XLSX-, JSON- und vollständiger ZIP-Export
-- helle Darstellung und Kontrastmodus für direkte Sonne
+- Darstellung Hell, Dunkel (folgt ohne eigene Wahl dem System) und Sonne (kontrastreich für direktes Sonnenlicht) im BKW-Engineering-Erscheinungsbild
 - Tastaturkürzel am Desktop (`?` zeigt die Übersicht)
 - Offline-Nutzung nach dem ersten vollständigen Laden
 

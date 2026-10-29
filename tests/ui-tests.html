@@ -216,14 +216,19 @@ await test('Tastaturkürzel wechseln Schritte, speichern und zeigen die Übersic
     pick('[data-action="close-shortcuts"]').click();
 });
 
-await test('Kontrastmodus schaltet um und bleibt auf dem Gerät gespeichert', async () => {
-    const schalter = pick('#form-view [data-action="toggle-contrast"]');
-    schalter.click();
-    if (frame.contentDocument.documentElement.dataset.contrast !== 'hoch' || schalter.getAttribute('aria-pressed') !== 'true') throw new Error('Kontrastmodus schaltet nicht ein');
-    if (frame.contentWindow.localStorage.getItem('schachtprotokoll.kontrast') !== 'hoch') throw new Error('Kontrastmodus wird nicht gespeichert');
-    if (frame.contentWindow.getComputedStyle(frame.contentDocument.body).color !== 'rgb(0, 0, 0)') throw new Error('Text ist im Kontrastmodus nicht schwarz');
-    schalter.click();
-    if (frame.contentDocument.documentElement.dataset.contrast) throw new Error('Kontrastmodus schaltet nicht aus');
+await test('Darstellung schaltet zwischen Hell, Dunkel und Sonne und bleibt auf dem Gerät gespeichert', async () => {
+    const root = frame.contentDocument.documentElement;
+    const wahl = theme => pick(`#form-view [data-action="set-theme"][data-theme-choice="${theme}"]`);
+    const textfarbe = () => frame.contentWindow.getComputedStyle(frame.contentDocument.body).color;
+    wahl('sonne').click();
+    if (root.dataset.theme !== 'sonne' || wahl('sonne').getAttribute('aria-pressed') !== 'true' || wahl('hell').getAttribute('aria-pressed') !== 'false') throw new Error('Sonne schaltet nicht ein');
+    if (frame.contentWindow.localStorage.getItem('schachtprotokoll.darstellung') !== 'sonne') throw new Error('Darstellung wird nicht gespeichert');
+    if (textfarbe() !== 'rgb(0, 0, 0)') throw new Error('Text ist in der Sonnen-Darstellung nicht schwarz');
+    wahl('dunkel').click();
+    if (root.dataset.theme !== 'dunkel' || textfarbe() !== 'rgb(242, 242, 242)') throw new Error('Dunkle Darstellung greift nicht');
+    if (pick('#projects-view [data-theme-choice="dunkel"]').getAttribute('aria-pressed') !== 'true') throw new Error('Umschalter der Projektübersicht zeigt die Wahl nicht');
+    wahl('hell').click();
+    if (root.dataset.theme !== 'hell' || textfarbe() !== 'rgb(18, 18, 18)') throw new Error('Helle Darstellung greift nicht');
 });
 
 await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => {

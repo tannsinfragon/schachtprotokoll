@@ -1,0 +1,7 @@
+---
+// Darstellung pro Gerät: Hell, Dunkel oder Sonne (kontrastreich für direktes Sonnenlicht).
+const themes = [['hell', 'Hell', 'Helle Darstellung'], ['dunkel', 'Dunkel', 'Dunkle Darstellung'], ['sonne', 'Sonne', 'Kontrastreiche Darstellung für direkte Sonne']];
+---
+<div class="theme-switch" role="group" aria-label="Darstellung">
+    {themes.map(([value, label, title]) => <button type="button" class="button button--quiet" data-action="set-theme" data-theme-choice={value} aria-pressed="false" title={title}>{label}</button>)}
+</div>

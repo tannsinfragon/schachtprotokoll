@@ -10,7 +10,7 @@ npm test   # Build, Modell- und Strukturprüfungen, Logik-, Datenbank- und Oberf
 
 Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen: Kamera, Skizze, Gesten, Geräte und den Offline-Betrieb.
 
-Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent sichtbare, beschriftete Buttons. Selten gebrauchte Einstellungen liegen hinter genau einem beschrifteten Button: Exportformate im Dialog «Exportieren», Gemeinde-/Strassen-/Statusfilter hinter «Filter», Kontrast und Bereichs-Umschalter hinter dem Zahnrad «Einstellungen». Es gibt keine globale Kopfzeile; das Logo sitzt nur auf der Projektübersicht oben links, rein informativ ohne eigene Funktion.
+Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent sichtbare, beschriftete Buttons. Selten gebrauchte Einstellungen liegen hinter genau einem beschrifteten Button: Exportformate im Dialog «Exportieren», Gemeinde-/Strassen-/Statusfilter hinter «Filter», Darstellung und Bereichs-Umschalter hinter dem Zahnrad «Einstellungen». Es gibt keine globale Kopfzeile; das Logo sitzt nur auf der Projektübersicht oben links, rein informativ ohne eigene Funktion.
 
 ## Daten und Navigation
 
@@ -45,7 +45,7 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Gemeinde und Strasse schlagen die im Projekt bereits erfassten Werte vor.
 - [ ] Toast-Meldungen erscheinen oben mittig und verdecken weder `Weiter` noch andere Aktionen.
 - [ ] Die geöffnete Schachtübersicht zeigt genau einen Button `Schacht erfassen`: im leeren Projekt gross in der Mitte, sonst oben rechts.
-- [ ] Das Zahnrad «Einstellungen» im Formular klappt Kontrast und die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) auf; ein Tipp daneben schliesst es.
+- [ ] Das Zahnrad «Einstellungen» im Formular klappt die Darstellung und die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) auf; ein Tipp daneben schliesst es.
 - [ ] Der Formularkopf zeigt `← <Projektname>`, den Titel mit Status-Badge und darunter nur Gemeinde · Strasse; der Status lässt sich nur in Schritt 8 ändern.
 - [ ] Die Schrittliste zeigt kurze Namen (Allgemein, Deckel, Schacht …) ohne Umbruch; Medium und Gesamtzustand stehen in einer Zeile, der Langtext erscheint nach dem Antippen darunter.
 - [ ] Schrittzähler und Fortschrittsbalken zählen nur aktive Bereiche (z. B. «Schritt 2 von 7» ohne Deckel).
@@ -121,10 +121,11 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Ein PDF-Export gelingt auch offline.
 - [ ] Nach einem Update (neuer Build, `VERSION` in `dist/service-worker.js` ändert sich): Ein Reload lädt die App, danach lädt sie sich einmal selbst neu und zeigt den neuen Stand; während einer Schacht-Bearbeitung oder mit ungespeicherten Eingaben bleibt das automatische Neuladen aus.
 
-## Kontrast und Tastatur
+## Darstellung und Tastatur
 
-- [ ] `Kontrast` (Projektübersicht und Formular) schaltet reines Schwarz auf Weiss mit kräftigen Linien ein und aus; die Wahl bleibt auf dem Gerät nach dem Neuladen erhalten, ohne kurz die normale Darstellung zu zeigen.
-- [ ] Im Kontrastmodus sind alle Texte, Segment-Buttons, Status und Prüfhinweise in direkter Sonne lesbar.
+- [ ] `Hell / Dunkel / Sonne` (Projektübersicht und Formular) schaltet die Darstellung um; die Wahl bleibt auf dem Gerät nach dem Neuladen erhalten, ohne kurz eine andere Darstellung zu zeigen. Ohne eigene Wahl folgt sie der Systemeinstellung Hell/Dunkel.
+- [ ] In Dunkel sind Texte, Status, Prüfhinweise, Banner und Dialoge gut lesbar; die Skizze bleibt weiss.
+- [ ] In «Sonne» sind alle Texte, Segment-Buttons, Status und Prüfhinweise in direkter Sonne lesbar.
 - [ ] Desktop: `Strg`/`⌘`+`S` speichert ohne Browserdialog; `Bild ↓`/`Bild ↑` und ausserhalb von Feldern `→`/`←` wechseln Schritte; `Esc` geht zur Übersicht; `N` erfasst einen Schacht bzw. ein Projekt; `/` springt in die Suche; `?` zeigt die Übersicht der Kürzel.
 - [ ] In Eingabefeldern und Segment-Buttons behalten Pfeiltasten ihre normale Funktion.
 

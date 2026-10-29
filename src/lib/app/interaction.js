@@ -1,4 +1,4 @@
-// Öffnen per Klick/Doppelklick/Tippen, Kontrastmodus und Tastaturkürzel.
+// Öffnen per Klick/Doppelklick/Tippen, Darstellung (Hell/Dunkel/Sonne) und Tastaturkürzel.
 import { state } from './state.js';
 import { $, $$ } from './dom.js';
 import { toast } from './feedback.js';
@@ -41,20 +41,35 @@ export function highlightItem(item) {
     item.classList.add('is-highlighted');
 }
 
-// Kontrastmodus ist eine Geräteeinstellung (Sonne auf diesem Tablet), deshalb localStorage statt Datenbank;
-// das Inline-Skript im <head> setzt ihn vor dem ersten Zeichnen.
-export const CONTRAST_KEY = 'schachtprotokoll.kontrast';
+// Darstellung ist eine Geräteeinstellung (Sonne auf diesem Tablet, Nacht auf jenem), deshalb localStorage statt
+// Datenbank; das Inline-Skript im <head> setzt sie vor dem ersten Zeichnen. Ohne eigene Wahl folgt sie dem System.
+export const THEME_KEY = 'schachtprotokoll.darstellung';
+const THEMES = ['hell', 'dunkel', 'sonne'];
+const THEME_COLORS = { hell: '#155c6b', dunkel: '#071f24', sonne: '#000000' };
+const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
 
-export function renderContrast() {
-    const high = document.documentElement.dataset.contrast === 'hoch';
-    $$('[data-action="toggle-contrast"]').forEach(button => button.setAttribute('aria-pressed', String(high)));
+function storedTheme() {
+    try { return THEMES.includes(localStorage.getItem(THEME_KEY)) ? localStorage.getItem(THEME_KEY) : null; } catch { return null; }
 }
 
-export function toggleContrast() {
-    const high = document.documentElement.dataset.contrast !== 'hoch';
-    if (high) document.documentElement.dataset.contrast = 'hoch'; else delete document.documentElement.dataset.contrast;
-    try { localStorage.setItem(CONTRAST_KEY, high ? 'hoch' : 'normal'); } catch { /* gilt dann nur bis zum Neuladen */ }
-    renderContrast();
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+    $$('[data-action="set-theme"]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
+}
+
+export function renderTheme() {
+    applyTheme(THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'hell');
+    darkQuery?.addEventListener('change', event => { if (!storedTheme()) applyTheme(event.matches ? 'dunkel' : 'hell'); });
+}
+
+export function setTheme(theme) {
+    if (!THEMES.includes(theme)) return;
+    try {
+        localStorage.setItem(THEME_KEY, theme);
+        localStorage.removeItem('schachtprotokoll.kontrast');
+    } catch { /* gilt dann nur bis zum Neuladen */ }
+    applyTheme(theme);
 }
 
 // Tastaturkürzel für die Büroarbeit am Desktop. Einzeltasten wirken nur ausserhalb von Eingabefeldern und
