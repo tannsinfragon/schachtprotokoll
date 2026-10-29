@@ -8,10 +8,10 @@ import SegmentedField from '../SegmentedField.astro';
         <div class="form-grid form-grid--compact">
             <SegmentedField label="Richtung" id="line-richtung" options={['Einlauf', 'Auslauf', 'Überlauf']} />
             <label><span>D- Tiefe (m)</span><input id="line-tiefe" type="text" inputmode="decimal" maxlength="8"></label>
-            <SegmentedField label="Profil" id="line-profil" options={['Kreis', 'Offenes Profil']} />
+            <SegmentedField label="Profil" id="line-profil" options={['Kreis', ['Offenes Profil', 'Offen', 'Offenes Profil']]} />
             <label><span>Material</span><select id="line-material"><option value="">–</option><option>Beton</option><option>Steinzeug</option><option>PVC</option><option>PE</option><option>Guss</option><option>Unbekannt</option></select></label>
             <label><span>Nennweite (mm)</span><input id="line-nennweite" type="text" inputmode="numeric" maxlength="8"></label>
-            <SegmentedField label="Funktion" id="line-funktion" options={['Hauptleitung', 'Anschlussleitung', 'Drainage']} />
+            <SegmentedField label="Funktion" id="line-funktion" options={[['Hauptleitung', 'Haupt', 'Hauptleitung'], ['Anschlussleitung', 'Anschluss', 'Anschlussleitung'], 'Drainage']} />
             <SegmentedField label="Art" id="line-art" options={['Freispiegel', 'Druckleitung']} />
             <SegmentedField label="Betrieb" id="line-betrieb" options={['In Betrieb', 'Ausser Betrieb', 'Unbekannt']} />
             <SegmentedField label="Hydraulik" id="line-hydraulik" options={['Trocken', 'Teilgefüllt', 'Vollgefüllt']} />

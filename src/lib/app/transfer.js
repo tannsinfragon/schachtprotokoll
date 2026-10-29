@@ -12,7 +12,7 @@ import { state } from './state.js';
 import { dateStamp, $ } from './dom.js';
 import { clearError, toast } from './feedback.js';
 import { projectRecords, refreshData, view } from './navigation.js';
-import { renderForm, saveCurrent } from './form.js';
+import { renderForm, renderRecordStatus, saveCurrent } from './form.js';
 import { openProject, renderProjects } from './projects.js';
 import { renderOverview } from './overview.js';
 
@@ -94,15 +94,16 @@ export async function markExported(records) {
     state.records = state.records.map(record => updated.find(item => item.id === record.id) || record);
     if (state.current && ids.has(state.current.id)) {
         state.current.status = STATUS.EXPORTED; state.current.lastExportedAt = timestamp; state.current.updatedAt = timestamp;
-        $('#record-status').value = STATUS.EXPORTED;
+        renderRecordStatus();
     }
 }
 
-export async function previewPdf(records) {
+export async function previewPdf(records, single = false) {
     const blob = await pdfBlob(state.currentProject, records);
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
     state.previewBlob = blob;
-    state.previewFilename = projectFilename(state.currentProject, 'Schachtprotokolle', 'pdf');
+    // Aus Schritt 8 ist die Vorschau der einzige PDF-Weg; Herunterladen bzw. Teilen behält dann den Schachtnamen.
+    state.previewFilename = single ? recordFilename(records[0], 'pdf', state.currentProject) : projectFilename(state.currentProject, 'Schachtprotokolle', 'pdf');
     // Chrome auf Android hat keinen eingebauten PDF-Betrachter (pdfViewerEnabled false) und zeigt im iframe nichts.
     // Dort geht das PDF an das Teilen-Menü bzw. den PDF-Betrachter des Geräts. ?pdfteilen erzwingt das am Desktop.
     if (navigator.pdfViewerEnabled === false || new URLSearchParams(location.search).has('pdfteilen')) {
@@ -144,10 +145,9 @@ export async function runExport(mode) {
     await saveCurrent();
     const records = exportRecords(mode);
     if (!records.length) { toast('Keine Schächte für den Export ausgewählt.'); return; }
-    if (mode.includes('preview')) { await previewPdf(records); return; }
+    if (mode.includes('preview')) { await previewPdf(records, mode.startsWith('current-')); return; }
     let blob, filename;
-    if (mode === 'current-pdf') { blob = await pdfBlob(state.currentProject, records); filename = recordFilename(records[0], 'pdf', state.currentProject); }
-    else if (mode === 'pdf-combined') { blob = await pdfBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtprotokolle_${dateStamp()}`, 'pdf'); }
+    if (mode === 'pdf-combined') { blob = await pdfBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtprotokolle_${dateStamp()}`, 'pdf'); }
     else if (mode === 'pdf-separate') { blob = await separatePdfZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `PDF_einzeln_${dateStamp()}`, 'zip'); }
     else if (mode === 'xlsx') { blob = xlsxBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Schachtübersicht_${dateStamp()}`, 'xlsx'); }
     else if (mode === 'json') { blob = await jsonBlob(state.currentProject, records, true); filename = projectFilename(state.currentProject, `Backup_${dateStamp()}`, 'json'); }

@@ -78,21 +78,26 @@ export function segmentedSelect(input) { return input.closest('.segmented-field'
 export function setSegmentedValue(input, value) {
     const select = segmentedSelect(input);
     select.value = value;
+    syncSegmentedField(select);
     select.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-export function syncSegmented() {
-    $$('select[data-segmented]').forEach(select => {
-        select.closest('.segmented-field').querySelectorAll('[data-segmented-option]').forEach(input => { input.checked = input.value === select.value; });
-    });
+function syncSegmentedField(select) {
+    const field = select.closest('.segmented-field');
+    field.querySelectorAll('[data-segmented-option]').forEach(input => { input.checked = input.value === select.value; });
+    // Kurze Buttons wie «MW»: Der Langtext der gewählten Option steht darunter.
+    const hint = field.querySelector('[data-segmented-hint]');
+    if (hint) hint.textContent = select.value ? select.selectedOptions[0].textContent : '';
 }
+
+export function syncSegmented() { $$('select[data-segmented]').forEach(syncSegmentedField); }
 
 export async function fillForm() {
     $$('[data-field]').forEach(element => {
         const value = getPath(state.current, element.dataset.field);
         element.value = value ?? '';
     });
-    $('#record-status').value = state.current.status;
+    renderRecordStatus();
     $$('[data-section-toggle]').forEach(input => { input.checked = state.current.enabledSections[input.dataset.sectionToggle] !== false; });
     renderConditions();
     renderLines();
@@ -108,9 +113,22 @@ export function renderForm() {
     if (!state.current) return;
     const general = state.current.allgemein;
     $('#form-title').textContent = general.nummer ? `Schacht ${general.nummer}` : 'Schacht ohne Nummer';
-    $('#form-location').textContent = [state.currentProject?.nummer, state.currentProject?.name, general.gemeinde, general.strasse].filter(Boolean).join(' · ') || 'Neuer Schacht';
+    // Das Projekt steht im Zurück-Button, darunter nur der Ort des Schachts.
+    $('#form-back-label').textContent = state.currentProject?.name || 'Übersicht';
+    const location = [general.gemeinde, general.strasse].filter(Boolean).join(' · ');
+    $('#form-location').textContent = location;
+    $('#form-location').hidden = !location;
+    renderRecordStatus();
     renderStepNavigation();
     if (state.currentStep === 8) renderReview();
+}
+
+// Status als Badge neben dem Titel; die Auswahl zum Ändern steht in Schritt 8.
+export function renderRecordStatus() {
+    const { status } = state.current;
+    $('#record-status').value = status;
+    $('#form-status').textContent = STATUS_LABELS[status];
+    $('#form-status').className = `status-badge status-badge--${status}`;
 }
 
 // Ausfüllstand eines Schritts für Schrittliste und Schrittauswahl. Es gibt keine Pflichtfelder:
@@ -149,11 +167,11 @@ export function renderStepNavigation() {
     const progress = new Map(steps.map(step => [step.number, stepProgress(step)]));
     $('#step-list').innerHTML = steps.map(step => {
         const { text, complete } = progress.get(step.number);
-        return `<li><button type="button" data-go-step="${step.number}" class="${step.number === state.currentStep ? 'is-active' : ''}"${step.number === state.currentStep ? ' aria-current="step"' : ''}><span class="step-number${complete ? ' is-complete' : ''}">${String(step.number).padStart(2, '0')}</span><span class="step-label">${escapeHtml(step.title)}</span><span class="step-status">${escapeHtml(text)}</span></button></li>`;
+        return `<li><button type="button" data-go-step="${step.number}" class="${step.number === state.currentStep ? 'is-active' : ''}"${step.number === state.currentStep ? ' aria-current="step"' : ''}><span class="step-number${complete ? ' is-complete' : ''}">${String(step.number).padStart(2, '0')}</span><span class="step-label">${escapeHtml(step.label)}</span><span class="step-status">${escapeHtml(text)}</span></button></li>`;
     }).join('');
     $('#step-picker').innerHTML = steps.map((step, stepIndex) => {
         const { text } = progress.get(step.number);
-        return `<option value="${step.number}"${step.number === state.currentStep ? ' selected' : ''}>${stepIndex + 1}. ${escapeHtml(step.title)}${text ? ` (${escapeHtml(text)})` : ''}</option>`;
+        return `<option value="${step.number}"${step.number === state.currentStep ? ' selected' : ''}>${stepIndex + 1}. ${escapeHtml(step.label)}${text ? ` (${escapeHtml(text)})` : ''}</option>`;
     }).join('');
     $('#step-position').innerHTML = steps.map(step => `<span class="${step.number === state.currentStep ? 'is-active' : ''}"></span>`).join('');
     $('#previous-step').disabled = index <= 0;
@@ -186,7 +204,7 @@ export function markEdited() {
     if (!state.current) return;
     if ([STATUS.NEW, STATUS.EXPORTED].includes(state.current.status)) {
         state.current.status = STATUS.EDITING;
-        $('#record-status').value = state.current.status;
+        renderRecordStatus();
     }
     state.dirty = true;
     $('#save-status').textContent = 'Speichert …';
@@ -291,7 +309,7 @@ export function renderReview() {
     const steps = activeSteps().filter(step => step.id !== 'kontrolle');
     const stepForField = field => steps.find(step => field.startsWith(`${step.id}.`));
     const hints = validationHints(state.current, state.records);
-    $('#review-meta').textContent = `${STATUS_LABELS[state.current.status]} · zuletzt gespeichert ${formatDateTime(state.current.updatedAt)} · ${steps.length - 1} von 6 Bereichen aktiv`;
+    $('#review-meta').textContent = `Zuletzt gespeichert ${formatDateTime(state.current.updatedAt)} · ${steps.length - 1} von 6 Bereichen aktiv`;
     $('#review-hints').innerHTML = hints.length ? hints.map(hint => {
         const step = stepForField(hint.field);
         return `<div class="review-hint"><span>${escapeHtml(hint.text)}</span>${step ? `<button type="button" class="button button--ghost" data-go-step="${step.number}">Zu «${escapeHtml(step.title)}»</button>` : ''}</div>`;

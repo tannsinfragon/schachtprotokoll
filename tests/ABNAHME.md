@@ -10,7 +10,7 @@ npm test   # Build, Modell- und Strukturprüfungen, Logik-, Datenbank- und Oberf
 
 Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen: Kamera, Skizze, Gesten, Geräte und den Offline-Betrieb.
 
-Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent sichtbare, beschriftete Buttons. Selten gebrauchte Einstellungen liegen hinter genau einem beschrifteten Button: Exportformate im Dialog «Exportieren», Gemeinde-/Strassen-/Statusfilter hinter «Filter», Bereichs-Umschalter hinter «Bereiche anpassen». Es gibt keine globale Kopfzeile; das Logo sitzt nur auf der Projektübersicht oben links, rein informativ ohne eigene Funktion.
+Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent sichtbare, beschriftete Buttons. Selten gebrauchte Einstellungen liegen hinter genau einem beschrifteten Button: Exportformate im Dialog «Exportieren», Gemeinde-/Strassen-/Statusfilter hinter «Filter», Kontrast und Bereichs-Umschalter hinter dem Zahnrad «Einstellungen». Es gibt keine globale Kopfzeile; das Logo sitzt nur auf der Projektübersicht oben links, rein informativ ohne eigene Funktion.
 
 ## Daten und Navigation
 
@@ -32,28 +32,30 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] `Projekt erstellen`, `Importieren` und `Papierkorb` sind auf der Projektübersicht direkt als Buttons sichtbar; einen weiteren Import-Button gibt es nicht.
 - [ ] Es gibt keine globale Kopfzeile mehr; `Papierkorb` ist ausschliesslich über die Projektübersicht erreichbar, dort aber immer direkt sichtbar.
 - [ ] Das Logo ist nur auf der Projektübersicht oben links sichtbar, als Teil der Seite statt einer eigenen Kopfzeile.
-- [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`; einzige Ausnahme ist `Speichern und nächsten Schacht erfassen`, das im letzten Schritt an der Stelle von `Weiter` steht.
-- [ ] `Speichern und nächsten Schacht erfassen` öffnet einen neuen Schacht ohne Nummer (Fokus im Nummernfeld) und übernimmt Gemeinde, Strasse und Visum.
+- [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`; einzige Ausnahme ist `Nächster Schacht`, das im letzten Schritt an der Stelle von `Weiter` steht.
+- [ ] `Nächster Schacht` öffnet einen neuen Schacht ohne Nummer (Fokus im Nummernfeld) und übernimmt Gemeinde, Strasse und Visum.
 - [ ] Auswahlfelder mit wenigen Optionen (z. B. Form, Durchmesser, Medium, Leitungsrichtung) sind Segment-Buttons: ein Tap wählt, ein zweiter Tap hebt die Auswahl auf.
 - [ ] Die Schadenstufe steht als eigene Zeile unter der Zustandsliste (keine, 1–5 als Auswahlpunkte wie bei den Zuständen) mit dem Hinweis «Wird durch GeP Ing. ausgefüllt»; Stufe 4 und 5 sind rot beschriftet.
 - [ ] Die Zustandsprüfung zeigt eine Zeile pro Art (Bezeichnung links, Optionen rechts).
 - [ ] Leitungen erhalten je Richtung eigene Nummern (E1, E2 … / A1 … / Ü1 …); ein Richtungswechsel nummeriert neu, auch in PDF und XLSX.
 - [ ] Gespeicherte Leitungen lassen sich am Tablet über die Zeile oder das Stift-Icon wieder öffnen und ändern.
-- [ ] `Kontrolle und Speichern` zeigt pro aktivem Bereich die erfassten Werte (Optionen mit ihrem Text, Leitungen, Mängel, Skizze und Fotos als Vorschau) oder «Nichts erfasst»; `Bearbeiten` und die Prüfhinweise springen direkt in den Schritt.
+- [ ] `Kontrolle` zeigt pro aktivem Bereich die erfassten Werte (Optionen mit ihrem Text, Leitungen, Mängel, Skizze und Fotos als Vorschau) oder «Nichts erfasst»; `Bearbeiten` und die Prüfhinweise springen direkt in den Schritt.
 - [ ] Die Schrittliste zeigt pro Schritt den Ausfüllstand; vollständige Schritte sind grün markiert. Bemerkungsfelder zählen nicht mit.
 - [ ] Am Telefon wechselt die Schrittauswahl über dem Fortschrittsbalken direkt in jeden aktiven Schritt.
 - [ ] Gemeinde und Strasse schlagen die im Projekt bereits erfassten Werte vor.
 - [ ] Toast-Meldungen erscheinen oben mittig und verdecken weder `Weiter` noch andere Aktionen.
 - [ ] Die geöffnete Schachtübersicht zeigt genau einen Button `Schacht erfassen`: im leeren Projekt gross in der Mitte, sonst oben rechts.
-- [ ] `Bereiche anpassen` im Formular klappt die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) auf.
+- [ ] Das Zahnrad «Einstellungen» im Formular klappt Kontrast und die sechs Bereichs-Umschalter (Deckel, Schacht, Leitungen, Zustand, Skizze, Fotos) auf; ein Tipp daneben schliesst es.
+- [ ] Der Formularkopf zeigt `← <Projektname>`, den Titel mit Status-Badge und darunter nur Gemeinde · Strasse; der Status lässt sich nur in Schritt 8 ändern.
+- [ ] Die Schrittliste zeigt kurze Namen (Allgemein, Deckel, Schacht …) ohne Umbruch; Medium und Gesamtzustand stehen in einer Zeile, der Langtext erscheint nach dem Antippen darunter.
 - [ ] Schrittzähler und Fortschrittsbalken zählen nur aktive Bereiche (z. B. «Schritt 2 von 7» ohne Deckel).
 - [ ] Feldänderung setzt `In Bearbeitung` und zeigt danach `Gespeichert`.
-- [ ] Eine Eingabe unmittelbar vor `Übersicht`, `Projekte` oder dem Öffnen eines anderen Schachts wird noch gespeichert.
+- [ ] Eine Eingabe unmittelbar vor `← <Projektname>`, `Projekte` oder dem Öffnen eines anderen Schachts wird noch gespeichert.
 - [ ] Eine Änderung während eines laufenden Speichervorgangs geht nicht verloren.
 - [ ] Reload und erneutes Öffnen führen zum zuletzt bearbeiteten Schritt.
 - [ ] Keine leere oder auffällige Eingabe blockiert Schrittwechsel oder Speicherung.
 - [ ] Nur doppelte Schacht-Nummern erzeugen einen Hinweis; leere oder nichtnumerische nicht.
-- [ ] `Kontrolle und Speichern` meldet «Keine Fotos eingefügt» und Arten der Zustandsprüfung ohne Kreuz – nur für aktive Bereiche.
+- [ ] `Kontrolle` meldet «Keine Fotos eingefügt» und Arten der Zustandsprüfung ohne Kreuz – nur für aktive Bereiche.
 
 ## Übersicht und Papierkorb
 

@@ -1,7 +1,15 @@
+---
+import { STATUS_LABELS } from '../../lib/config.js';
+---
 <section class="form-step" data-step="8" hidden aria-labelledby="step-title-8">
-    <div class="step-heading"><div><h2 id="step-title-8">Kontrolle und Speichern</h2><p>Zusammenfassung und Hinweise</p></div></div>
-    <p id="review-meta" class="review-meta"></p>
+    <div class="step-heading"><div><h2 id="step-title-8">Kontrolle</h2><p>Zusammenfassung und Hinweise</p></div></div>
+    <!-- Den Status setzt die App selbst (Neu, In Bearbeitung, Exportiert); von Hand ändern lässt er sich nur hier. -->
+    <div class="review-status">
+        <label class="status-control"><span>Status</span><select id="record-status">{Object.entries(STATUS_LABELS).map(([value, label]) => <option value={value}>{label}</option>)}</select></label>
+        <p id="review-meta" class="review-meta"></p>
+    </div>
     <div id="review-hints" class="review-hints"></div>
     <div id="review-content" class="review-content"></div>
-    <div class="review-actions"><button type="button" class="button button--quiet" data-action="show-overview">Speichern und schliessen</button><button type="button" class="button button--quiet" data-export="current-pdf-preview">PDF-Vorschau</button><button type="button" class="button button--quiet" data-export="current-pdf">PDF herunterladen</button></div>
+    <!-- Gespeichert wird automatisch; weitere PDF-Varianten liegen im Export der Übersicht. -->
+    <div class="review-actions"><button type="button" class="button button--quiet" data-action="show-overview">Fertig</button><button type="button" class="button button--quiet" data-export="current-pdf-preview">PDF-Vorschau</button></div>
 </section>

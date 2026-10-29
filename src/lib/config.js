@@ -37,15 +37,16 @@ export const SECTION_DEFAULTS = Object.freeze({
     fotos: true
 });
 
+// label: kurzer Name für Schrittliste und Schrittauswahl (ohne Umbruch); title: Überschrift im Schritt und in der Kontrolle.
 export const STEPS = Object.freeze([
-    { number: 1, id: 'allgemein', title: 'Allgemeine Angaben', always: true },
-    { number: 2, id: 'deckel', title: 'Deckel und Zugänglichkeit' },
-    { number: 3, id: 'schacht', title: 'Schacht und Sohle' },
-    { number: 4, id: 'leitungen', title: 'Leitungen' },
-    { number: 5, id: 'zustand', title: 'Zustandsprüfung' },
-    { number: 6, id: 'skizze', title: 'Skizze' },
-    { number: 7, id: 'fotos', title: 'Fotos' },
-    { number: 8, id: 'kontrolle', title: 'Kontrolle und Speichern', always: true }
+    { number: 1, id: 'allgemein', label: 'Allgemein', title: 'Allgemeine Angaben', always: true },
+    { number: 2, id: 'deckel', label: 'Deckel', title: 'Deckel und Zugänglichkeit' },
+    { number: 3, id: 'schacht', label: 'Schacht', title: 'Schacht und Sohle' },
+    { number: 4, id: 'leitungen', label: 'Leitungen', title: 'Leitungen' },
+    { number: 5, id: 'zustand', label: 'Zustand', title: 'Zustandsprüfung' },
+    { number: 6, id: 'skizze', label: 'Skizze', title: 'Skizze' },
+    { number: 7, id: 'fotos', label: 'Fotos', title: 'Fotos' },
+    { number: 8, id: 'kontrolle', label: 'Kontrolle', title: 'Kontrolle', always: true }
 ]);
 
 export const ZUSTAND_GRUPPEN = Object.freeze([

@@ -68,7 +68,11 @@ export function renderOverview() {
     state.selected.forEach(id => { if (!records.some(record => record.id === id)) state.selected.delete(id); });
     $('#overview-title').textContent = state.currentProject.name;
     $('#project-context').textContent = [state.currentProject.nummer, state.currentProject.auftraggeber, state.currentProject.gemeinde].filter(Boolean).join(' · ') || 'Projekt';
-    $('#overview-summary').textContent = `${state.filteredRecords.length} von ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächten'}`;
+    // «x von y» nur bei aktiver Suche, Filter oder Statusauswahl; sonst die blosse Anzahl.
+    const filtered = Boolean(state.statusFilter || $('#filter-search').value.trim() || FILTER_SELECTS.some(selector => $(selector).value));
+    $('#overview-summary').textContent = filtered
+        ? `${state.filteredRecords.length} von ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächten'}`
+        : `${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'}`;
     $('#records-empty').hidden = records.length > 0;
     $('#records-no-results').hidden = records.length === 0 || state.filteredRecords.length > 0;
     $('#records-table-wrap').hidden = state.filteredRecords.length === 0;

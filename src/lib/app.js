@@ -45,6 +45,9 @@ function bindEvents() {
     // Esc bzw. Zurück-Geste: Mit Aufnahmen in der Leiste erst nachfragen statt sie stillschweigend zu verwerfen.
     $('#camera-dialog').addEventListener('cancel', event => { if (state.cameraShots.length) { event.preventDefault(); cancelCamera(); } });
     document.addEventListener('click', async event => {
+        // Das Einstellungs-Panel schwebt über dem Formular und schliesst bei einem Tipp daneben.
+        const settings = $('.section-settings[open]');
+        if (settings && !settings.contains(event.target)) settings.open = false;
         // Ein Tap auf das bereits gewählte Segment hebt die Auswahl auf (wie «–» in der Auswahlliste).
         // Der click läuft vor change: Das select hält hier noch den bisherigen Wert.
         if (event.target.matches('input[data-segmented-option]')) {

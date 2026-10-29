@@ -5,7 +5,7 @@ import SegmentedField from '../SegmentedField.astro';
     <div class="step-heading"><div><h2 id="step-title-3">Schacht und Sohle</h2><p>Bauwerk, Dimension und Entwässerungsmedium</p></div></div>
     <div class="form-grid">
         <label><span>Schachttyp</span><select data-field="schacht.typ"><option value="">–</option><option>Kontrollschacht</option><option>Schlammsammler</option><option>Einlaufschacht</option><option value="Benz.-/Ölabscheider">Benz.-/Ölabscheider</option><option>Sonderbauwerk</option></select></label>
-        <SegmentedField label="Medium" field="schacht.medium" options={[['MW', 'MW – Mischwasser'], ['SW', 'SW – Schmutzabwasser'], ['RW', 'RW – Regenabwasser']]} />
+        <SegmentedField label="Medium" field="schacht.medium" options={[['MW', 'MW', 'MW – Mischwasser'], ['SW', 'SW', 'SW – Schmutzabwasser'], ['RW', 'RW', 'RW – Regenabwasser']]} />
         <SegmentedField label="Material" field="schacht.material" options={['Beton']} />
         <label><span>Dimension</span><select data-field="schacht.dimension"><option value="">–</option><option>600</option><option>800</option><option>1000</option><option>900/1100</option><option>1200/1500</option><option>eckig</option></select></label>
         <label><span>Sohle D- (cm)</span><input data-field="schacht.sohle" type="text" inputmode="decimal" maxlength="10"></label>
@@ -13,6 +13,6 @@ import SegmentedField from '../SegmentedField.astro';
         <SegmentedField label="Einstieghilfe" field="schacht.einstieghilfe" options={['Vorhanden', 'Fehlt']} />
         <SegmentedField label="Eigentümer" field="schacht.eigentuemer" options={['Privat', 'Gemeinde', 'Kanton']} />
         <label><span>Baujahr</span><input data-field="schacht.baujahr" type="text" inputmode="numeric" maxlength="4"></label>
-        <SegmentedField label="Gesamtzustand" field="schacht.zustand" options={['Keine Mängel', 'Leichte Mängel', 'Mittlere Mängel', 'Starke Mängel']} />
+        <SegmentedField label="Gesamtzustand" field="schacht.zustand" options={[['Keine Mängel', 'Keine', 'Keine Mängel'], ['Leichte Mängel', 'Leicht', 'Leichte Mängel'], ['Mittlere Mängel', 'Mittel', 'Mittlere Mängel'], ['Starke Mängel', 'Stark', 'Starke Mängel']]} />
     </div>
 </section>

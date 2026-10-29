@@ -67,7 +67,8 @@ assert((html.match(/class="[^"]*\bbrand-mini\b/g) || []).length === 1, 'Das Logo
 assert(!/data-export="project-/.test(html) && ids.includes('export-dialog'), 'Exporte laufen über den einen Export-Dialog.');
 assert(app.includes('project-card__actions') && app.includes('data-project-action="edit"') && app.includes('data-project-action="delete"'), 'Die direkt sichtbaren Projekt-Aktionsbuttons fehlen.');
 const sectionSettings = html.match(/<details class="section-settings"[^>]*>([\s\S]*?)<\/details>/)?.[1] || '';
-assert(sectionSettings.includes('class="section-toggle-bar"'), 'Die Bereiche-Umschalter liegen hinter «Bereiche anpassen».');
+assert(sectionSettings.includes('class="section-toggle-bar"') && sectionSettings.includes('data-action="toggle-contrast"'), 'Kontrast und Bereiche-Umschalter liegen hinter «Einstellungen».');
+assert(!/var\(--(ink|line|muted|brand|surface|bg|accent|success|warning|danger)[,)]/.test(read('../src/styles/global.css')), 'Farben nur über die --color-… Tokens.');
 assert(!html.includes('<header'), 'Es darf keine globale Kopfzeile mehr geben.');
 assert(ids.includes('record-project-dialog') && ids.includes('record-project'), 'Die globale Projektwahl für neue Schächte fehlt.');
 

@@ -5,14 +5,19 @@ import { escapeHtml, ICON_DELETE, ICON_EDIT, $ } from './dom.js';
 import { removeWithUndo } from './feedback.js';
 import { markEdited, syncSegmented } from './form.js';
 
+// Spalten der Leitungstabelle; Spalten ohne einen einzigen Wert werden ausgeblendet. Nr und Aktionen bleiben immer.
+const LINE_COLUMNS = [['richtung', 'Richtung'], ['tiefe', 'D-'], ['profil', 'Profil'], ['material', 'Material'], ['nennweite', 'NW'], ['funktion', 'Funktion']];
+
 export function renderLines() {
     const lines = state.current?.leitungen || [];
     $('#lines-empty').hidden = lines.length > 0;
     $('#lines-wrap').hidden = lines.length === 0;
+    const columns = LINE_COLUMNS.filter(([key]) => lines.some(line => String(line[key] ?? '').trim()));
+    $('#lines-head').innerHTML = `<th>Nr</th>${columns.map(([, label]) => `<th>${label}</th>`).join('')}<th><span class="sr-only">Aktionen</span></th>`;
     // Die ganze Zeile öffnet den Leitungsdialog (Tippen bzw. Doppelklick); die Icons bleiben als feste Spalte rechts sichtbar.
     $('#lines-body').innerHTML = lines.map(line => {
         const label = `Leitung ${escapeHtml(line.nr || 'ohne Richtung')}`;
-        return `<tr data-open="line" data-id="${line.id}"><td><strong>${escapeHtml(line.nr || '–')}</strong></td><td>${escapeHtml(line.richtung)}</td><td>${escapeHtml(line.tiefe)}</td><td>${escapeHtml(line.profil)}</td><td>${escapeHtml(line.material)}</td><td>${escapeHtml(line.nennweite)}</td><td>${escapeHtml(line.funktion)}</td><td class="lines-actions"><div class="record-actions"><button type="button" class="icon-button" data-line-action="edit" data-id="${line.id}" aria-label="${label} bearbeiten" title="Bearbeiten">${ICON_EDIT}</button><button type="button" class="icon-button button--danger" data-line-action="delete" data-id="${line.id}" aria-label="${label} löschen" title="Löschen">${ICON_DELETE}</button></div></td></tr>`;
+        return `<tr data-open="line" data-id="${line.id}"><td><strong>${escapeHtml(line.nr || '–')}</strong></td>${columns.map(([key]) => `<td>${escapeHtml(line[key])}</td>`).join('')}<td class="lines-actions"><div class="record-actions"><button type="button" class="icon-button" data-line-action="edit" data-id="${line.id}" aria-label="${label} bearbeiten" title="Bearbeiten">${ICON_EDIT}</button><button type="button" class="icon-button button--danger" data-line-action="delete" data-id="${line.id}" aria-label="${label} löschen" title="Löschen">${ICON_DELETE}</button></div></td></tr>`;
     }).join('');
 }
 

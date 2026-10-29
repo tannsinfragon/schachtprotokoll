@@ -17,7 +17,7 @@ Die Oberfläche bleibt hell, touch-tauglich, offlinefähig und ohne zusätzliche
 
 ## Tokens
 
-Die Tokens liegen in `styles.css` unter `:root`.
+Die Tokens liegen in `src/styles/global.css` unter `:root`. Farben gibt es nur als `--color-…`; die früheren Kurzformen (`--ink`, `--line`, `--brand` …) sind entfernt.
 
 | Bereich | Tokens |
 | --- | --- |
@@ -27,16 +27,13 @@ Die Tokens liegen in `styles.css` unter `:root`.
 | Abstand | `--space-1` bis `--space-10` |
 | Form | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-pill`, `--control-height` |
 | Tiefe | `--shadow-sm`, `--shadow-md`, `--shadow-overlay` |
-| Layout | `--header-height`, `--content-max` |
-
-Bestehende Aliase wie `--brand`, `--surface` und `--danger` bleiben für die vorhandenen Komponenten kompatibel.
+| Layout | `--content-max` |
 
 ## Komponenten
 
 ### Buttons
 
 - `.button.button--primary`: wichtigste Aktion der Ansicht
-- `.button.button--secondary`: alternative hervorgehobene Aktion
 - `.button.button--quiet`: sekundäre Aktion mit ruhiger Fläche
 - `.button.button--ghost`: Navigation oder unaufdringliche Aktion
 - `.button.button--danger`: Löschen oder endgültige Entfernung
@@ -49,7 +46,7 @@ Jeder Button hat mindestens 44 px Höhe. Der sichtbare Text beschreibt die Aktio
 
 Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut.
 
-Auswahlfelder mit bis zu vier kurzen Optionen erhalten `data-segmented`. Beim Start ersetzt `enhanceSegmented()` ihre Beschriftung durch eine `.segmented-field` mit Segment-Buttons (`.segmented`, `.segmented__option`); das `select` bleibt versteckt erhalten und ist die Datenquelle. Ein Tap wählt, ein zweiter Tap auf dasselbe Segment hebt die Auswahl auf. Längere Listen bleiben `select`. Die Schadenstufe ist keine Segmentgruppe, sondern eine Zeile `.damage-level` im Stil der Zustandsliste; Stufe 4–5 sind rot beschriftet (`.damage-level__severe`).
+Auswahlfelder mit bis zu vier kurzen Optionen sind Segment-Buttons: Die Komponente `SegmentedField.astro` rendert beim Build eine `.segmented-field` mit `.segmented`/`.segmented__option` und einem versteckten `select[data-segmented]`, das die Datenquelle bleibt; `syncSegmented()` überträgt dessen Wert in die Buttons. Lange Optionen erhalten einen Kurztext für den Button (z. B. `MW`) und einen Langtext (`MW – Mischwasser`), der im `select`, in der Kontrolle und nach dem Antippen unter den Buttons (`.segmented__hint`) steht. Ein Tap wählt, ein zweiter Tap auf dasselbe Segment hebt die Auswahl auf. Längere Listen bleiben `select`. Die Schadenstufe ist keine Segmentgruppe, sondern eine Zeile `.damage-level` im Stil der Zustandsliste; Stufe 4–5 sind rot beschriftet (`.damage-level__severe`).
 
 Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten Werte vor. Hinweise stehen in `.field-hint`. Fehlerfelder erhalten `aria-invalid="true"` und eine verständliche Fehlermeldung.
 
@@ -60,7 +57,7 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 - `.project-card`: Projekt als Listenzeile
 - `[data-open]`: Projektkarte, Schacht- und Leitungszeile. Mit der Maus markiert ein Klick (`.is-highlighted`) und ein Doppelklick öffnet; Touch, Stift und Tastatur öffnen direkt. Bedienelemente in der Zeile (Checkbox, Icons) behalten ihre eigene Aktion
 - `.truncate`: einzeilige Kürzung mit Auslassungspunkten
-- `.section-settings`: aufklappbare Einstellungen (`details`/`summary`) für selten gebrauchte Optionen; im Formular sitzt der Button in der Kopfzeile neben dem Status und öffnet ein schwebendes Panel ohne eigene Layoutzeile
+- `.section-settings`: Zahnrad «Einstellungen» (`details`/`summary`) im Formularkopf; das schwebende `.settings-panel` enthält Kontrast und sichtbare Bereiche und schliesst bei `Esc` oder einem Tipp daneben
 - `.table-card`: Tabellen mit horizontalem Überlauf auf kleinen Bildschirmen
 - `.status-badge`: Statusdarstellung mit Text und zusätzlichem Farbindikator
 - `.empty-state` und `.inline-empty`: leerer Inhalt mit nächster sinnvoller Aktion; im leeren Projekt steht `Schacht erfassen` nur dort, nicht zusätzlich oben rechts
@@ -79,15 +76,17 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 
 ### Formulardurchlauf
 
-`.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Bemerkungsfelder (`data-optional`) zählen nicht mit. Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl.
+Der Formularkopf zeigt links `← <Projektname>` (zurück zur Schachtübersicht), daneben den Titel mit Status-Badge (`#form-status`) und darunter Gemeinde · Strasse. Den Status setzt die App selbst (Neu, In Bearbeitung, Exportiert); von Hand ändern lässt er sich nur in Schritt 8.
+
+`.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Bemerkungsfelder (`data-optional`) zählen nicht mit. Schrittliste und Schrittauswahl zeigen den kurzen Namen (`label` in `STEPS`: Allgemein, Deckel, Schacht …), die Überschrift im Schritt den langen (`title`). Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl, dort zeigen auch Punkte in der Navigation (`#step-position`) die Position. Die Leitungstabelle blendet Spalten ohne Wert aus.
 
 Die Zustandsprüfung steht als Zeilenliste (`.condition-group`: Bezeichnung links, Optionen rechts). Die Skizze füllt den Schritt ohne Scrollen: `SketchPad.fitInto()` passt die Zeichenfläche (3:2) in `.sketch-stage` ein; im flachen Querformat stehen die Werkzeuge links. Der Radiergummi wirkt nur auf der Strich-Ebene, nicht auf dem Raster. Farben sind runde Farbmuster (`.sketch-swatch`). Fotokarten (`.photo-card`): Antippen öffnet das Vollbild (`#photo-viewer`, Wischen zum Blättern), Ziehen am Bild sortiert (Touch nach kurzem Halten, Tastatur mit Pfeiltasten), Löschen sitzt als Symbol oben rechts. `Kamera öffnen` nutzt auf Android und iOS die Kamera-App des Geräts, danach bietet der Toast `Weiteres Foto` an; auf anderen Geräten nimmt die eingebaute Kamera eine Serie auf (`.camera-shots`), die erst `n Fotos einfügen` übernimmt. Umschalten über `CAMERA_MODE` in `src/lib/config.js`.
 
-Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise verlinken in ihren Schritt. Als Hauptaktion steht `Speichern und nächsten Schacht erfassen` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise verlinken in ihren Schritt. Gespeichert wird automatisch; unter der Zusammenfassung stehen nur `Fertig` (zur Übersicht) und `PDF-Vorschau`, weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
 
 ## Navigation
 
-Jede Ansicht hat eine Adresse (`#/`, `#/projekt/<id>`, `#/projekt/<id>/schacht/<id>`, `#/papierkorb`). Zurück-Geste und Browser-Zurück führen durch die Ansichten, ein Reload stellt die geöffnete Ansicht wieder her. `← Übersicht` und `← Projekte` gehen per `history.back()` zurück, wenn sie die vorherige Ansicht ansteuern, damit kein doppelter Verlaufseintrag entsteht. Schrittwechsel und `Speichern und nächsten Schacht erfassen` erzeugen keinen eigenen Eintrag.
+Jede Ansicht hat eine Adresse (`#/`, `#/projekt/<id>`, `#/projekt/<id>/schacht/<id>`, `#/papierkorb`). Zurück-Geste und Browser-Zurück führen durch die Ansichten, ein Reload stellt die geöffnete Ansicht wieder her. `← <Projektname>` im Formular und `← Projekte` gehen per `history.back()` zurück, wenn sie die vorherige Ansicht ansteuern, damit kein doppelter Verlaufseintrag entsteht. Schrittwechsel und `Nächster Schacht` erzeugen keinen eigenen Eintrag.
 
 ## Zustände
 
@@ -108,6 +107,8 @@ Zweites Ziel ist das Android-Tablet mit 1920×1200 im Querformat. Chrome meldet 
 
 ## Responsive Verhalten
 
+Die Bildschirm-Regeln stehen am Ende von `global.css` in fester Reihenfolge: Touch (Grössen), Touch ab 1024 px, ab 1400 px, flaches Querformat, bis 1100 px, bis 760 px, Touch-Tablet hochkant, reduzierte Bewegung. Bei gleicher Spezifität gewinnt die spätere Regel; neue Regeln kommen in den passenden Block statt in einen neuen.
+
 - Desktop: mehrspaltige Toolbars, Projektliste und Stepper-Seitenleiste
 - Bis 1100 px: Stepper und Medienraster werden kompakter
 - Bis 760 px: einspaltige Formulare, Kartenlisten und mobile Tabellen-Darstellung
@@ -116,7 +117,7 @@ Zweites Ziel ist das Android-Tablet mit 1920×1200 im Querformat. Chrome meldet 
 
 ## Kontrastmodus und Tastatur
 
-`:root[data-contrast="hoch"]` überschreibt die Farbrollen: Schwarz auf Weiss, schwarze Linien, 2 px Rahmen, keine Schatten und Halbtöne. Der Schalter `.contrast-toggle` sitzt auf der Projektübersicht und im Formularkopf (unter 1100 px nur als Symbol); die Wahl liegt pro Gerät in `localStorage` und wird im `<head>` vor dem ersten Zeichnen gesetzt. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
+`:root[data-contrast="hoch"]` überschreibt die Farbrollen: Schwarz auf Weiss, schwarze Linien, 2 px Rahmen, keine Schatten und Halbtöne. Gesperrte Grossbuchstaben (`.eyebrow`, Projektnummer, Tabellenköpfe) werden normal gesetzt. Der Schalter `.contrast-toggle` sitzt auf der Projektübersicht und im Formular unter «Einstellungen»; die Wahl liegt pro Gerät in `localStorage` und wird im `<head>` vor dem ersten Zeichnen gesetzt. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
 
 ## Accessibility
 

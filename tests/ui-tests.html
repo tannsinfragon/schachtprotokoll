@@ -180,7 +180,10 @@ await test('Segment-Buttons setzen und löschen den Wert per Tap', async () => {
 
 await test('Kontrolle fasst die Bereiche zusammen und springt zum Bearbeiten', async () => {
     const gemeinde = pick('[data-field="allgemein.gemeinde"]').value;
-    pick('select[data-field="schacht.medium"]').closest('.segmented-field').querySelector('[data-segmented-option][value="SW"]').click();
+    const medium = pick('select[data-field="schacht.medium"]').closest('.segmented-field');
+    medium.querySelector('[data-segmented-option][value="SW"]').click();
+    if (medium.querySelector('[data-segmented-hint]').textContent !== 'SW – Schmutzabwasser') throw new Error('Langtext erscheint nicht unter dem kurzen Segment');
+    if (pick('#step-list [data-go-step="1"] .step-label').textContent !== 'Allgemein') throw new Error('Schrittliste zeigt nicht den kurzen Namen');
     await wechseln('[data-go-step="8"]', '[data-step="8"]', 'Kontrolle sichtbar');
     const karte = titel => [...pick('#review-content').querySelectorAll('.review-card')].find(card => card.querySelector('h3').textContent === titel);
     if (!karte('Allgemeine Angaben')?.textContent.includes(gemeinde)) throw new Error(`Gemeinde «${gemeinde}» fehlt in der Zusammenfassung`);
@@ -234,6 +237,7 @@ await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => 
     }
     const nummern = [...pick('#lines-body').querySelectorAll('tr')].map(row => row.cells[0].textContent);
     if (nummern.join(',') !== 'A1,E1,A2') throw new Error(`Nummern ${nummern.join(',')} statt A1,E1,A2`);
+    if (pick('#lines-head').textContent.includes('Profil')) throw new Error('Leere Spalte «Profil» bleibt stehen');
     const bearbeiten = pick('[data-line-action="edit"]').getBoundingClientRect();
     const tabelle = pick('#lines-wrap').getBoundingClientRect();
     if (bearbeiten.width === 0 || bearbeiten.right > tabelle.right + 1) throw new Error('«Bearbeiten» liegt ausserhalb der sichtbaren Tabelle');
