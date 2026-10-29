@@ -10,6 +10,11 @@ export const BACKUP_REMINDER_DAYS = 7;
 // einem anderen Fenster lässt jede weitere open()-Anfrage endlos offen: Sie erhält
 // weder onsuccess noch onerror noch onblocked. Ohne diese Grenze wartet die App ewig.
 export const DB_OPEN_TIMEOUT_MS = 8000;
+// Welche Kamera «Kamera öffnen» verwendet:
+// 'mobile-system' – auf Android und iOS die Kamera-App des Geräts (Bildverarbeitung, Blitz, Zoom), sonst die eingebaute
+// 'system'        – überall die Kamera-App bzw. Dateiauswahl des Geräts
+// 'builtin'       – überall die eingebaute Kamera mit Serienaufnahme (braucht HTTPS)
+export const CAMERA_MODE = 'mobile-system';
 
 export const STATUS = Object.freeze({
     NEW: 'neu',

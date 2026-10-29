@@ -1,4 +1,4 @@
-import { APP_VERSION, OPTION_LABELS, SECTION_DEFAULTS, STATUS, STATUS_LABELS, STEPS, TRASH_RETENTION_DAYS, ZUSTAND_GRUPPEN } from './config.js';
+import { APP_VERSION, CAMERA_MODE, OPTION_LABELS, SECTION_DEFAULTS, STATUS, STATUS_LABELS, STEPS, TRASH_RETENTION_DAYS, ZUSTAND_GRUPPEN } from './config.js';
 import {
     cleanupTrash, importProjectData, moveProjectToTrash, moveRecordsToProject, moveRecordToTrash, openDatabase,
     projectPut, projectsAll, projectTrashAll, purgeTrashProject, recordPut, recordsAll, recordsPutMany,
@@ -22,7 +22,7 @@ const state = {
     currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
     autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
     cameraStream: null, cameraShots: [], capturing: false, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
-    confirmResolve: null, backups: {}, view: null, routing: false, statusFilter: '', toastUndo: null
+    confirmResolve: null, backups: {}, view: null, routing: false, statusFilter: '', toastAction: null
 };
 
 function escapeHtml(value) {
@@ -47,35 +47,35 @@ function formatDateTime(value) {
 
 function dateStamp() { return new Date().toISOString().slice(0, 10); }
 
-// undo: Funktion hinter «Rückgängig». Der Toast bleibt dann länger stehen und nimmt Klicks an;
-// eine neue Meldung ersetzt ihn samt Rückgängig-Möglichkeit.
-function toast(message, { undo = null } = {}) {
+// action: { label, run } für einen Button im Toast («Rückgängig», «Weiteres Foto»). Der Toast bleibt dann
+// länger stehen und nimmt Klicks an; eine neue Meldung ersetzt ihn samt Aktion.
+function toast(message, { undo = null, action = undo && { label: 'Rückgängig', run: undo } } = {}) {
     const element = $('#toast');
     element.textContent = message;
-    state.toastUndo = undo;
-    if (undo) {
+    state.toastAction = action;
+    if (action) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'toast__action';
-        button.dataset.action = 'toast-undo';
-        button.textContent = 'Rückgängig';
+        button.dataset.action = 'toast-action';
+        button.textContent = action.label;
         element.append(' ', button);
     }
-    element.classList.toggle('toast--action', Boolean(undo));
+    element.classList.toggle('toast--action', Boolean(action));
     element.classList.add('is-visible');
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(hideToast, undo ? 7000 : 3200);
+    state.toastTimer = setTimeout(hideToast, action ? 7000 : 3200);
 }
 
 function hideToast() {
     $('#toast').classList.remove('is-visible', 'toast--action');
-    state.toastUndo = null;
+    state.toastAction = null;
 }
 
-function runToastUndo() {
-    const undo = state.toastUndo;
+function runToastAction() {
+    const action = state.toastAction;
     hideToast();
-    undo?.();
+    action?.run();
 }
 
 // Fotos und Leitungen werden ohne Rückfrage entfernt und lassen sich über den Toast zurückholen –
@@ -943,7 +943,15 @@ function movePhoto(id, direction) {
 // weniger Auflösung starten trotzdem, mit ihrer höchsten möglichen.
 const CAMERA_CONSTRAINTS = { video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } }, audio: false };
 
+// iPadOS meldet sich wie ein Mac, unterscheidet sich aber durch Touchpunkte.
+const isMobileDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+function useSystemCamera() {
+    return CAMERA_MODE === 'system' || (CAMERA_MODE === 'mobile-system' && isMobileDevice());
+}
+
 async function openCamera() {
+    if (useSystemCamera()) { $('#camera-fallback').click(); return; }
     // getUserMedia gibt es nur in sicheren Kontexten (HTTPS, localhost); über http im LAN bleibt die Kamera-App des Systems.
     if (!navigator.mediaDevices?.getUserMedia) {
         if (window.isSecureContext === false) toast('Direkte Kamera nur über HTTPS – die Kamera-App des Geräts wird geöffnet.');
@@ -1249,7 +1257,7 @@ function bindEvents() {
         if (action === 'close-export') return $('#export-dialog').close();
         if (action === 'reset-filters') return resetFilters();
         if (action === 'dismiss-error') return clearError();
-        if (action === 'toast-undo') return runToastUndo();
+        if (action === 'toast-action') return runToastAction();
         if (action === 'persist-storage') return requestPersistentStorage({ announce: true });
         const statusChip = event.target.closest('[data-status-chip]');
         if (statusChip) { state.statusFilter = statusChip.dataset.statusChip; return renderOverview(); }
@@ -1344,7 +1352,15 @@ function bindEvents() {
         }
         if (event.target.matches('input[name="damage-level"]') && state.current) { state.current.zustandspruefung.schadenstufe = event.target.value; markEdited(); return; }
         if (event.target === $('#sketch-grid')) { state.sketch.setGrid(event.target.checked); return; }
-        if (event.target === $('#gallery-input') || event.target === $('#camera-fallback')) { await addPhotoFiles(event.target.files); event.target.value = ''; return; }
+        if (event.target === $('#gallery-input')) { await addPhotoFiles(event.target.files); event.target.value = ''; return; }
+        // Die Kamera-App liefert ein Foto pro Aufruf; «Weiteres Foto» öffnet sie direkt wieder.
+        if (event.target === $('#camera-fallback')) {
+            const before = state.current.fotos.length;
+            if (event.target.files.length) await addPhotoFiles(event.target.files);
+            event.target.value = '';
+            if (state.current.fotos.length > before) toast(`Foto ${state.current.fotos.length} eingefügt.`, { action: { label: 'Weiteres Foto', run: () => $('#camera-fallback').click() } });
+            return;
+        }
         if (event.target.matches('[data-select-id]')) { event.target.checked ? state.selected.add(event.target.dataset.selectId) : state.selected.delete(event.target.dataset.selectId); renderSelectionBar(); return; }
         if (event.target === $('#select-all')) { state.filteredRecords.forEach(record => event.target.checked ? state.selected.add(record.id) : state.selected.delete(record.id)); renderOverview(); return; }
         if (FILTER_SELECTS.some(selector => event.target.matches(selector))) renderOverview();

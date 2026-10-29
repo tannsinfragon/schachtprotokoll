@@ -37,7 +37,7 @@ Auf der externen SSD legt macOS zu jeder Datei eine AppleDouble-Datei `._…` an
 - Autosave und Wiederaufnahme beim zuletzt bearbeiteten Schritt
 - Status `Neu`, `In Bearbeitung` und `Exportiert`
 - Papierkorb mit 30 Tagen Aufbewahrung
-- Originalfotos aus Kamera (Serie mehrerer Aufnahmen, volle Auflösung) oder Galerie
+- Originalfotos aus Kamera oder Galerie; auf Android und iOS über die Kamera-App des Geräts (mit «Weiteres Foto»), sonst eingebaute Kamera mit Serienaufnahme – umschaltbar über `CAMERA_MODE` in `src/lib/config.js`
 - Skizze ohne Scrollen mit Raster, Farben, Radiergummi (lässt das Raster stehen), Rückgängig und Wiederherstellen
 - PDF-Vorschau auch auf Android (pdf.js), wo Chrome keinen eingebauten PDF-Betrachter hat
 - JSON-Import der bisherigen App bis Schema-Version 3

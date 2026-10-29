@@ -79,9 +79,9 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 
 ## Medien
 
-- [ ] Kamera öffnet im Vollbild oder verwendet den nativen Fallback (über http im LAN mit Hinweis).
-- [ ] Mehrere Fotos nacheinander auslösen: Jede Aufnahme erscheint in der Leiste, Antippen verwirft sie, `n Fotos einfügen` übernimmt alle; `Abbrechen` mit Aufnahmen fragt nach.
-- [ ] Fotos aus der Kamera haben volle Auflösung (nicht 640×480).
+- [ ] Android und iOS/iPadOS: `Kamera öffnen` startet die Kamera-App des Geräts; nach jedem Foto bietet der Toast `Weiteres Foto` an, das die Kamera-App direkt wieder öffnet.
+- [ ] Desktop: `Kamera öffnen` zeigt die eingebaute Kamera im Vollbild (ohne HTTPS: Dateiauswahl mit Hinweis).
+- [ ] Eingebaute Kamera (Desktop oder `CAMERA_MODE = 'builtin'` in `src/lib/config.js`): Jede Aufnahme erscheint in der Leiste, Antippen verwirft sie, `n Fotos einfügen` übernimmt alle; `Abbrechen` mit Aufnahmen fragt nach; volle Auflösung (nicht 640×480).
 - [ ] Schliessen der Kamera über den Button **und** über ESC schaltet die Kameraanzeige des Geräts wieder aus.
 - [ ] Galerie akzeptiert mehrere Originaldateien.
 - [ ] Reihenfolge und Löschen bleiben nach Reload erhalten.
@@ -108,7 +108,6 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Android-Tablet 1920×1200 (Chrome, Querformat), mit Anzeigegrösse Standard und gross: Schritte 1–4 und 6 ohne Scrollen, Navigation immer sichtbar.
 - [ ] Android: Die Bildschirmtastatur verdeckt das fokussierte Feld nicht (z. B. «Bemerkungen», «Skizzenbeschreibung», Leitungsdialog).
 - [ ] Android: Die PDF-Vorschau zeigt die Seiten (gerendert mit pdf.js), `PDF herunterladen` speichert die Datei.
-- [ ] Android: Zurück-Geste schliesst die Kamera; mit Aufnahmen in der Leiste fragt die App vorher nach.
 - [ ] iPad-Querformat, Bildschirmtastatur: Ein Feld am unteren Rand eines Schritts (z. B. «Bemerkungen») antippen, tippen, Tastatur schliessen – die Seite steht danach wieder bündig, Fusszeile mit `Zurück`/`Weiter` und Seitenleiste sind vollständig sichtbar, kein leerer Streifen unten.
 - [ ] Wischgeste wechselt Schritte, aber nicht beim Zeichnen oder in Eingabefeldern.
 - [ ] App startet nach erstem vollständigem Laden ohne Netzwerk.

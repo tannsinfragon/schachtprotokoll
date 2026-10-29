@@ -227,8 +227,8 @@ await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => 
     pick('#lines-body tr:nth-child(2) [data-line-action="delete"]').click();
     if (pick('#confirm-dialog').open) throw new Error('Löschen einer Leitung fragt noch nach');
     if (nummernJetzt() !== 'A1,A2') throw new Error(`Nach dem Löschen ${nummernJetzt()} statt A1,A2`);
-    await until(() => pick('#toast [data-action="toast-undo"]'), 'Toast bietet «Rückgängig» an');
-    pick('#toast [data-action="toast-undo"]').click();
+    await until(() => pick('#toast [data-action="toast-action"]'), 'Toast bietet «Rückgängig» an');
+    pick('#toast [data-action="toast-action"]').click();
     if (nummernJetzt() !== 'A1,A2,A3') throw new Error(`Nach «Rückgängig» ${nummernJetzt()} statt A1,A2,A3`);
     if (pick('#lines-body tr:nth-child(2)').dataset.id !== geloescht) throw new Error('Leitung steht nicht an ihrem Platz');
 });
