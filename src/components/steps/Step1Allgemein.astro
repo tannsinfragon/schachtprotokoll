@@ -1,0 +1,12 @@
+<section class="form-step" data-step="1" aria-labelledby="step-title-1">
+    <div class="step-heading"><div><h2 id="step-title-1">Allgemeine Angaben</h2><p>Grunddaten und Aufnahmekontext</p></div></div>
+    <div class="form-grid">
+        <label><span>Gemeinde</span><input data-field="allgemein.gemeinde" type="text" maxlength="120" autocomplete="address-level2" list="gemeinde-options"><datalist id="gemeinde-options"></datalist></label>
+        <label><span>Strasse / Ort</span><input data-field="allgemein.strasse" type="text" maxlength="160" autocomplete="street-address" list="strasse-options"><datalist id="strasse-options"></datalist></label>
+        <label><span>Schacht-Nummer</span><input id="allgemein-nummer" data-field="allgemein.nummer" type="text" maxlength="80" aria-describedby="nummer-hint"><small id="nummer-hint" class="field-hint"></small></label>
+        <label><span>Parzellen-Nummer</span><input data-field="allgemein.parzelle" type="text" maxlength="80"></label>
+        <label><span>Aufnahmedatum</span><input data-field="allgemein.aufnahmedatum" type="date"></label>
+        <label><span>Visum / Kürzel</span><input data-field="allgemein.visum" type="text" maxlength="40"></label>
+        <label class="span-2"><span>Bemerkungen</span><textarea data-field="allgemein.notiz" rows="4" maxlength="2000"></textarea></label>
+    </div>
+</section>

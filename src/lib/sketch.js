@@ -2,6 +2,12 @@ export class SketchPad {
     constructor(canvas, onChange) {
         this.canvas = canvas;
         this.context = canvas.getContext('2d');
+        // Striche (und ein importiertes Altbild) liegen auf einer eigenen Ebene. Der Radierer
+        // (destination-out) wirkt nur dort; Weiss und Raster setzt render() darunter wieder zusammen.
+        this.layer = document.createElement('canvas');
+        this.layer.width = canvas.width;
+        this.layer.height = canvas.height;
+        this.layerContext = this.layer.getContext('2d');
         this.onChange = onChange;
         this.strokes = [];
         this.redoStack = [];
@@ -27,7 +33,8 @@ export class SketchPad {
 
     start(event) {
         if (event.button !== undefined && event.button !== 0) return;
-        this.canvas.setPointerCapture?.(event.pointerId);
+        // Wirft bei bereits beendeten Zeigern (z. B. sehr kurzes Tippen); gezeichnet wird trotzdem.
+        try { this.canvas.setPointerCapture?.(event.pointerId); } catch { /* ohne Capture weiter */ }
         this.active = { tool: this.tool, color: this.color, width: this.tool === 'eraser' ? 32 : 4, points: [this.point(event)] };
         this.redoStack = [];
     }
@@ -63,7 +70,7 @@ export class SketchPad {
 
     drawStroke(stroke) {
         if (!stroke?.points?.length) return;
-        const ctx = this.context;
+        const ctx = this.layerContext;
         ctx.save();
         ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
         ctx.strokeStyle = stroke.color;
@@ -78,11 +85,30 @@ export class SketchPad {
     }
 
     render(active = null) {
-        this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        if (this.grid) this.drawGrid();
-        if (this.baseImage) this.context.drawImage(this.baseImage, 0, 0, this.canvas.width, this.canvas.height);
+        const { width, height } = this.canvas;
+        this.layerContext.clearRect(0, 0, width, height);
+        if (this.baseImage) this.layerContext.drawImage(this.baseImage, 0, 0, width, height);
         this.strokes.forEach(stroke => this.drawStroke(stroke));
         if (active) this.drawStroke(active);
+        this.context.fillStyle = '#fff';
+        this.context.fillRect(0, 0, width, height);
+        if (this.grid) this.drawGrid();
+        this.context.drawImage(this.layer, 0, 0);
+    }
+
+    // Passt die Zeichenfläche im Format der Leinwand (3:2) in den Container ein, damit die Skizze ohne
+    // Scrollen vollständig sichtbar ist. Die interne Auflösung bleibt, gespeicherte Striche passen weiter.
+    fitInto(container) {
+        const fit = () => {
+            const { clientWidth, clientHeight } = container;
+            if (!clientWidth || !clientHeight) return;
+            const ratio = this.canvas.width / this.canvas.height;
+            const width = Math.floor(Math.min(clientWidth, clientHeight * ratio));
+            this.canvas.style.width = `${width}px`;
+            this.canvas.style.height = `${Math.floor(width / ratio)}px`;
+        };
+        new ResizeObserver(fit).observe(container);
+        fit();
     }
 
     setTool(tool, color = this.color) { this.tool = tool; this.color = color; }

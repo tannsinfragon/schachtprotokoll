@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import {
-    backupStatus, createId, migrateLegacyRecord, newProject, newRecord, nextShaftNumber, validationHints, validationHintsProject
-} from '../js/model.js';
-import { jsonBlob, projectFilename } from '../js/export.js';
+    backupStatus, createId, migrateLegacyRecord, newProject, newRecord, validationHints, validationHintsProject
+} from '../src/lib/model.js';
+import { jsonBlob, projectFilename } from '../src/lib/export.js';
 
 function assert(condition, message) {
     if (!condition) throw new Error(message);
@@ -16,7 +16,6 @@ const records = [
     newRecord({ projectId: projectTwo.id, nummer: '099' })
 ];
 
-assert(nextShaftNumber(records, projectOne.id) === '011', 'Projektbezogene Nummerierung ist fehlerhaft.');
 const otherProjectDuplicate = newRecord({ projectId: projectTwo.id, nummer: '007' });
 assert(!validationHints(otherProjectDuplicate, [records[0], otherProjectDuplicate]).some(hint => hint.text.includes('bereits vorhanden')), 'Projektübergreifende Nummer wurde beanstandet.');
 
@@ -48,8 +47,8 @@ assert(backup.records.every(record => record.projectId), 'Projektzuordnung fehlt
 assert(projectFilename(projectOne, 'Backup', 'json').startsWith('P-1_Projekt_1_'), 'Projektdateiname ist fehlerhaft.');
 
 const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
-const html = read('../index.html');
-const app = read('../js/app.js');
+const html = read('../dist/index.html');
+const app = read('../src/lib/app.js');
 const ids = [...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
 const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
 assert(duplicateIds.length === 0, `Doppelte HTML-IDs: ${duplicateIds.join(', ')}`);

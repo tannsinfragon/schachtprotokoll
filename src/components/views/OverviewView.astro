@@ -1,0 +1,58 @@
+<section id="overview-view" class="view" hidden aria-labelledby="overview-title">
+    <div class="page-heading">
+        <div class="page-heading__start">
+            <div>
+                <button type="button" class="button button--ghost breadcrumb-button" data-action="show-projects">← Projekte</button>
+                <h1 id="overview-title">Schachtübersicht</h1>
+                <p id="project-context" class="eyebrow"></p>
+                <p id="overview-summary" class="page-subtitle">0 Schächte</p>
+            </div>
+        </div>
+        <div class="page-actions">
+            <button type="button" class="button button--quiet" data-action="edit-current-project">Projekt bearbeiten</button>
+            <button id="export-open" type="button" class="button button--quiet" data-action="open-export">Exportieren</button>
+            <button type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
+        </div>
+    </div>
+
+    <section id="backup-hint" class="backup-hint" role="status" hidden>
+        <span id="backup-hint-text"></span>
+        <button type="button" class="button button--primary" data-export="backup-zip">Jetzt sichern (ZIP)</button>
+    </section>
+
+    <section class="toolbar" aria-label="Suche und Filter">
+        <label class="search-field"><span class="sr-only">Schacht-Nr. suchen</span><input id="filter-search" type="search" placeholder="Schacht-Nr. suchen" autocomplete="off"></label>
+        <label><span class="sr-only">Sortierung</span><select id="list-sort"><option value="updatedAt-desc">Letzte Änderung – neueste</option><option value="updatedAt-asc">Letzte Änderung – älteste</option><option value="nummer-asc">Schacht-Nummer – aufsteigend</option><option value="nummer-desc">Schacht-Nummer – absteigend</option><option value="gemeinde-asc">Gemeinde – A–Z</option><option value="strasse-asc">Strasse – A–Z</option></select></label>
+        <button id="filter-toggle" type="button" class="button button--quiet" data-action="toggle-filters" aria-expanded="false" aria-controls="filter-panel">Filter <span id="filter-count" class="count" hidden>0</span></button>
+        <div id="filter-panel" class="filter-panel" hidden>
+            <label><span>Gemeinde</span><select id="filter-gemeinde"><option value="">Alle Gemeinden</option></select></label>
+            <label><span>Strasse</span><select id="filter-strasse"><option value="">Alle Strassen</option></select></label>
+            <label><span>Status</span><select id="filter-status"><option value="">Alle Status</option><option value="neu">Neu</option><option value="in_bearbeitung">In Bearbeitung</option><option value="exportiert">Exportiert</option></select></label>
+        </div>
+    </section>
+
+    <section id="selection-bar" class="selection-bar" hidden aria-label="Exportauswahl">
+        <span><strong id="selection-count">0</strong> ausgewählt</span>
+        <button type="button" class="button button--primary" data-action="open-export">Exportieren</button>
+        <button type="button" class="button button--quiet" data-action="move-selected">Verschieben</button>
+        <button type="button" class="button button--ghost" data-action="clear-selection">Auswahl aufheben</button>
+    </section>
+
+    <div id="records-empty" class="empty-state view-scroll">
+        <h2>Noch keine Schächte erfasst</h2>
+        <p>Mit «Schacht erfassen» oben rechts beginnt die Aufnahme des ersten Schachts.</p>
+    </div>
+
+    <div id="records-no-results" class="empty-state view-scroll" hidden>
+        <h2>Keine Treffer</h2>
+        <p>Kein Schacht entspricht der Suche und den aktiven Filtern.</p>
+        <button type="button" class="button button--primary" data-action="reset-filters">Filter zurücksetzen</button>
+    </div>
+
+    <div id="records-table-wrap" class="table-card view-scroll" hidden>
+        <table class="records-table">
+            <thead><tr><th class="select-column"><input id="select-all" type="checkbox" aria-label="Alle sichtbaren Schächte auswählen"></th><th>Schacht</th><th>Gemeinde / Strasse</th><th>Status</th><th>Letzte Änderung</th><th><span class="sr-only">Aktionen</span></th></tr></thead>
+            <tbody id="records-body"></tbody>
+        </table>
+    </div>
+</section>

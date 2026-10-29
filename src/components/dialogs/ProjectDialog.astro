@@ -1,0 +1,17 @@
+<dialog id="project-dialog" class="modal">
+    <form method="dialog" id="project-form" class="modal-card">
+        <div class="modal-heading"><div><p class="eyebrow">Projektdaten</p><h2 id="project-dialog-title">Projekt erstellen</h2></div><button type="button" class="icon-button" data-action="close-project-dialog" aria-label="Schliessen">×</button></div>
+        <input id="project-id" type="hidden">
+        <div class="form-grid form-grid--compact">
+            <label><span>Projektname *</span><input id="project-name" type="text" maxlength="160" required></label>
+            <label><span>Projektnummer</span><input id="project-nummer" type="text" maxlength="80"></label>
+            <label><span>Auftraggeber</span><input id="project-auftraggeber" type="text" maxlength="160"></label>
+            <label><span>Gemeinde</span><input id="project-gemeinde" type="text" maxlength="120"></label>
+            <label><span>Startdatum</span><input id="project-startdatum" type="date"></label>
+            <label><span>Enddatum</span><input id="project-enddatum" type="date"></label>
+            <label class="span-2"><span>Beschreibung</span><textarea id="project-beschreibung" rows="4" maxlength="2000"></textarea></label>
+        </div>
+        <div id="project-form-errors" class="review-hints" hidden></div>
+        <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-project-dialog">Abbrechen</button><button type="submit" class="button button--primary">Projekt speichern</button></div>
+    </form>
+</dialog>

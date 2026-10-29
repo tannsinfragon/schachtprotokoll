@@ -5,8 +5,8 @@ import {
     restoreTrashProject, restoreTrashRecord, settingGet, settingSet, trashAll, trashDelete
 } from './db.js';
 import {
-    backupStatus, createId, dataUrlToBlob, legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, nextShaftNumber,
-    normaliseProject, normaliseRecord, suggestionsFromRecord, validationHints, validationHintsProject
+    backupStatus, createId, dataUrlToBlob, legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord,
+    normaliseProject, normaliseRecord, numberLines, suggestionsFromRecord, validationHints, validationHintsProject
 } from './model.js';
 import { SketchPad } from './sketch.js';
 import {
@@ -21,7 +21,7 @@ const state = {
     projects: [], projectTrash: [], records: [], trash: [], currentProject: null, current: null,
     currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
     autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
-    cameraStream: null, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
+    cameraStream: null, cameraShots: [], capturing: false, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
     confirmResolve: null, backups: {}, view: null, routing: false
 };
 
@@ -267,7 +267,7 @@ async function createRecord() {
     const record = newRecord({
         projectId: state.currentProject.id,
         suggestions: { ...suggestions, gemeinde: state.currentProject.gemeinde || suggestions.gemeinde || '' },
-        enabledSections: preset, nummer: nextShaftNumber(state.records, state.currentProject.id)
+        enabledSections: preset
     });
     await recordPut(record);
     state.records.push(record);
@@ -275,11 +275,13 @@ async function createRecord() {
 }
 
 // Feldablauf: Der aktuelle Schacht ist per Autosave gespeichert; createRecord sichert den letzten Stand
-// und übernimmt Gemeinde, Strasse und Visum als Vorschlag für den nächsten Schacht.
+// und übernimmt Gemeinde, Strasse und Visum als Vorschlag. Die Schacht-Nummer bleibt leer: Sie enthält
+// oft Buchstaben (z. B. «K12a») und folgt im Feld keiner festen Reihe.
 async function createNextRecord() {
     const previous = state.current?.allgemein?.nummer;
     await createRecord();
-    toast(`${previous ? `Schacht ${previous}` : 'Schacht'} gespeichert – weiter mit Schacht ${state.current?.allgemein?.nummer || 'ohne Nummer'}.`);
+    toast(`${previous ? `Schacht ${previous}` : 'Schacht'} gespeichert – neuer Schacht.`);
+    $('#allgemein-nummer').focus();
 }
 
 async function openRecord(id) {
@@ -295,23 +297,7 @@ async function openRecord(id) {
     view('form');
 }
 
-// Ersetzt die Beschriftung eines select[data-segmented] durch eine Gruppe von Segment-Buttons. Das select
-// bleibt versteckt im Formular und ist weiter die Datenquelle: fillForm, Leitungsdialog und Autosave lesen
-// und schreiben nur das select; syncSegmented überträgt den Wert in die Buttons.
-function enhanceSegmented() {
-    $$('select[data-segmented]').forEach(select => {
-        const label = select.closest('label');
-        const name = `segmented-${select.dataset.field || select.id}`;
-        const options = [...select.options].filter(option => option.value !== '');
-        const fieldset = document.createElement('fieldset');
-        fieldset.className = 'segmented-field';
-        fieldset.innerHTML = `<legend>${escapeHtml(label.querySelector('span').textContent)}</legend><div class="segmented">${options.map(option => `<label class="segmented__option"><input type="radio" name="${escapeHtml(name)}" value="${escapeHtml(option.value)}" data-segmented-option><span>${escapeHtml(option.textContent)}</span></label>`).join('')}</div>`;
-        select.tabIndex = -1;
-        label.replaceWith(fieldset);
-        fieldset.append(select);
-    });
-}
-
+// Segment-Buttons rendert SegmentedField.astro beim Build; das versteckte select bleibt die Datenquelle.
 function segmentedSelect(input) { return input.closest('.segmented-field').querySelector('select[data-segmented]'); }
 
 function setSegmentedValue(input, value) {
@@ -491,6 +477,7 @@ const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const ICON_EDIT = icon('M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z');
 const ICON_LEFT = icon('M15 18l-6-6 6-6');
 const ICON_RIGHT = icon('M9 18l6-6-6-6');
+const ICON_MOVE = icon('M5 12h14M13 6l6 6-6 6');
 const ICON_DELETE = icon('M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6h16ZM10 11v6M14 11v6');
 
 function renderProjects() {
@@ -515,7 +502,7 @@ function renderProjects() {
         const metaHtml = (metaLines.length ? metaLines : ['Keine weiteren Angaben'])
             .map(line => `<span class="truncate">${escapeHtml(line)}</span>`).join('');
         return `<article class="project-card">
-            <button class="project-card__open" data-project-action="open" data-id="${project.id}" type="button" aria-label="Projekt ${name} öffnen">
+            <button class="project-card__open" data-open="project" data-id="${project.id}" type="button" aria-label="Projekt ${name} öffnen">
                 <span class="project-card__number truncate">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</span>
                 <h2 class="truncate">${name}</h2>
                 <span class="project-card__meta">${metaHtml}</span>
@@ -670,7 +657,8 @@ function renderOverview() {
     renderBackupHint();
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
-        return `<tr><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${escapeHtml(data.nummer || 'ohne Nummer')} auswählen"></td><td><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><button class="button button--quiet" type="button" data-record-action="open" data-id="${record.id}">Öffnen</button><button class="button button--quiet" type="button" data-record-action="move" data-id="${record.id}">Verschieben</button><button class="button button--danger" type="button" data-record-action="delete" data-id="${record.id}">Löschen</button></div></td></tr>`;
+        const number = escapeHtml(data.nummer || 'ohne Nummer');
+        return `<tr data-open="record" data-id="${record.id}"><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${number} auswählen"></td><td><button type="button" class="record-open" data-open-trigger aria-label="Schacht ${number} öffnen"><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></button></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><button class="icon-button" type="button" data-record-action="move" data-id="${record.id}" aria-label="Schacht ${number} verschieben" title="Verschieben">${ICON_MOVE}</button><button class="icon-button button--danger" type="button" data-record-action="delete" data-id="${record.id}" aria-label="Schacht ${number} löschen" title="Löschen">${ICON_DELETE}</button></div></td></tr>`;
     }).join('');
     $('#select-all').checked = state.filteredRecords.length > 0 && state.filteredRecords.every(record => state.selected.has(record.id));
     renderFilterToggle();
@@ -766,13 +754,14 @@ function renderLines() {
     const lines = state.current?.leitungen || [];
     $('#lines-empty').hidden = lines.length > 0;
     $('#lines-wrap').hidden = lines.length === 0;
-    $('#lines-body').innerHTML = lines.map((line, index) => `<tr><td>${index + 1}</td><td>${escapeHtml(line.richtung)}</td><td>${escapeHtml(line.tiefe)}</td><td>${escapeHtml(line.profil)}</td><td>${escapeHtml(line.material)}</td><td>${escapeHtml(line.nennweite)}</td><td>${escapeHtml(line.funktion)}</td><td><div class="record-actions"><button type="button" class="button button--quiet" data-line-action="edit" data-id="${line.id}">Bearbeiten</button><button type="button" class="button button--danger" data-line-action="delete" data-id="${line.id}">Löschen</button></div></td></tr>`).join('');
+    // Die ganze Zeile öffnet den Leitungsdialog (Tippen bzw. Doppelklick); die Icons bleiben als feste Spalte rechts sichtbar.
+    $('#lines-body').innerHTML = lines.map(line => {
+        const label = `Leitung ${escapeHtml(line.nr || 'ohne Richtung')}`;
+        return `<tr data-open="line" data-id="${line.id}"><td><strong>${escapeHtml(line.nr || '–')}</strong></td><td>${escapeHtml(line.richtung)}</td><td>${escapeHtml(line.tiefe)}</td><td>${escapeHtml(line.profil)}</td><td>${escapeHtml(line.material)}</td><td>${escapeHtml(line.nennweite)}</td><td>${escapeHtml(line.funktion)}</td><td class="lines-actions"><div class="record-actions"><button type="button" class="icon-button" data-line-action="edit" data-id="${line.id}" aria-label="${label} bearbeiten" title="Bearbeiten">${ICON_EDIT}</button><button type="button" class="icon-button button--danger" data-line-action="delete" data-id="${line.id}" aria-label="${label} löschen" title="Löschen">${ICON_DELETE}</button></div></td></tr>`;
+    }).join('');
 }
 
 function renderConditions() {
-    if (!$('#condition-groups').children.length) {
-        $('#condition-groups').innerHTML = ZUSTAND_GRUPPEN.map(([key, label, options]) => `<section class="condition-group"><h3>${escapeHtml(label)}</h3><div class="condition-options">${options.map(option => `<label><input type="checkbox" data-condition-group="${key}" value="${option}"> ${escapeHtml(OPTION_LABELS[option] || option)}</label>`).join('')}</div></section>`).join('');
-    }
     $$('[data-condition-group]').forEach(input => { input.checked = (state.current?.zustandspruefung?.gruppen?.[input.dataset.conditionGroup] || []).includes(input.value); });
     $$('input[name="damage-level"]').forEach(input => { input.checked = input.value === (state.current?.zustandspruefung?.schadenstufe || ''); });
 }
@@ -810,7 +799,7 @@ function reviewStepBody(step) {
     const fields = stepFieldValues(step.number);
     const parts = [];
     if (step.id === 'leitungen' && record.leitungen.length) {
-        parts.push(`<ol class="review-lines">${record.leitungen.map(line => `<li>${escapeHtml([line.richtung, line.tiefe && `${line.tiefe} m`, line.profil, line.material, line.nennweite && `NW ${line.nennweite}`, line.funktion].filter(Boolean).join(' · ') || 'Ohne Angaben')}</li>`).join('')}</ol>`);
+        parts.push(`<ul class="review-lines">${record.leitungen.map(line => `<li><strong>${escapeHtml(line.nr || '–')}</strong> ${escapeHtml([line.richtung, line.tiefe && `${line.tiefe} m`, line.profil, line.material, line.nennweite && `NW ${line.nennweite}`, line.funktion].filter(Boolean).join(' · ') || 'Ohne Angaben')}</li>`).join('')}</ul>`);
     }
     if (step.id === 'zustand') {
         const groups = record.zustandspruefung?.gruppen || {};
@@ -855,7 +844,7 @@ function saveLine() {
     ['richtung', 'tiefe', 'profil', 'material', 'nennweite', 'funktion', 'art', 'betrieb', 'hydraulik', 'notiz'].forEach(key => { line[key] = $(`#line-${key}`).value.trim(); });
     const index = state.current.leitungen.findIndex(item => item.id === id);
     if (index >= 0) state.current.leitungen[index] = line; else state.current.leitungen.push(line);
-    state.current.leitungen.forEach((item, itemIndex) => { item.nr = String(itemIndex + 1); });
+    state.current.leitungen = numberLines(state.current.leitungen);
     $('#line-dialog').close();
     renderLines();
     markEdited();
@@ -864,7 +853,7 @@ function saveLine() {
 async function deleteLine(id) {
     if (!await askConfirmation({ title: 'Leitung löschen', message: 'Die Leitung wird aus diesem Schacht entfernt.', confirmLabel: 'Leitung löschen' })) return;
     state.current.leitungen = state.current.leitungen.filter(line => line.id !== id);
-    state.current.leitungen.forEach((line, index) => { line.nr = String(index + 1); });
+    state.current.leitungen = numberLines(state.current.leitungen);
     renderLines(); markEdited();
 }
 
@@ -884,10 +873,19 @@ function movePhoto(id, direction) {
     renderPhotos(); markEdited();
 }
 
+// Ohne Auflösungsvorgabe liefern viele Android-Geräte nur 640×480. ideal statt min: Kameras mit
+// weniger Auflösung starten trotzdem, mit ihrer höchsten möglichen.
+const CAMERA_CONSTRAINTS = { video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } }, audio: false };
+
 async function openCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) { $('#camera-fallback').click(); return; }
+    // getUserMedia gibt es nur in sicheren Kontexten (HTTPS, localhost); über http im LAN bleibt die Kamera-App des Systems.
+    if (!navigator.mediaDevices?.getUserMedia) {
+        if (window.isSecureContext === false) toast('Direkte Kamera nur über HTTPS – die Kamera-App des Geräts wird geöffnet.');
+        $('#camera-fallback').click();
+        return;
+    }
     try {
-        state.cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        state.cameraStream = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
         $('#camera-video').srcObject = state.cameraStream;
         $('#camera-dialog').showModal();
     } catch (error) {
@@ -896,16 +894,51 @@ async function openCamera() {
     }
 }
 
+// Der Kamera-Dialog sammelt eine Serie: Jede Aufnahme landet in der Leiste unten, erst «n Fotos einfügen»
+// übernimmt sie in den Schacht. Schliessen ohne Einfügen verwirft die Serie.
 function closeCamera() {
     state.cameraStream?.getTracks().forEach(track => track.stop());
     state.cameraStream = null;
+    state.cameraShots.forEach(shot => URL.revokeObjectURL(shot.url));
+    state.cameraShots = [];
+    renderCameraShots();
     $('#camera-video').srcObject = null;
     if ($('#camera-dialog').open) $('#camera-dialog').close();
 }
 
+function renderCameraShots() {
+    const shots = state.cameraShots;
+    $('#camera-shots').hidden = shots.length === 0;
+    $('#camera-shots').innerHTML = shots.map((shot, index) => `<button type="button" class="camera-shot" data-camera-shot="${index}" aria-label="Foto ${index + 1} verwerfen" title="Verwerfen"><img src="${shot.url}" alt=""></button>`).join('');
+    $('#camera-done').disabled = shots.length === 0;
+    $('#camera-done').textContent = shots.length ? `${shots.length} ${shots.length === 1 ? 'Foto' : 'Fotos'} einfügen` : 'Einfügen';
+}
+
+async function cancelCamera() {
+    const count = state.cameraShots.length;
+    if (count && !await askConfirmation({ title: 'Aufnahmen verwerfen', message: `${count} ${count === 1 ? 'Foto wird' : 'Fotos werden'} nicht eingefügt.`, confirmLabel: 'Verwerfen' })) return;
+    closeCamera();
+}
+
+async function finishCamera() {
+    const files = state.cameraShots.map(shot => shot.file);
+    closeCamera();
+    if (files.length) await addPhotoFiles(files);
+}
+
 async function capturePhoto() {
     const track = state.cameraStream?.getVideoTracks()[0];
-    if (!track) return;
+    if (!track || state.capturing) return;
+    // takePhoto braucht auf Android bis zu einer Sekunde; ein zweites Auslösen in dieser Zeit wird ignoriert.
+    state.capturing = true;
+    $('#camera-shutter').disabled = true;
+    $('#camera-flash').classList.remove('is-flashing');
+    void $('#camera-flash').offsetWidth;
+    $('#camera-flash').classList.add('is-flashing');
+    try { await takeCameraShot(track); } finally { state.capturing = false; $('#camera-shutter').disabled = false; }
+}
+
+async function takeCameraShot(track) {
     let blob;
     if ('ImageCapture' in window) {
         try { blob = await new ImageCapture(track).takePhoto(); } catch (error) { console.warn('ImageCapture-Fallback:', error); }
@@ -917,8 +950,10 @@ async function capturePhoto() {
         canvas.getContext('2d').drawImage(video, 0, 0);
         blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .95));
     }
-    if (blob) await addPhotoFiles([new File([blob], `kamera_${Date.now()}.${blob.type.includes('png') ? 'png' : 'jpg'}`, { type: blob.type })]);
-    closeCamera();
+    if (!blob || !state.cameraStream) return;
+    const file = new File([blob], `kamera_${Date.now()}.${blob.type.includes('png') ? 'png' : 'jpg'}`, { type: blob.type });
+    state.cameraShots.push({ file, url: URL.createObjectURL(file) });
+    renderCameraShots();
 }
 
 async function importNextRecord(raw, { projectId = raw?.projectId, preserveId = false } = {}) {
@@ -1009,13 +1044,21 @@ async function previewPdf(records) {
     state.previewBlob = blob;
     state.previewFilename = projectFilename(state.currentProject, 'Schachtprotokolle', 'pdf');
     state.previewUrl = URL.createObjectURL(blob);
-    $('#pdf-frame').src = state.previewUrl;
+    // ?pdfjs erzwingt die Canvas-Vorschau zum Prüfen am Desktop.
+    const inline = navigator.pdfViewerEnabled !== false && !new URLSearchParams(location.search).has('pdfjs');
+    $('#pdf-frame').hidden = !inline;
+    $('#pdf-pages').hidden = inline;
     $('#pdf-dialog').showModal();
+    if (inline) { $('#pdf-frame').src = state.previewUrl; return; }
+    $('#pdf-pages').textContent = 'Vorschau wird erstellt …';
+    const { renderPdfPages } = await import('./pdf-preview.js');
+    await renderPdfPages(blob, $('#pdf-pages'));
 }
 
 function closePdfPreview() {
     if ($('#pdf-dialog').open) $('#pdf-dialog').close();
     $('#pdf-frame').src = 'about:blank';
+    $('#pdf-pages').replaceChildren();
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
     state.previewUrl = null;
 }
@@ -1077,7 +1120,38 @@ async function purgeProject(id) {
     await purgeTrashProject(id); await refreshData(); renderTrash(); toast('Projekt und zugehörige Schächte endgültig gelöscht.');
 }
 
+// Öffnen von Projekten, Schächten und Leitungen: Mit der Maus markiert ein Klick und ein Doppelklick
+// öffnet; Touch und Stift öffnen mit einem Tippen, die Tastatur (Enter, detail 0) ebenfalls direkt.
+let lastPointerType = '';
+
+// Das Element mit data-open unter dem Ziel – ausser das Ziel ist ein eigenes Bedienelement darin
+// (Checkbox, Aktions-Icon); data-open-trigger markiert den Button, der das Öffnen selbst auslöst.
+function openTarget(target) {
+    const item = target.closest('[data-open]');
+    if (!item) return null;
+    const control = target.closest('input, select, textarea, label, button, a');
+    if (control && control !== item && item.contains(control) && !control.matches('[data-open-trigger]')) return null;
+    return item;
+}
+
+function openItem(item) {
+    const { open, id } = item.dataset;
+    if (open === 'project') return openProject(id);
+    if (open === 'record') return openRecord(id);
+    if (open === 'line') return openLineDialog(state.current.leitungen.find(line => line.id === id));
+}
+
+function highlightItem(item) {
+    item.parentElement.closest('.projects-grid, tbody')?.querySelectorAll('.is-highlighted').forEach(element => element.classList.remove('is-highlighted'));
+    item.classList.add('is-highlighted');
+}
+
 function bindEvents() {
+    document.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; }, true);
+    document.addEventListener('dblclick', event => {
+        const item = openTarget(event.target);
+        if (item) { window.getSelection?.()?.removeAllRanges(); openItem(item); }
+    });
     $('#confirm-form').addEventListener('submit', event => {
         event.preventDefault();
         resolveConfirmation(event.submitter?.value === 'confirm');
@@ -1087,6 +1161,8 @@ function bindEvents() {
         resolveConfirmation(false);
     });
     $('#camera-dialog').addEventListener('close', closeCamera);
+    // Esc bzw. Zurück-Geste: Mit Aufnahmen in der Leiste erst nachfragen statt sie stillschweigend zu verwerfen.
+    $('#camera-dialog').addEventListener('cancel', event => { if (state.cameraShots.length) { event.preventDefault(); cancelCamera(); } });
     document.addEventListener('click', async event => {
         // Ein Tap auf das bereits gewählte Segment hebt die Auswahl auf (wie «–» in der Auswahlliste).
         // Der click läuft vor change: Das select hält hier noch den bisherigen Wert.
@@ -1120,7 +1196,8 @@ function bindEvents() {
         if (action === 'close-line-dialog') return $('#line-dialog').close();
         if (action === 'open-gallery') return $('#gallery-input').click();
         if (action === 'open-camera') return openCamera();
-        if (action === 'close-camera') return closeCamera();
+        if (action === 'close-camera') return cancelCamera();
+        if (action === 'camera-done') return finishCamera();
         if (action === 'capture-photo') return capturePhoto();
         if (action === 'close-pdf-preview') return closePdfPreview();
         if (action === 'download-preview-pdf' && state.previewBlob) { downloadBlob(state.previewBlob, state.previewFilename || `Schachtprotokolle_${dateStamp()}.pdf`); return; }
@@ -1128,12 +1205,15 @@ function bindEvents() {
         if (step) return goToStep(Number(step));
         const exportButton = event.target.closest('[data-export]');
         if (exportButton) return runExport(exportButton.dataset.export);
+        const openable = openTarget(event.target);
+        if (openable) {
+            if (event.detail === 0 || lastPointerType !== 'mouse') return openItem(openable);
+            return highlightItem(openable);
+        }
         const recordButton = event.target.closest('[data-record-action]');
-        if (recordButton?.dataset.recordAction === 'open') return openRecord(recordButton.dataset.id);
         if (recordButton?.dataset.recordAction === 'move') return openMoveDialog([recordButton.dataset.id]);
         if (recordButton?.dataset.recordAction === 'delete') return deleteRecord(recordButton.dataset.id);
         const projectButton = event.target.closest('[data-project-action]');
-        if (projectButton?.dataset.projectAction === 'open') return openProject(projectButton.dataset.id);
         if (projectButton?.dataset.projectAction === 'edit') return openProjectDialog(state.projects.find(project => project.id === projectButton.dataset.id), false);
         if (projectButton?.dataset.projectAction === 'delete') return deleteProject(projectButton.dataset.id);
         const trashButton = event.target.closest('[data-trash-action]');
@@ -1154,6 +1234,12 @@ function bindEvents() {
                 renderPhotos(); markEdited();
             }
             return;
+        }
+        const cameraShot = event.target.closest('[data-camera-shot]');
+        if (cameraShot) {
+            const [shot] = state.cameraShots.splice(Number(cameraShot.dataset.cameraShot), 1);
+            if (shot) URL.revokeObjectURL(shot.url);
+            return renderCameraShots();
         }
         const sketchTool = event.target.closest('[data-sketch-tool]');
         if (sketchTool) {
@@ -1244,18 +1330,29 @@ function updateOnlineStatus() { $('#offline-banner').hidden = navigator.onLine; 
 // freizulegen – auch wenn html/body nicht scrollen. Nach dem Schliessen der Tastatur kann die
 // Seite versetzt stehen bleiben (leerer Streifen unten, Fusszeile abgeschnitten). Nur im festen
 // Layout (html overflow:hidden) zurücksetzen; im Telefon-Layout scrollt das Dokument regulär.
+// Android Chrome verkleinert mit interactive-widget=resizes-content stattdessen das Layout; das
+// fokussierte Feld kann dann unter dem neuen unteren Rand liegen und wird in die Mitte geholt.
 function bindViewportReset() {
     const viewport = window.visualViewport;
     if (!viewport) return;
+    const revealFocus = () => {
+        const field = document.activeElement;
+        if (!field?.matches?.('input, select, textarea') || !field.closest('.view-scroll, dialog')) return;
+        const { top, bottom } = field.getBoundingClientRect();
+        if (top < 0 || bottom > viewport.height) field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
     viewport.addEventListener('resize', () => {
+        revealFocus();
         const keyboardClosed = viewport.height + 1 >= window.innerHeight;
-        if (!keyboardClosed || window.scrollY === 0) return;
-        if (getComputedStyle(document.documentElement).overflow === 'hidden') window.scrollTo(0, 0);
+        if (keyboardClosed && window.scrollY !== 0 && getComputedStyle(document.documentElement).overflow === 'hidden') window.scrollTo(0, 0);
     });
+    // Die Tastatur erscheint erst nach dem Fokus; ein zweiter Blick nach dem Umbau des Layouts.
+    document.addEventListener('focusin', () => setTimeout(revealFocus, 300));
 }
 
 async function registerServiceWorker() {
-    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    // Unter «astro dev» kein Service Worker: Er würde den Entwicklungsstand cachen und es gibt keinen Build-Manifest.
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:' || import.meta.env?.DEV) return;
     try {
         // Entwicklung ohne Cache: index.html?nosw entfernt eine bestehende Registrierung,
         // damit kein veralteter Cache-Stand weiter ausgeliefert wird.
@@ -1281,7 +1378,7 @@ async function init() {
         $('#list-sort').value = await settingGet('listSort', 'updatedAt-desc');
         state.backups = await settingGet('backups', {});
         state.sketch = new SketchPad($('#sketch-canvas'), markEdited);
-        enhanceSegmented();
+        state.sketch.fitInto($('#sketch-stage'));
         bindEvents();
         updateOnlineStatus();
         $('#insecure-banner').hidden = window.isSecureContext !== false;

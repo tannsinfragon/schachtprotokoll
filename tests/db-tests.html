@@ -10,9 +10,9 @@
 import {
     importProjectData, moveProjectToTrash, moveRecordToTrash, openDatabase, projectPut, projectsAll,
     projectTrashAll, purgeTrashProject, recordPut, recordsByProject, restoreTrashProject, trashAll
-} from '../js/db.js';
-import { DB_NAME, DB_OPEN_TIMEOUT_MS, DB_VERSION } from '../js/config.js';
-import { newProject, newRecord } from '../js/model.js';
+} from '../src/lib/db.js';
+import { DB_NAME, DB_OPEN_TIMEOUT_MS, DB_VERSION } from '../src/lib/config.js';
+import { newProject, newRecord } from '../src/lib/model.js';
 import { finish, test } from './harness.js';
 
 const NAME = 'Datenbanktest (automatisch)';

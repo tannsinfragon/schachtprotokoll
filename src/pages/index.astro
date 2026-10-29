@@ -1,0 +1,27 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+import ProjectsView from '../components/views/ProjectsView.astro';
+import OverviewView from '../components/views/OverviewView.astro';
+import TrashView from '../components/views/TrashView.astro';
+import FormView from '../components/views/FormView.astro';
+import LineDialog from '../components/dialogs/LineDialog.astro';
+import ProjectDialog from '../components/dialogs/ProjectDialog.astro';
+import SmallDialogs from '../components/dialogs/SmallDialogs.astro';
+import MediaDialogs from '../components/dialogs/MediaDialogs.astro';
+---
+<AppShell>
+    <main>
+        <ProjectsView />
+        <OverviewView />
+        <TrashView />
+        <FormView />
+    </main>
+
+    <LineDialog />
+    <ProjectDialog />
+    <SmallDialogs />
+    <MediaDialogs />
+
+    <input id="import-input" type="file" accept="application/json,.json" hidden>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</AppShell>

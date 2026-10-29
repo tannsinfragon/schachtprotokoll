@@ -1,0 +1,19 @@
+{
+  "name": "schachtprotokoll-next",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean:appledouble": "node scripts/clean-appledouble.mjs",
+    "predev": "npm run clean:appledouble",
+    "dev": "astro dev",
+    "prebuild": "npm run clean:appledouble",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "npm run build && node tests/node-tests.mjs && node tests/run-browser-tests.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.4.4",
+    "pdfjs-dist": "^6.4.299"
+  }
+}

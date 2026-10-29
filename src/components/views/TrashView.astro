@@ -1,0 +1,13 @@
+<section id="trash-view" class="view" hidden aria-labelledby="trash-title">
+    <div class="page-heading">
+        <div class="page-heading__start">
+            <div><p id="trash-retention" class="eyebrow">30 Tage Aufbewahrung</p><h1 id="trash-title">Papierkorb</h1><p class="page-subtitle">Gelöschte Datensätze werden automatisch endgültig entfernt.</p></div>
+        </div>
+        <button type="button" class="button button--quiet" data-action="show-projects">Zur Projektübersicht</button>
+    </div>
+    <div id="trash-empty" class="empty-state view-scroll"><div class="empty-symbol" aria-hidden="true">□</div><h2>Papierkorb ist leer</h2></div>
+    <div class="view-scroll">
+        <section id="trash-projects-section"><h2>Projekte</h2><div id="project-trash-list" class="trash-list"></div></section>
+        <section id="trash-records-section"><h2>Schächte</h2><div id="trash-list" class="trash-list"></div></section>
+    </div>
+</section>

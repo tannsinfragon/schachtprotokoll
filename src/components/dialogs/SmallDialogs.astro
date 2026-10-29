@@ -1,0 +1,38 @@
+<dialog id="move-dialog" class="modal">
+    <form method="dialog" id="move-form" class="modal-card modal-card--small">
+        <div class="modal-heading"><div><p class="eyebrow">Projektzuordnung</p><h2>Schächte verschieben</h2></div><button type="button" class="icon-button" data-action="close-move-dialog" aria-label="Schliessen">×</button></div>
+        <p id="move-summary" class="page-subtitle"></p>
+        <label><span>Zielprojekt</span><select id="move-project" required></select></label>
+        <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-move-dialog">Abbrechen</button><button type="submit" class="button button--primary">Verschieben</button></div>
+    </form>
+</dialog>
+
+<dialog id="record-project-dialog" class="modal">
+    <form method="dialog" id="record-project-form" class="modal-card modal-card--small">
+        <div class="modal-heading"><div><p class="eyebrow">Neuer Schacht</p><h2>Projekt auswählen</h2></div><button type="button" class="icon-button" data-action="close-record-project-dialog" aria-label="Schliessen">×</button></div>
+        <label><span>Zielprojekt</span><select id="record-project" required></select></label>
+        <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-record-project-dialog">Abbrechen</button><button type="submit" class="button button--primary">Schacht erfassen</button></div>
+    </form>
+</dialog>
+
+<dialog id="export-dialog" class="modal" aria-labelledby="export-dialog-title" aria-describedby="export-scope">
+    <div class="modal-card modal-card--small">
+        <div class="modal-heading"><div><p id="export-scope" class="eyebrow">Ganzes Projekt</p><h2 id="export-dialog-title">Exportieren</h2></div><button type="button" class="icon-button" data-action="close-export" aria-label="Schliessen">×</button></div>
+        <div class="export-options">
+            <button type="button" class="button button--primary" data-export="zip">ZIP komplett</button>
+            <button type="button" class="button button--quiet" data-export="pdf-preview">PDF-Vorschau</button>
+            <button type="button" class="button button--quiet" data-export="pdf-combined">Sammel-PDF</button>
+            <button type="button" class="button button--quiet" data-export="pdf-separate">PDF einzeln (ZIP)</button>
+            <button type="button" class="button button--quiet" data-export="xlsx">Excel</button>
+            <button type="button" class="button button--quiet" data-export="json">JSON-Backup</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog id="confirm-dialog" class="modal" aria-labelledby="confirm-dialog-title">
+    <form method="dialog" id="confirm-form" class="modal-card modal-card--small">
+        <div class="modal-heading"><div><p class="eyebrow">Bestätigung</p><h2 id="confirm-dialog-title">Aktion bestätigen</h2></div><button type="submit" class="icon-button" value="cancel" aria-label="Abbrechen">×</button></div>
+        <p id="confirm-dialog-message" class="page-subtitle"></p>
+        <div class="modal-actions"><button type="submit" class="button button--quiet" value="cancel" autofocus>Abbrechen</button><button id="confirm-dialog-submit" type="submit" class="button button--danger" value="confirm">Bestätigen</button></div>
+    </form>
+</dialog>

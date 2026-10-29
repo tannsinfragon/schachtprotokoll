@@ -1,0 +1,16 @@
+---
+const colors = [['#000000', 'Schwarz'], ['#e53935', 'Rot'], ['#1e88e5', 'Blau'], ['#43a047', 'Grün']];
+---
+<section class="form-step sketch-step" data-step="6" hidden aria-labelledby="step-title-6">
+    <div class="step-heading"><div><h2 id="step-title-6">Skizze</h2><p>Leitungsverlauf und Besonderheiten</p></div></div>
+    <div class="sketch-toolbar" role="toolbar" aria-label="Skizzenwerkzeuge">
+        {colors.map(([color, label], index) => <button type="button" class:list={['tool-button', { 'is-active': index === 0 }]} data-sketch-tool="pen" data-color={color}>{label}</button>)}
+        <button type="button" class="tool-button" data-sketch-tool="eraser">Radiergummi</button>
+        <button type="button" class="tool-button tool-button--icon" data-sketch-action="undo" aria-label="Rückgängig" title="Rückgängig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button type="button" class="tool-button tool-button--icon" data-sketch-action="redo" aria-label="Wiederherstellen" title="Wiederherstellen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+        <label class="tool-toggle"><input id="sketch-grid" type="checkbox" checked> Raster</label>
+        <button type="button" class="tool-button tool-button--danger" data-sketch-action="clear">Neu beginnen</button>
+    </div>
+    <div id="sketch-stage" class="sketch-stage"><canvas id="sketch-canvas" class="sketch-canvas" width="900" height="600" aria-label="Zeichenfläche"></canvas></div>
+    <label class="sketch-description"><span>Skizzenbeschreibung</span><textarea data-field="skizze.description" rows="1" maxlength="1000"></textarea></label>
+</section>

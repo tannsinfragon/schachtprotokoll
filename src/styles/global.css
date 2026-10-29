@@ -68,15 +68,9 @@
     --shadow: var(--shadow-md);
     --shadow-overlay: 0 16px 40px rgba(7, 17, 22, .22);
     --control-height: 44px;
-    --content-max: 1540px;
+    --content-max: 1880px;
 }
 
-@font-face { font-family: 'Klint for BKW'; src: url('./assets/fonts/KlintforBKW-Regular.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Klint for BKW'; src: url('./assets/fonts/KlintforBKW-Bold.ttf') format('truetype'); font-style: normal; font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-Regular.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-Medium.ttf') format('truetype'); font-style: normal; font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-SemiBold.ttf') format('truetype'); font-style: normal; font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-Bold.ttf') format('truetype'); font-style: normal; font-weight: 700; font-display: swap; }
 
 * { box-sizing: border-box; }
 html { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
@@ -111,6 +105,8 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
 .button--danger { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); color: var(--danger); }
 .button--danger:hover { background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
 .icon-button { display: inline-grid; width: var(--control-height); padding: 0; place-items: center; font-size: 1.2rem; }
+/* Kein Doppeltipp-Zoom auf Bedienelementen: Android wartet sonst auf ein zweites Tippen, und Doppelklick zum Öffnen löst Zoom aus. */
+button, summary, label, .project-card, .records-table tr, .lines-table tr { touch-action: manipulation; }
 .icon-button svg { width: 18px; height: 18px; }
 .count { display: inline-grid; min-width: 19px; min-height: 19px; margin-left: 4px; padding: 1px 5px; place-items: center; border-radius: 10px; background: var(--surface-strong); font-size: .72rem; }
 
@@ -163,6 +159,12 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 .record-number { display: block; color: var(--ink); font-size: 1.04rem; }
 .record-meta { color: var(--muted); font-size: .8rem; }
 .record-actions { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+/* Zeilen und Karten öffnen per Doppelklick (Maus) bzw. Tippen; ein Einfachklick markiert. */
+[data-open] { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.record-open { display: grid; justify-items: start; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.record-open:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 42%, transparent); outline-offset: 2px; border-radius: 4px; }
+tbody tr.is-highlighted td { background: color-mix(in srgb, var(--brand) 10%, var(--surface)); }
+.project-card__open.is-highlighted { background: color-mix(in srgb, var(--brand) 10%, var(--surface)); box-shadow: inset 3px 0 0 var(--brand); }
 .record-actions .button { min-height: var(--control-height); padding: 6px 10px; font-size: .82rem; }
 .breadcrumb-button { min-height: var(--control-height); margin: 0 0 2px -10px; padding: 4px 10px; }
 .project-search { display: block; }
@@ -261,10 +263,15 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 #step-position span.is-active { width: 18px; border-radius: 4px; background: var(--brand); }
 
 .inline-empty { padding: 32px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); text-align: center; }
-.lines-table { min-width: 850px; }
+.lines-table td:first-child { white-space: nowrap; }
+/* Aktionen bleiben rechts sichtbar, auch wenn die Tabelle auf schmalen Tablets horizontal scrollt. */
+.lines-actions { position: sticky; right: 0; width: 1%; background: var(--surface); box-shadow: -1px 0 0 var(--line); }
 .lines-table th, .lines-table td { padding: 10px 12px; font-size: .82rem; }
-.condition-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-.condition-group { display: grid; align-content: start; gap: 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; }
+/* Eine Zeile pro Art: Bezeichnung links in fester Spalte, Optionen rechts nebeneinander. */
+.condition-groups { display: grid; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.condition-group { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: 2px 16px; padding: 3px 12px; border-bottom: 1px solid var(--line); }
+.condition-group:nth-child(even) { background: var(--surface-soft); }
+.condition-group:last-child { border-bottom: 0; }
 .condition-group h3 { margin: 0; font-size: .9rem; }
 .condition-options { display: flex; flex-wrap: wrap; gap: 2px 16px; }
 .condition-options label, .tool-toggle, .section-toggle-bar label { display: flex; align-items: center; gap: 7px; color: var(--ink); font-size: .82rem; font-weight: 500; }
@@ -273,6 +280,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 .section-toggle-bar input { width: 18px; }
 .damage-level { margin-top: 10px; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 7px; }
 .damage-level > legend { padding: 0 8px; }
+.damage-level__note { margin: 0 0 2px; color: var(--muted); font-size: var(--text-sm); font-style: italic; }
 .damage-level .segmented__option { flex: 1 1 0; }
 
 .sketch-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -282,7 +290,14 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 .tool-button.is-active { border-color: var(--brand); background: var(--surface-strong); color: var(--brand); }
 .tool-button--danger { margin-left: auto; color: var(--danger); }
 .tool-toggle { padding: 7px 10px; }
-.sketch-canvas { display: block; width: min(100%, calc((100dvh - 400px) * 1.5)); min-width: min(100%, 480px); aspect-ratio: 3 / 2; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; touch-action: none; }
+/* Skizze ohne Scrollen: Der Schritt füllt den Viewport, die Bühne nimmt die Resthöhe, SketchPad.fitInto()
+   passt das Canvas (3:2) darin ein. Absolut positioniert, damit die Canvasgrösse die Bühne nicht aufbläht. */
+.sketch-step:not([hidden]) { display: flex; min-height: 0; flex-direction: column; }
+.sketch-stage { position: relative; flex: 1 1 0; min-height: 220px; margin-bottom: 8px; }
+.sketch-canvas { position: absolute; top: 0; left: 50%; display: block; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; transform: translateX(-50%); touch-action: none; }
+.sketch-description { flex-shrink: 0; }
+.sketch-description textarea { height: var(--control-height); min-height: var(--control-height); resize: none; transition: height .15s; }
+.sketch-description textarea:focus { height: 6.5em; }
 
 .photo-actions { display: flex; gap: 10px; }
 .storage-note { margin: 8px 0 12px; color: var(--muted); font-size: .84rem; }
@@ -307,7 +322,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, var(--surfac
 .review-list { display: grid; grid-template-columns: minmax(90px, auto) 1fr; gap: 2px 12px; margin: 0; font-size: var(--text-sm); }
 .review-list dt { color: var(--muted); }
 .review-list dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
-.review-lines { display: grid; gap: 2px; margin: 0; padding-left: 1.2em; font-size: var(--text-sm); }
+.review-lines { display: grid; gap: 2px; margin: 0; padding-left: 0; list-style: none; font-size: var(--text-sm); }
 .review-empty { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .review-media { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .review-media img { display: block; height: 64px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; object-fit: cover; }
@@ -329,19 +344,75 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
 .camera-stage video { width: 100%; height: 100%; object-fit: contain; }
 .camera-controls { position: absolute; right: 0; bottom: max(24px, env(safe-area-inset-bottom)); left: 0; display: flex; align-items: center; justify-content: center; gap: 32px; }
 .camera-shutter { width: 74px; height: 74px; border: 6px solid #fff; border-radius: 50%; background: #d9b14d; box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+.camera-shutter:disabled { opacity: .55; }
+.camera-controls .button { min-width: 150px; }
+.camera-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.camera-flash.is-flashing { animation: camera-flash .25s ease-out; }
+@keyframes camera-flash { from { opacity: .7; } to { opacity: 0; } }
+/* Leiste der Serie über den Bedienelementen; Antippen eines Bildes verwirft es. */
+.camera-shots { position: absolute; right: 0; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 90px); left: 0; display: flex; justify-content: center; gap: 8px; padding: 0 16px; overflow-x: auto; }
+.camera-shot { flex-shrink: 0; width: 72px; height: 54px; padding: 0; overflow: hidden; border: 2px solid #fff; border-radius: 6px; background: #000; }
+.camera-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pdf-modal { width: min(1100px, calc(100vw - 32px)); height: min(850px, calc(100vh - 32px)); padding: 18px; border-radius: var(--radius); background: var(--surface); }
 .pdf-modal[open] { display: flex; flex-direction: column; }
 .pdf-modal__header { margin-bottom: 12px; }
 .pdf-modal iframe { width: 100%; min-height: 0; flex: 1; border: 1px solid var(--line); background: #fff; }
 .pdf-modal .modal-actions { margin-top: 12px; }
+.pdf-pages { display: grid; flex: 1; min-height: 0; align-content: start; gap: 12px; padding: 0; overflow: auto; color: var(--muted); }
+.pdf-pages canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+.pdf-modal iframe[hidden], .pdf-pages[hidden] { display: none; }
 /* Oben mittig: Unten rechts verdeckte der Toast «Weiter» in der Schrittnavigation. */
 .toast { position: fixed; z-index: 100; top: max(16px, env(safe-area-inset-top)); left: 50%; width: max-content; max-width: min(520px, calc(100vw - 32px)); padding: 12px 16px; border-radius: var(--radius-sm); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-md); text-align: center; opacity: 0; transform: translate(-50%, -12px); pointer-events: none; transition: .2s; }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* Breite Anzeige (Android-Tablet 1920×1200 mit Anzeigegrösse «klein», Laptop): Formularschritte dreispaltig,
+   damit Allgemein, Deckel und Schacht ohne Scrollen Platz haben. Die Dialoge bleiben zweispaltig. */
+@media (min-width: 1400px) {
+    .form-step .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .form-step .span-2 { grid-column: 1 / -1; }
+}
+
+/* Flaches Querformat: Das Android-Tablet 1920×1200 meldet je nach Anzeigegrösse 1280×800 oder 960×600
+   CSS-Pixel, nach Abzug der Browserleiste bleiben 520–720 px Höhe. Kopf, Seitenleiste und Navigation
+   werden knapper, damit der Schrittinhalt die Höhe bekommt. */
+@media (orientation: landscape) and (max-height: 820px) and (min-width: 761px) {
+    main { padding: 8px clamp(12px, 1.6vw, 24px); }
+    .page-heading { margin-bottom: 8px; }
+    h1 { font-size: clamp(1.3rem, 2vw, 1.7rem); }
+    .record-heading h1 { font-size: clamp(1.2rem, 1.8vw, 1.5rem); }
+    .eyebrow { margin-bottom: 2px; }
+    .form-topline { margin-bottom: 6px; }
+    .step-shell { grid-template-columns: 220px minmax(0, 1fr); }
+    .step-sidebar { padding: 10px; }
+    .progress-track { margin: 6px 0 8px; }
+    #step-list { gap: 1px; }
+    #step-list button { padding: 4px 6px; grid-template-columns: 26px 1fr auto; }
+    .step-number { width: 24px; height: 24px; }
+    .step-viewport { padding-block: 8px; }
+    .step-heading { margin-bottom: 8px; padding-bottom: 6px; }
+    .step-navigation { padding-block: 6px; }
+    .empty-state { min-height: 0; padding: 28px 24px; }
+    /* Zustandsprüfung: 11 Zeilen plus Schadenstufe sollen bei 1280×800 ohne Scrollen passen. */
+    .condition-group { padding-block: 1px; }
+    .condition-options label { min-height: 34px; }
+    .damage-level { margin-top: 8px; padding-block: 4px 8px; }
+    /* Skizze: Werkzeuge als Spalte links, damit die Zeichenfläche die ganze Höhe bekommt. */
+    .sketch-step:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; }
+    .sketch-step .step-heading { grid-column: 1 / -1; }
+    .sketch-toolbar { display: grid; grid-row: 2 / 4; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; margin: 0; }
+    .sketch-toolbar [data-sketch-tool="eraser"] { grid-column: span 2; }
+    .sketch-toolbar .tool-button--icon { width: auto; }
+    .sketch-toolbar .tool-button--danger { margin-left: 0; }
+    .sketch-toolbar .tool-toggle { padding-inline: 6px; }
+    .sketch-stage { grid-column: 2; min-height: 0; margin-bottom: 6px; }
+    .sketch-description { grid-column: 2; }
+}
 
 @media (max-width: 1100px) {
     .step-shell { grid-template-columns: 210px minmax(0, 1fr); }
     .step-sidebar { padding-inline: 12px; }
     .step-label { font-size: .78rem; }
+    .condition-group { grid-template-columns: minmax(120px, 170px) minmax(0, 1fr); }
     .photos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -377,6 +448,8 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
     .form-grid { grid-template-columns: 1fr; }
     .span-2 { grid-column: auto; }
     .condition-group { grid-template-columns: 1fr; }
+    /* Das Dokument scrollt hier, die Bühne hat keine Resthöhe: Höhe aus der Breite. */
+    .sketch-stage { flex: none; min-height: 0; aspect-ratio: 3 / 2; }
     .step-picker { display: block; }
     .photos-grid, .review-content { grid-template-columns: 1fr; }
     .trash-item { grid-template-columns: 1fr; }

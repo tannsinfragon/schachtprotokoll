@@ -1,19 +1,9 @@
-const VERSION = '2.0.23';
+// Vorlage: Die Integration service-worker.mjs ersetzt beim Build die Platzhalter durch den Inhalts-Hash
+// und die Dateiliste aus dist/. Ein neuer Build mit geänderten Dateien ergibt automatisch eine neue VERSION.
+const VERSION = '__VERSION__';
 const CACHE = `schachtprotokoll-next-${VERSION}`;
-const SHELL = [
-    './', './index.html', './styles.css', './manifest.json',
-    './js/boot.js', './js/config.js', './js/db.js', './js/model.js', './js/sketch.js', './js/export.js', './js/app.js',
-    './assets/vendor/zip-writer.js', './assets/vendor/jspdf.umd.min.js',
-    './assets/vendor/jspdf.plugin.autotable.min.js', './assets/vendor/xlsx.full.min.js'
-];
-const MEDIA = [
-    './assets/logo.png',
-    './assets/fonts/Figtree-Regular.ttf', './assets/fonts/Figtree-Medium.ttf',
-    './assets/fonts/Figtree-SemiBold.ttf', './assets/fonts/Figtree-Bold.ttf',
-    './assets/fonts/KlintforBKW-Regular.ttf', './assets/fonts/KlintforBKW-Bold.ttf',
-    './assets/fonts/KlintforBKW-Italic.ttf', './assets/fonts/KlintforBKW-BoldItalic.ttf',
-    './assets/icons/icon-192x192.png', './assets/icons/icon-512x512.png'
-];
+const SHELL = __SHELL__;
+const MEDIA = __MEDIA__;
 
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE).then(async cache => {

@@ -3,11 +3,10 @@
 ## Automatisierte Tests zuerst
 
 ```sh
-node tests/node-tests.mjs         # Modell- und Strukturprüfungen
-node tests/run-browser-tests.mjs  # Logik-, Datenbank- und Oberflächentests im headless Browser
+npm test   # Build, Modell- und Strukturprüfungen, Logik-, Datenbank- und Oberflächentests im headless Firefox
 ```
 
-`tests/node-tests.mjs` prüft unter anderem, dass jede von `js/app.js` angesprochene HTML-ID in `index.html` existiert. `tests/db-tests.html` und `tests/ui-tests.html` lassen sich auch von Hand über einen lokalen Webserver öffnen; sie schreiben in die lokale Datenbank des Browserprofils und räumen ihre Daten selbst wieder ab.
+`tests/node-tests.mjs` prüft unter anderem, dass jede von `src/lib/app.js` angesprochene HTML-ID im gebauten `dist/index.html` existiert. `tests/db-tests.html` und `tests/ui-tests.html` lassen sich auch von Hand über einen lokalen Webserver öffnen; sie schreiben in die lokale Datenbank des Browserprofils und räumen ihre Daten selbst wieder ab.
 
 Die folgende Checkliste deckt ab, was die automatisierten Tests nicht erreichen: Kamera, Skizze, Gesten, Geräte und den Offline-Betrieb.
 
@@ -20,11 +19,13 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Projektname ist erforderlich; doppelte Projektnummer und Enddatum vor Startdatum werden blockiert.
 - [ ] Ein Projekt zeigt die Anzahl seiner Schächte und wie viele davon in Bearbeitung sind.
 - [ ] Datenbankupgrade ordnet bestehende aktive und gelöschte Schächte dem Projekt «Bestehende Schächte» zu.
-- [ ] Neuer Schacht erhält Nummernvorschlag, aktuelles Datum und alle Bereiche.
-- [ ] Nummernvorschlag und Dublettenprüfung berücksichtigen nur das geöffnete Projekt.
+- [ ] Neuer Schacht startet mit leerer Schacht-Nummer, aktuellem Datum und allen Bereichen.
+- [ ] Die Schacht-Nummer nimmt Buchstaben an (z. B. «K12a»); am Tablet erscheint die Buchstaben-Tastatur.
+- [ ] Die Dublettenprüfung berücksichtigt nur das geöffnete Projekt.
 - [ ] Projektgemeinde wird bei neuen Schächten vorbelegt und bleibt bearbeitbar.
 - [ ] Projektübersicht zeigt die Projekte als Liste, ohne Ansichtsumschalter.
-- [ ] Eine Listenzeile öffnet per Klick oder Tastatur die Schachtübersicht des Projekts.
+- [ ] Mit der Maus markiert ein Klick ein Projekt bzw. einen Schacht, ein Doppelklick öffnet es; am Tablet öffnet ein Tippen direkt; Enter öffnet per Tastatur.
+- [ ] Schachtzeilen zeigen `Verschieben` und `Löschen` als Icon-Buttons; Checkbox und Icons öffnen den Schacht nicht.
 - [ ] Mindestens 7 Projekte mit Auftraggeber und Gemeinde sind ohne Scrollen der Seite sichtbar (iPad-Querformat, ca. 1024×768); darüber hinaus wird normal gescrollt.
 - [ ] Im iPad-Querformat zeigt die Schachtübersicht mindestens 6 Schächte ohne Scrollen; die Formularschritte 1–4 und 6–8 passen ohne Scrollen (leere Leitungs- und Fotolisten).
 - [ ] Jede Listenzeile zeigt `Bearbeiten` und `Löschen` als direkt sichtbare Icon-Buttons, ohne Menü.
@@ -32,9 +33,12 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Es gibt keine globale Kopfzeile mehr; `Papierkorb` ist ausschliesslich über die Projektübersicht erreichbar, dort aber immer direkt sichtbar.
 - [ ] Das Logo ist nur auf der Projektübersicht oben links sichtbar, als Teil der Seite statt einer eigenen Kopfzeile.
 - [ ] Projektübersicht und Formular zeigen keinen Button `Neuer Schacht`; einzige Ausnahme ist `Speichern und nächsten Schacht erfassen`, das im letzten Schritt an der Stelle von `Weiter` steht.
-- [ ] `Speichern und nächsten Schacht erfassen` öffnet einen neuen Schacht mit der nächsten Nummer und übernimmt Gemeinde, Strasse und Visum.
+- [ ] `Speichern und nächsten Schacht erfassen` öffnet einen neuen Schacht ohne Nummer (Fokus im Nummernfeld) und übernimmt Gemeinde, Strasse und Visum.
 - [ ] Auswahlfelder mit wenigen Optionen (z. B. Form, Durchmesser, Medium, Leitungsrichtung) sind Segment-Buttons: ein Tap wählt, ein zweiter Tap hebt die Auswahl auf.
-- [ ] Die Schadenstufe ist als grosse Segment-Buttons wählbar; Stufe 4 und 5 werden rot hervorgehoben.
+- [ ] Die Schadenstufe ist als grosse Segment-Buttons wählbar, darüber steht «Wird durch GeP Ing. ausgefüllt»; Stufe 4 und 5 werden rot hervorgehoben.
+- [ ] Die Zustandsprüfung zeigt eine Zeile pro Art (Bezeichnung links, Optionen rechts).
+- [ ] Leitungen erhalten je Richtung eigene Nummern (E1, E2 … / A1 … / Ü1 …); ein Richtungswechsel nummeriert neu, auch in PDF und XLSX.
+- [ ] Gespeicherte Leitungen lassen sich am Tablet über die Zeile oder das Stift-Icon wieder öffnen und ändern.
 - [ ] `Kontrolle und Speichern` zeigt pro aktivem Bereich die erfassten Werte (Optionen mit ihrem Text, Leitungen, Mängel, Skizze und Fotos als Vorschau) oder «Nichts erfasst»; `Bearbeiten` und die Prüfhinweise springen direkt in den Schritt.
 - [ ] Die Schrittliste zeigt pro Schritt den Ausfüllstand; vollständige Schritte sind grün markiert.
 - [ ] Am Telefon wechselt die Schrittauswahl über dem Fortschrittsbalken direkt in jeden aktiven Schritt.
@@ -48,7 +52,8 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Eine Änderung während eines laufenden Speichervorgangs geht nicht verloren.
 - [ ] Reload und erneutes Öffnen führen zum zuletzt bearbeiteten Schritt.
 - [ ] Keine leere oder auffällige Eingabe blockiert Schrittwechsel oder Speicherung.
-- [ ] Doppelte und nichtnumerische Nummern erzeugen Hinweise.
+- [ ] Nur doppelte Schacht-Nummern erzeugen einen Hinweis; leere oder nichtnumerische nicht.
+- [ ] `Kontrolle und Speichern` meldet «Keine Fotos eingefügt» und Arten der Zustandsprüfung ohne Kreuz – nur für aktive Bereiche.
 
 ## Übersicht und Papierkorb
 
@@ -72,11 +77,15 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 
 ## Medien
 
-- [ ] Kamera öffnet im Vollbild oder verwendet den nativen Fallback.
+- [ ] Kamera öffnet im Vollbild oder verwendet den nativen Fallback (über http im LAN mit Hinweis).
+- [ ] Mehrere Fotos nacheinander auslösen: Jede Aufnahme erscheint in der Leiste, Antippen verwirft sie, `n Fotos einfügen` übernimmt alle; `Abbrechen` mit Aufnahmen fragt nach.
+- [ ] Fotos aus der Kamera haben volle Auflösung (nicht 640×480).
 - [ ] Schliessen der Kamera über den Button **und** über ESC schaltet die Kameraanzeige des Geräts wieder aus.
 - [ ] Galerie akzeptiert mehrere Originaldateien.
 - [ ] Reihenfolge und Löschen bleiben nach Reload erhalten.
 - [ ] Skizze unterstützt Farben, Raster, Radiergummi, Rückgängig, Wiederherstellen und Neustart.
+- [ ] Der Radiergummi entfernt Striche, das Raster bleibt stehen.
+- [ ] Die Zeichenfläche ist am Tablet im Querformat ohne Scrollen vollständig sichtbar; die Werkzeuge stehen bei flachem Querformat links.
 
 ## Import und Export
 
@@ -94,12 +103,16 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 ## Geräte und Offline-Betrieb
 
 - [ ] Querformat auf Tablet und iPad ist ohne horizontales Seiten-Scrolling bedienbar.
+- [ ] Android-Tablet 1920×1200 (Chrome, Querformat), mit Anzeigegrösse Standard und gross: Schritte 1–4 und 6 ohne Scrollen, Navigation immer sichtbar.
+- [ ] Android: Die Bildschirmtastatur verdeckt das fokussierte Feld nicht (z. B. «Bemerkungen», «Skizzenbeschreibung», Leitungsdialog).
+- [ ] Android: Die PDF-Vorschau zeigt die Seiten (gerendert mit pdf.js), `PDF herunterladen` speichert die Datei.
+- [ ] Android: Zurück-Geste schliesst die Kamera; mit Aufnahmen in der Leiste fragt die App vorher nach.
 - [ ] iPad-Querformat, Bildschirmtastatur: Ein Feld am unteren Rand eines Schritts (z. B. «Bemerkungen») antippen, tippen, Tastatur schliessen – die Seite steht danach wieder bündig, Fusszeile mit `Zurück`/`Weiter` und Seitenleiste sind vollständig sichtbar, kein leerer Streifen unten.
 - [ ] Wischgeste wechselt Schritte, aber nicht beim Zeichnen oder in Eingabefeldern.
 - [ ] App startet nach erstem vollständigem Laden ohne Netzwerk.
 - [ ] Ohne Netzwerk bleiben Schriftbild und Logo unverändert.
 - [ ] Ein PDF-Export gelingt auch offline.
-- [ ] Nach einem Update (neue `VERSION` in `service-worker.js`): Ein Reload lädt die App, danach lädt sie sich einmal selbst neu und zeigt den neuen Stand; während einer Schacht-Bearbeitung oder mit ungespeicherten Eingaben bleibt das automatische Neuladen aus.
+- [ ] Nach einem Update (neuer Build, `VERSION` in `dist/service-worker.js` ändert sich): Ein Reload lädt die App, danach lädt sie sich einmal selbst neu und zeigt den neuen Stand; während einer Schacht-Bearbeitung oder mit ungespeicherten Eingaben bleibt das automatische Neuladen aus.
 
 ## Mehrere Tabs
 

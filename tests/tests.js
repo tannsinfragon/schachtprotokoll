@@ -1,8 +1,8 @@
 import {
-    legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, nextShaftNumber,
+    legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, numberLines,
     validationHints, validationHintsProject
-} from '../js/model.js';
-import { SECTION_DEFAULTS, STATUS } from '../js/config.js';
+} from '../src/lib/model.js';
+import { SECTION_DEFAULTS, STATUS } from '../src/lib/config.js';
 import { finish, test } from './harness.js';
 
 function equal(actual, expected) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`Erwartet ${JSON.stringify(expected)}, erhalten ${JSON.stringify(actual)}`); }
@@ -14,12 +14,10 @@ await test('Neuer Schacht startet mit Status Neu und allen Bereichen', () => {
     equal(record.projectId, 'projekt-1');
 });
 
-await test('Nächste rein numerische Nummer bleibt auf das Projekt beschränkt', () => {
-    const records = [
-        newRecord({ projectId: 'projekt-1', nummer: '007' }), newRecord({ projectId: 'projekt-1', nummer: '010' }),
-        newRecord({ projectId: 'projekt-1', nummer: 'A-11' }), newRecord({ projectId: 'projekt-2', nummer: '099' })
-    ];
-    equal(nextShaftNumber(records, 'projekt-1'), '011');
+await test('Schacht-Nummer mit Buchstaben oder leer erzeugt keinen Hinweis', () => {
+    const records = [newRecord({ projectId: 'projekt-1', nummer: 'K12a' }), newRecord({ projectId: 'projekt-1' })];
+    equal(records[1].allgemein.nummer, '');
+    if (records.some(record => validationHints(record, records).some(hint => hint.field === 'allgemein.nummer'))) throw new Error('Hinweis zur Schacht-Nummer trotz gültiger Eingabe.');
 });
 
 await test('Doppelte Nummer erzeugt nur innerhalb des Projekts einen Hinweis', () => {
@@ -42,6 +40,21 @@ await test('Altimport verwirft Lagewerte und setzt In Bearbeitung', () => {
     equal(legacy.status, STATUS.EDITING);
     equal(legacy.projectId, 'projekt-1');
     if (JSON.stringify(legacy).includes('2600000') || JSON.stringify(legacy).includes('1200000')) throw new Error('Lagewerte wurden übernommen.');
+});
+
+await test('Leitungsnummern zählen je Richtung', () => {
+    const lines = numberLines([{ richtung: 'Einlauf' }, { richtung: 'Auslauf' }, { richtung: '' }, { richtung: 'Einlauf' }, { richtung: 'Überlauf' }, { richtung: 'Auslauf' }]);
+    equal(lines.map(line => line.nr), ['E1', 'A1', '', 'E2', 'Ü1', 'A2']);
+    equal(migrateLegacyRecord({ leitungen: [{ nr: '1', ltg_richtung: 'Auslauf' }] }, { projectId: 'projekt-1' }).leitungen[0].nr, 'A1');
+});
+
+await test('Hinweise zu Fotos und Zustand nur für aktive Bereiche', () => {
+    const record = newRecord({ projectId: 'projekt-1' });
+    const fields = () => validationHints(record).map(hint => hint.field);
+    if (!fields().includes('fotos.anzahl') || !fields().includes('zustand.gruppen')) throw new Error('Hinweise zu Fotos oder Zustand fehlen.');
+    record.enabledSections.fotos = false;
+    record.enabledSections.zustand = false;
+    if (fields().includes('fotos.anzahl') || fields().includes('zustand.gruppen')) throw new Error('Ausgeblendete Bereiche erzeugen Hinweise.');
 });
 
 await test('Legacy-Payload bis Schema-Version 3 wird erkannt', () => {

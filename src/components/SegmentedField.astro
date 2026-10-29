@@ -1,0 +1,13 @@
+---
+// Segment-Buttons über einem versteckten select. Das select bleibt die Datenquelle: fillForm, Leitungsdialog
+// und Autosave lesen und schreiben nur das select; syncSegmented() in app.js überträgt den Wert in die Buttons.
+interface Props { label: string; field?: string; id?: string; options: (string | [string, string])[] }
+const { label, field, id, options } = Astro.props;
+const name = `segmented-${field || id}`;
+const items = options.map(option => Array.isArray(option) ? option : [option, option]);
+---
+<fieldset class="segmented-field">
+    <legend>{label}</legend>
+    <div class="segmented">{items.map(([value, text]) => <label class="segmented__option"><input type="radio" name={name} value={value} data-segmented-option><span>{text}</span></label>)}</div>
+    <select id={id} data-field={field} data-segmented tabindex="-1"><option value="">–</option>{items.map(([value, text]) => <option value={value}>{text}</option>)}</select>
+</fieldset>

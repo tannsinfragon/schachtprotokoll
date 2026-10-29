@@ -1,0 +1,52 @@
+---
+import Step1Allgemein from '../steps/Step1Allgemein.astro';
+import Step2Deckel from '../steps/Step2Deckel.astro';
+import Step3Schacht from '../steps/Step3Schacht.astro';
+import Step4Leitungen from '../steps/Step4Leitungen.astro';
+import Step5Zustand from '../steps/Step5Zustand.astro';
+import Step6Skizze from '../steps/Step6Skizze.astro';
+import Step7Fotos from '../steps/Step7Fotos.astro';
+import Step8Kontrolle from '../steps/Step8Kontrolle.astro';
+const sections = [['deckel', 'Deckel'], ['schacht', 'Schacht'], ['leitungen', 'Leitungen'], ['zustand', 'Zustand'], ['skizze', 'Skizze'], ['fotos', 'Fotos']];
+---
+<section id="form-view" class="view form-view" hidden aria-labelledby="form-title">
+    <div class="form-topline">
+        <button type="button" class="button button--ghost" data-action="show-overview">← Übersicht</button>
+        <div class="record-heading"><p id="form-location" class="eyebrow">Neuer Schacht</p><h1 id="form-title" class="truncate">Schacht ohne Nummer</h1></div>
+        <label class="status-control"><span>Status</span><select id="record-status"><option value="neu">Neu</option><option value="in_bearbeitung">In Bearbeitung</option><option value="exportiert">Exportiert</option></select></label>
+        <details class="section-settings">
+            <summary class="button button--quiet">Bereiche anpassen</summary>
+            <div class="section-toggle-bar" aria-label="Sichtbare Bereiche">
+                {sections.map(([key, label]) => <label><input type="checkbox" data-section-toggle={key}> {label}</label>)}
+            </div>
+        </details>
+    </div>
+
+    <div class="step-shell">
+        <aside class="step-sidebar" aria-label="Formularschritte">
+            <div class="progress-copy"><span id="step-counter">Schritt 1 von 8</span><span id="save-status" role="status" aria-live="polite">Gespeichert</span></div>
+            <label class="step-picker"><span class="sr-only">Schritt wählen</span><select id="step-picker"></select></label>
+            <div id="progress-track" class="progress-track" role="progressbar" aria-label="Formularfortschritt" aria-valuemin="1"><span id="progress-bar"></span></div>
+            <ol id="step-list"></ol>
+        </aside>
+
+        <div class="step-main">
+            <div id="step-viewport" class="step-viewport view-scroll">
+                <Step1Allgemein />
+                <Step2Deckel />
+                <Step3Schacht />
+                <Step4Leitungen />
+                <Step5Zustand />
+                <Step6Skizze />
+                <Step7Fotos />
+                <Step8Kontrolle />
+            </div>
+            <footer class="step-navigation">
+                <button id="previous-step" type="button" class="button button--quiet" data-action="previous-step">Zurück</button>
+                <div id="step-position" aria-hidden="true"></div>
+                <button id="next-step" type="button" class="button button--primary" data-action="next-step">Weiter</button>
+                <button id="next-record" type="button" class="button button--primary" data-action="next-record" hidden>Speichern und nächsten Schacht erfassen</button>
+            </footer>
+        </div>
+    </div>
+</section>

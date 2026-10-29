@@ -1,0 +1,22 @@
+---
+import SegmentedField from '../SegmentedField.astro';
+---
+<dialog id="line-dialog" class="modal">
+    <form method="dialog" id="line-form" class="modal-card">
+        <div class="modal-heading"><div><p class="eyebrow">Leitungsdaten</p><h2 id="line-dialog-title">Leitung erfassen</h2></div><button type="button" class="icon-button" data-action="close-line-dialog" aria-label="Schliessen">×</button></div>
+        <input id="line-id" type="hidden">
+        <div class="form-grid form-grid--compact">
+            <SegmentedField label="Richtung" id="line-richtung" options={['Einlauf', 'Auslauf', 'Überlauf']} />
+            <label><span>D- Tiefe (m)</span><input id="line-tiefe" type="text" inputmode="decimal" maxlength="8"></label>
+            <SegmentedField label="Profil" id="line-profil" options={['Kreis', 'Offenes Profil']} />
+            <label><span>Material</span><select id="line-material"><option value="">–</option><option>Beton</option><option>Steinzeug</option><option>PVC</option><option>PE</option><option>Guss</option><option>Unbekannt</option></select></label>
+            <label><span>Nennweite (mm)</span><input id="line-nennweite" type="text" inputmode="numeric" maxlength="8"></label>
+            <SegmentedField label="Funktion" id="line-funktion" options={['Hauptleitung', 'Anschlussleitung', 'Drainage']} />
+            <SegmentedField label="Art" id="line-art" options={['Freispiegel', 'Druckleitung']} />
+            <SegmentedField label="Betrieb" id="line-betrieb" options={['In Betrieb', 'Ausser Betrieb', 'Unbekannt']} />
+            <SegmentedField label="Hydraulik" id="line-hydraulik" options={['Trocken', 'Teilgefüllt', 'Vollgefüllt']} />
+            <label class="span-2"><span>Notiz</span><textarea id="line-notiz" rows="3" maxlength="500"></textarea></label>
+        </div>
+        <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-line-dialog">Abbrechen</button><button type="submit" class="button button--primary" value="default">Leitung speichern</button></div>
+    </form>
+</dialog>

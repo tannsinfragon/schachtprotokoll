@@ -1,4 +1,4 @@
-import { BACKUP_REMINDER_DAYS, LEGACY_SCHEMA_MAX, SCHEMA_VERSION, SECTION_DEFAULTS, STATUS } from './config.js';
+import { BACKUP_REMINDER_DAYS, LEGACY_SCHEMA_MAX, SCHEMA_VERSION, SECTION_DEFAULTS, STATUS, ZUSTAND_GRUPPEN } from './config.js';
 
 // crypto.randomUUID gibt es nur in sicheren Kontexten (HTTPS, localhost). Über eine LAN-Adresse wie
 // http://192.168.… fehlt es; getRandomValues ist dort verfügbar und liefert eine gleichwertige UUID v4.
@@ -100,7 +100,7 @@ export function normaliseRecord(input) {
         allgemein: { ...base.allgemein, ...(record.allgemein || {}) },
         deckel: { ...base.deckel, ...(record.deckel || {}) },
         schacht: { ...base.schacht, ...(record.schacht || {}) },
-        leitungen: Array.isArray(record.leitungen) ? record.leitungen : [],
+        leitungen: numberLines(Array.isArray(record.leitungen) ? record.leitungen : []),
         zustandspruefung: { ...base.zustandspruefung, ...(record.zustandspruefung || {}) },
         skizze: { ...base.skizze, ...(record.skizze || {}) },
         fotos: Array.isArray(record.fotos) ? record.fotos : [],
@@ -109,15 +109,18 @@ export function normaliseRecord(input) {
     };
 }
 
-export function nextShaftNumber(records, projectId) {
-    const numeric = records
-        .filter(record => !projectId || record.projectId === projectId)
-        .map(record => String(record.allgemein?.nummer || '').trim())
-        .filter(value => /^\d+$/.test(value))
-        .map(value => ({ value: Number(value), width: value.length }))
-        .sort((a, b) => b.value - a.value);
-    if (!numeric.length) return '1';
-    return String(numeric[0].value + 1).padStart(numeric[0].width, '0');
+// Leitungsnummern zählen je Richtung: Einläufe E1, E2 …, Ausläufe A1 …, Überläufe Ü1 … in Listenreihenfolge.
+// Ohne Richtung bleibt die Nummer leer, bis eine Richtung gewählt ist.
+const LINE_PREFIXES = Object.freeze({ Einlauf: 'E', Auslauf: 'A', Überlauf: 'Ü' });
+
+export function numberLines(lines = []) {
+    const counts = {};
+    return lines.map(line => {
+        const prefix = LINE_PREFIXES[line.richtung];
+        if (!prefix) return { ...line, nr: '' };
+        counts[prefix] = (counts[prefix] || 0) + 1;
+        return { ...line, nr: `${prefix}${counts[prefix]}` };
+    });
 }
 
 export function validationHints(record, records = [], projectId = record?.projectId) {
@@ -125,9 +128,7 @@ export function validationHints(record, records = [], projectId = record?.projec
     const add = (field, text) => hints.push({ field, text });
     const general = record.allgemein || {};
     if (!general.gemeinde) add('allgemein.gemeinde', 'Gemeinde ist leer.');
-    if (!general.nummer) add('allgemein.nummer', 'Schacht-Nummer ist leer.');
     if (!general.aufnahmedatum) add('allgemein.aufnahmedatum', 'Aufnahmedatum ist leer.');
-    if (general.nummer && !/^\d+$/.test(general.nummer.trim())) add('allgemein.nummer', 'Die Schacht-Nummer ist nicht rein numerisch und wird nicht automatisch erhöht.');
     if (general.nummer && records.some(other => other.id !== record.id && other.projectId === projectId && String(other.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === general.nummer.trim().toLocaleLowerCase('de-CH'))) {
         add('allgemein.nummer', 'Diese Schacht-Nummer ist bereits vorhanden.');
     }
@@ -141,6 +142,15 @@ export function validationHints(record, records = [], projectId = record?.projec
         const depth = Number(String(line.tiefe || '').replace(',', '.'));
         if (line.tiefe && (!Number.isFinite(depth) || depth < 0 || depth > 30)) add(`leitungen.${index}.tiefe`, `Leitung ${index + 1}: Tiefe ist ausserhalb des erwarteten Bereichs.`);
     });
+    // Ausgeblendete Bereiche werden nicht erfasst und erzeugen deshalb auch keinen Hinweis.
+    const enabled = section => record.enabledSections?.[section] !== false;
+    if (enabled('zustand')) {
+        const groups = record.zustandspruefung?.gruppen || {};
+        const missing = ZUSTAND_GRUPPEN.filter(([key]) => !groups[key]?.length).map(([, label]) => label);
+        if (missing.length === ZUSTAND_GRUPPEN.length) add('zustand.gruppen', 'Zustandsprüfung: noch kein Kreuz gesetzt.');
+        else if (missing.length) add('zustand.gruppen', `Zustandsprüfung: kein Kreuz bei ${missing.join(', ')}.`);
+    }
+    if (enabled('fotos') && !record.fotos?.length) add('fotos.anzahl', 'Keine Fotos eingefügt.');
     return hints;
 }
 
@@ -200,13 +210,13 @@ export function migrateLegacyRecord(raw, { projectId = '' } = {}) {
         einstieghilfe: legacy.schacht_einstieghilfe || '', eigentuemer: legacy.schacht_eigentuemer || '',
         baujahr: legacy.schacht_baujahr || '', zustand: legacy.zustand || ''
     };
-    record.leitungen = (legacy.leitungen || []).map((line, index) => ({
+    record.leitungen = numberLines((legacy.leitungen || []).map((line, index) => ({
         id: createId(), nr: line.nr || String(index + 1), richtung: line.ltg_richtung || line.richtung || '',
         tiefe: line.tiefe || '', profil: line.ltg_profil || line.profil || '', material: line.rmat || line.material || '',
         nennweite: line.rdm || line.nennweite || '', funktion: line.ltg_funktion || line.funktion || '',
         art: line.ltg_art || line.art || '', betrieb: line.ltg_betrieb || line.betrieb || '',
         hydraulik: line.ltg_hydraulik || line.hydraulik || '', notiz: line.lnotiz || line.notiz || ''
-    }));
+    })));
     record.zustandspruefung = { gruppen: legacy.zustandsliste || {}, schadenstufe: legacy.schadenstufe || '' };
     record.skizze = {
         strokes: Array.isArray(legacy.skizze_strokes) ? legacy.skizze_strokes : [],

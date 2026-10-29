@@ -58,6 +58,7 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 - `.toolbar`: Suche und Sortierung; weitere Filter in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt. Ausnahme von der Regel sichtbarer Beschriftungen: Suche und Sortierung tragen ihre Beschriftung als Platzhalter bzw. gewählten Wert, das `label` ist `sr-only`
 - `.selection-bar`: Aktionen für eine aktuelle Auswahl
 - `.project-card`: Projekt als Listenzeile
+- `[data-open]`: Projektkarte, Schacht- und Leitungszeile. Mit der Maus markiert ein Klick (`.is-highlighted`) und ein Doppelklick öffnet; Touch, Stift und Tastatur öffnen direkt. Bedienelemente in der Zeile (Checkbox, Icons) behalten ihre eigene Aktion
 - `.truncate`: einzeilige Kürzung mit Auslassungspunkten
 - `.section-settings`: aufklappbare Einstellungen (`details`/`summary`) für selten gebrauchte Optionen; im Formular sitzt der Button in der Kopfzeile neben dem Status und öffnet ein schwebendes Panel ohne eigene Layoutzeile
 - `.table-card`: Tabellen mit horizontalem Überlauf auf kleinen Bildschirmen
@@ -79,7 +80,9 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 
 `.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl.
 
-Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise verlinken in ihren Schritt. Als Hauptaktion steht `Speichern und nächsten Schacht erfassen` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+Die Zustandsprüfung steht als Zeilenliste (`.condition-group`: Bezeichnung links, Optionen rechts). Die Skizze füllt den Schritt ohne Scrollen: `SketchPad.fitInto()` passt die Zeichenfläche (3:2) in `.sketch-stage` ein; im flachen Querformat stehen die Werkzeuge links. Der Radiergummi wirkt nur auf der Strich-Ebene, nicht auf dem Raster. Die Kamera nimmt eine Serie auf (`.camera-shots`), die erst `n Fotos einfügen` übernimmt.
+
+Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise verlinken in ihren Schritt. Als Hauptaktion steht `Speichern und nächsten Schacht erfassen` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
 
 ## Navigation
 
@@ -99,6 +102,8 @@ Jede Ansicht hat eine Adresse (`#/`, `#/projekt/<id>`, `#/projekt/<id>/schacht/<
 ## Dichte
 
 Ziel ist das iPad im Querformat (1024×768): Formularschritte ohne lange Listen passen ohne Scrollen, die Schachtübersicht zeigt mindestens 6 Zeilen. Platz entsteht durch knappe Abstände, nicht durch kleinere Touchflächen – Controls bleiben 44 px, bei Touch 48 px hoch. Schrittköpfe zeigen Titel und Untertitel in einer Zeile ohne Nummernkreis, die Nummer steht in der Schrittliste. Die Zeichenfläche richtet ihre Grösse nach der verfügbaren Höhe.
+
+Zweites Ziel ist das Android-Tablet mit 1920×1200 im Querformat. Chrome meldet je nach Anzeigegrösse 1280×800 oder 960×600 CSS-Pixel (abzüglich Browserleiste); für flache Querformate (`max-height: 820px`) werden Kopf, Seitenleiste und Abstände knapper. Ab 1400 px Breite sind die Formularschritte dreispaltig.
 
 ## Responsive Verhalten
 

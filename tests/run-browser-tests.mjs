@@ -8,6 +8,12 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+// Die App kommt aus dem Build (dist/), die Testseiten und die rohen Module aus src/lib/ aus dem Repo.
+const DIST = path.join(ROOT, 'dist');
+if (!fs.existsSync(path.join(DIST, 'index.html'))) {
+    console.error('dist/ fehlt – zuerst «npm run build» ausführen (oder «npm test»).');
+    process.exit(2);
+}
 const PORT = Number(process.env.PORT || 8788);
 const TIMEOUT = Number(process.env.TIMEOUT || 180000);
 const SEITEN = ['tests/test-runner.html', 'tests/db-tests.html', 'tests/ui-tests.html'];
@@ -38,7 +44,8 @@ const server = http.createServer((request, response) => {
         return;
     }
     const url = decodeURIComponent(request.url.split('?')[0]);
-    const file = path.join(ROOT, url === '/' ? 'index.html' : url.replace(/^\/+/, ''));
+    const relative = url === '/' ? 'index.html' : url.replace(/^\/+/, '');
+    const file = /^(tests|src)\//.test(relative) ? path.join(ROOT, relative) : path.join(DIST, relative);
     if (!file.startsWith(ROOT)) { response.writeHead(403).end('verboten'); return; }
     fs.readFile(file, (error, data) => {
         if (error) { response.writeHead(404).end('nicht gefunden'); return; }
