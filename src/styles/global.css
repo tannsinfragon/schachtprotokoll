@@ -1,27 +1,28 @@
 :root {
     color-scheme: light;
 
-    /* Farbrollen */
-    --color-bg: #f5f7fa;
+    /* Farbrollen nach BKW Engineering: Petrol als Marke, Orange sparsam als Signal, neutrale Grautöne.
+       Orange (#ff4100) hat auf Weiss nur 3.5:1 – nur für Marker, Balken und Fokus, nie für Text. */
+    --color-bg: #f2f2f2;
     --color-surface: #ffffff;
-    --color-surface-subtle: #f8f9fb;
-    --color-surface-muted: #eef1f5;
-    --color-text: #1a1d23;
-    --color-text-muted: #626b78;
-    --color-border: #c8cdd4;
-    --color-border-strong: #aab0bb;
-    --color-brand: #1e2a3a;
-    --color-brand-hover: #37506d;
-    --color-accent: #1a6fcf;
-    --color-success: #267333;
-    --color-warning: #a94700;
-    --color-danger: #b42318;
-    --color-warning-surface: #f2dcae;
-    --color-on-warning-surface: #503b12;
-    --color-danger-surface: #f1c9c6;
-    --color-on-danger-surface: #65221f;
+    --color-surface-subtle: #f7f7f7;
+    --color-surface-muted: #e6e6e6;
+    --color-text: #121212;
+    --color-text-muted: #535353;
+    --color-border: #d9d9d9;
+    --color-border-strong: #767676;
+    --color-brand: #155c6b;
+    --color-brand-hover: #0f404b;
+    --color-accent: #ff4100;
+    --color-success: #005f37;
+    --color-warning: #9e4115;
+    --color-danger: #ab1a34;
+    --color-warning-surface: #fff0b3;
+    --color-on-warning-surface: #121212;
+    --color-danger-surface: #f7d4d6;
+    --color-on-danger-surface: #5c0e1c;
     --color-on-brand: #ffffff;
-    --color-focus: #1a6fcf;
+    --color-focus: #ff4100;
 
     /* Typografie */
     --font-body: 'Figtree', system-ui, sans-serif;
@@ -97,7 +98,7 @@ body { height: 100vh; height: 100dvh; margin: 0; background: var(--color-bg); co
 button, input, select, textarea { font: inherit; }
 button { color: inherit; }
 button, summary, select, input[type='checkbox'], input[type='radio'] { cursor: pointer; }
-button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-focus) 42%, transparent); outline-offset: 2px; }
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 #project-search:focus-visible { outline: none; border-color: var(--color-focus); }
 button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; opacity: .55; }
 [hidden] { display: none !important; }
@@ -114,7 +115,7 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
 .button { padding: 9px 15px; }
 .button:hover, .tool-button:hover { border-color: var(--color-brand); box-shadow: var(--shadow-sm); }
 .button:active, .icon-button:active, .tool-button:active { transform: translateY(1px); }
-.button--primary { border-color: var(--color-brand); background: var(--color-brand); color: #fff; }
+.button--primary { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
 .button--primary:hover { border-color: var(--color-brand-hover); background: var(--color-brand-hover); }
 .button--quiet { background: var(--color-surface-subtle); }
 .button--ghost { border-color: transparent; background: transparent; color: var(--color-brand); }
@@ -185,7 +186,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--color-brand) 4%, var(--
 /* Zeilen und Karten öffnen per Doppelklick (Maus) bzw. Tippen; ein Einfachklick markiert. */
 [data-open] { cursor: pointer; user-select: none; -webkit-user-select: none; }
 .record-open { display: grid; justify-items: start; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.record-open:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 42%, transparent); outline-offset: 2px; border-radius: 4px; }
+.record-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface)); }
 .project-card__open.is-highlighted { background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface)); box-shadow: inset 3px 0 0 var(--color-brand); }
 .record-actions .button { min-height: var(--control-height); padding: 6px 10px; font-size: .82rem; }
@@ -195,7 +196,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .project-card { display: flex; align-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .project-card__open { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(84px, auto) minmax(160px, 1.4fr) minmax(160px, 1.1fr) minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 10px 16px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .project-card__open:hover { background: color-mix(in srgb, var(--color-brand) 4%, var(--color-surface)); }
-.project-card__open:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 42%, transparent); outline-offset: -4px; }
+.project-card__open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -4px; }
 .project-card__number { margin: 0; color: var(--color-brand); font-size: .7rem; font-weight: 700; letter-spacing: .1em; line-height: 1.2; text-transform: uppercase; }
 .project-card h2 { margin: 0; font-size: .96rem; line-height: 1.25; }
 .project-card__meta { display: flex; flex-direction: column; min-width: 0; margin: 0; color: var(--color-text-muted); font-size: .8rem; line-height: 1.2; }
@@ -254,7 +255,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 #step-list { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
 #step-list button { display: grid; width: 100%; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-muted); text-align: left; }
 #step-list button:hover { background: var(--color-surface-muted); }
-#step-list button.is-active { background: var(--color-brand); color: #fff; }
+#step-list button.is-active { background: var(--color-brand); color: var(--color-on-brand); }
 .step-number { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: .72rem; }
 .step-label { font-size: .86rem; font-weight: 600; }
 .step-status { color: var(--color-text-muted); font-size: .72rem; font-weight: 600; white-space: nowrap; }
@@ -286,7 +287,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .segmented__option input:checked + span { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
 .segmented__hint { color: var(--color-text-muted); font-size: .8rem; }
 .segmented__hint:empty { display: none; }
-.segmented__option input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--color-focus) 42%, transparent); outline-offset: 2px; }
+.segmented__option input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .field-hint { min-height: 18px; color: var(--color-warning); font-size: .77rem; font-weight: 500; }
 
 .step-navigation { display: grid; grid-template-columns: auto 1fr auto; gap: 15px; align-items: center; flex-shrink: 0; padding: 8px var(--step-inline); border-top: 1px solid var(--color-border); }
