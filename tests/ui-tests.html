@@ -277,6 +277,57 @@ await test('Kontrolle meldet fehlende Fotos und Zustände, aber keine Nummernhin
     if (!sprung.includes('7') || !sprung.includes('5')) throw new Error('Hinweise springen nicht zu Fotos und Zustand');
 });
 
+await test('Skizze: Farben als Farbmuster', async () => {
+    await wechseln('[data-go-step="6"]', '[data-step="6"]', 'Schritt 6 sichtbar');
+    const rot = pick('[data-sketch-tool="pen"][data-color="#e53935"]');
+    if (rot.textContent.trim()) throw new Error('Farben sind noch Textbuttons statt Farbmuster');
+    rot.click();
+    if (rot.getAttribute('aria-pressed') !== 'true' || pick('[data-sketch-tool="pen"][data-color="#000000"]').getAttribute('aria-pressed') !== 'false') throw new Error('Gewählte Farbe ist nicht markiert');
+    pick('[data-sketch-tool="pen"][data-color="#000000"]').click();
+});
+
+await test('Fotos: Vollbild mit Wischen und Sortieren per Ziehen', async () => {
+    await wechseln('[data-go-step="7"]', '[data-step="7"]', 'Schritt 7 sichtbar');
+    const fenster = frame.contentWindow;
+    const bild = farbe => new Promise(resolve => {
+        const canvas = frame.contentDocument.createElement('canvas');
+        canvas.width = 40; canvas.height = 30;
+        const context = canvas.getContext('2d'); context.fillStyle = farbe; context.fillRect(0, 0, 40, 30);
+        canvas.toBlob(blob => resolve(new fenster.File([blob], `${farbe.slice(1)}.png`, { type: 'image/png' })), 'image/png');
+    });
+    const auswahl = new fenster.DataTransfer();
+    for (const farbe of ['#ff0000', '#00ff00', '#0000ff']) auswahl.items.add(await bild(farbe));
+    const galerie = pick('#gallery-input');
+    galerie.files = auswahl.files;
+    galerie.dispatchEvent(ereignis('change', { bubbles: true }));
+    await until(() => pick('#photos-grid').children.length === 3, 'Drei Fotos eingefügt');
+    const ids = [...pick('#photos-grid').children].map(card => card.dataset.id);
+    const reihenfolge = () => [...pick('#photos-grid').children].map(card => ids.indexOf(card.dataset.id) + 1).join(',');
+    // Vollbild: Button blättert, Wischen nach links geht weiter.
+    pick('[data-photo-view="0"]').click();
+    await until(() => pick('#photo-viewer').open, 'Vollbild öffnet');
+    pick('[data-action="photo-next"]').click();
+    if (!pick('#photo-viewer-count').textContent.startsWith('Foto 2')) throw new Error(`Blättern: ${pick('#photo-viewer-count').textContent}`);
+    const buehne = pick('.photo-viewer__stage');
+    const mitte = buehne.getBoundingClientRect();
+    buehne.dispatchEvent(new fenster.PointerEvent('pointerdown', { bubbles: true, clientX: mitte.left + 300, clientY: mitte.top + 100 }));
+    buehne.dispatchEvent(new fenster.PointerEvent('pointerup', { bubbles: true, clientX: mitte.left + 150, clientY: mitte.top + 110 }));
+    if (!pick('#photo-viewer-count').textContent.startsWith('Foto 3')) throw new Error(`Wischen: ${pick('#photo-viewer-count').textContent}`);
+    pick('[data-action="close-photo-viewer"]').click();
+    // Ziehen: erstes Bild mit der Maus auf das dritte ziehen; das Vollbild darf dabei nicht aufgehen.
+    if (pick('#photos-grid .photo-card:first-child .photo-card__delete')?.getBoundingClientRect().top > pick('#photos-grid .photo-card:first-child img').getBoundingClientRect().top + 40) throw new Error('Löschen sitzt nicht oben rechts im Bild');
+    const bildflaeche = pick('#photos-grid .photo-card:first-child .photo-card__view');
+    const ziel = pick('#photos-grid .photo-card:last-child img').getBoundingClientRect();
+    const start = bildflaeche.getBoundingClientRect();
+    const zeiger = (x, y) => ({ bubbles: true, pointerId: 7, pointerType: 'mouse', button: 0, clientX: x, clientY: y });
+    bildflaeche.dispatchEvent(new fenster.PointerEvent('pointerdown', zeiger(start.left + 20, start.top + 20)));
+    bildflaeche.dispatchEvent(new fenster.PointerEvent('pointermove', zeiger(start.left + 40, start.top + 30)));
+    bildflaeche.dispatchEvent(new fenster.PointerEvent('pointermove', zeiger(ziel.left + ziel.width / 2, ziel.top + ziel.height / 2)));
+    bildflaeche.dispatchEvent(new fenster.PointerEvent('pointerup', zeiger(ziel.left + ziel.width / 2, ziel.top + ziel.height / 2)));
+    if (pick('#photo-viewer').open) throw new Error('Ziehen hat das Vollbild geöffnet');
+    if (reihenfolge() !== '2,3,1') throw new Error(`Nach dem Ziehen: ${reihenfolge()}`);
+});
+
 await test('Mausklick markiert eine Schachtzeile, Doppelklick öffnet sie', async () => {
     await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
     const zeile = pick('#records-body tr');

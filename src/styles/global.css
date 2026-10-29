@@ -296,6 +296,10 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--brand) 10%, va
 .tool-button.is-active { border-color: var(--brand); background: var(--surface-strong); color: var(--brand); }
 .tool-button--danger { margin-left: auto; color: var(--danger); }
 .tool-toggle { padding: 7px 10px; }
+/* Farbmuster: ein Tap, die gewählte Farbe ist umrandet. */
+.sketch-swatches { display: flex; gap: 6px; }
+.sketch-swatch { width: var(--control-height); height: var(--control-height); padding: 0; border: 2px solid var(--surface); border-radius: 50%; background: var(--swatch); box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer; }
+.sketch-swatch.is-active { box-shadow: 0 0 0 3px var(--brand); }
 /* Skizze ohne Scrollen: Der Schritt füllt den Viewport, die Bühne nimmt die Resthöhe, SketchPad.fitInto()
    passt das Canvas (3:2) darin ein. Absolut positioniert, damit die Canvasgrösse die Bühne nicht aufbläht. */
 .sketch-step:not([hidden]) { display: flex; min-height: 0; flex-direction: column; }
@@ -308,12 +312,13 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--brand) 10%, va
 .photo-actions { display: flex; gap: 10px; }
 .storage-note { margin: 8px 0 12px; color: var(--muted); font-size: .84rem; }
 .photos-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.photo-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-soft); }
+.photo-card { position: relative; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-soft); }
+.photo-card__view { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; }
+.photo-card__view img { pointer-events: none; -webkit-user-drag: none; }
+.photo-card__delete { position: absolute; top: 8px; right: 8px; border-color: transparent; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--danger); box-shadow: var(--shadow-sm); }
 .photo-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.photo-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px; }
-.photo-card__footer span { color: var(--muted); font-size: .75rem; }
-.photo-card__actions { display: flex; gap: 4px; }
-.photo-card__actions .icon-button svg { width: 18px; height: 18px; }
+.photo-card.is-dragging { opacity: .55; outline: 3px dashed var(--brand); outline-offset: -3px; }
+.photo-card.is-dragging .photo-card__view { cursor: grabbing; }
 
 .review-hints { display: grid; gap: 6px; margin-bottom: 12px; }
 .review-meta { margin-bottom: 8px; color: var(--muted); font-size: var(--text-sm); }
@@ -345,6 +350,17 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 .export-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .export-options .button--primary { grid-column: 1 / -1; }
+/* Foto-Vollbild: Bild so gross wie möglich, Blättern per Wischen oder Pfeil, Unterschrift in der Leiste unten. */
+.photo-viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: #050708; color: #fff; }
+.photo-viewer[open] { display: flex; flex-direction: column; }
+.photo-viewer__stage { position: relative; display: grid; flex: 1; min-height: 0; place-items: center; touch-action: pan-y pinch-zoom; }
+.photo-viewer__stage img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.photo-viewer__nav { position: absolute; top: 50%; display: grid; width: 56px; height: 56px; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; transform: translateY(-50%); cursor: pointer; }
+.photo-viewer__nav svg { width: 28px; height: 28px; }
+.photo-viewer__nav--prev { left: max(12px, env(safe-area-inset-left)); }
+.photo-viewer__nav--next { right: max(12px, env(safe-area-inset-right)); }
+.photo-viewer__bar { display: flex; align-items: center; gap: 12px; padding: 10px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #111619; }
+.photo-viewer__count { flex: 1; font-weight: 600; white-space: nowrap; }
 .camera-modal { width: 100vw; height: 100vh; max-width: none; max-height: none; }
 .camera-stage { position: relative; display: grid; width: 100%; height: 100%; place-items: center; background: #050708; }
 .camera-stage video { width: 100%; height: 100%; object-fit: contain; }
@@ -408,7 +424,8 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
     .sketch-step:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; }
     .sketch-step .step-heading { grid-column: 1 / -1; }
     .sketch-toolbar { display: grid; grid-row: 2 / 4; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; margin: 0; }
-    .sketch-toolbar [data-sketch-tool="eraser"] { grid-column: span 2; }
+    .sketch-toolbar [data-sketch-tool="eraser"], .sketch-swatches { grid-column: span 2; }
+    .sketch-swatches { justify-content: space-between; }
     .sketch-toolbar .tool-button--icon { width: auto; }
     .sketch-toolbar .tool-button--danger { margin-left: 0; }
     .sketch-toolbar .tool-toggle { padding-inline: 6px; }
@@ -486,7 +503,6 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
     .project-card__actions { gap: 8px; }
     .project-card__actions .icon-button { width: 44px; min-height: 44px; }
     .project-card__actions .icon-button svg { width: 17px; height: 17px; }
-    .photo-card__actions { gap: 8px; }
     .section-toggle-bar { gap: 10px 18px; padding: 10px 14px; }
     .section-toggle-bar label, .condition-options label, .tool-toggle { min-height: 40px; }
     .section-toggle-bar input { width: 24px; height: 24px; }

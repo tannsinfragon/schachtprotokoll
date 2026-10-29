@@ -84,9 +84,13 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Eingebaute Kamera (Desktop oder `CAMERA_MODE = 'builtin'` in `src/lib/config.js`): Jede Aufnahme erscheint in der Leiste, Antippen verwirft sie, `n Fotos einfügen` übernimmt alle; `Abbrechen` mit Aufnahmen fragt nach; volle Auflösung (nicht 640×480).
 - [ ] Schliessen der Kamera über den Button **und** über ESC schaltet die Kameraanzeige des Geräts wieder aus.
 - [ ] Galerie akzeptiert mehrere Originaldateien.
+- [ ] Foto antippen öffnet das Vollbild; Wischen und die Pfeile blättern.
+- [ ] Sortieren: mit der Maus am Bild ziehen, am Tablet kurz gedrückt halten und ziehen; Wischen über die Fotos scrollt weiterhin.
+- [ ] Löschen sitzt als Symbol oben rechts im Foto.
 - [ ] Reihenfolge und Löschen bleiben nach Reload erhalten.
 - [ ] Skizze unterstützt Farben, Raster, Radiergummi, Rückgängig, Wiederherstellen und Neustart.
 - [ ] Der Radiergummi entfernt Striche, das Raster bleibt stehen.
+- [ ] Farben sind runde Farbmuster.
 - [ ] Die Zeichenfläche ist am Tablet im Querformat ohne Scrollen vollständig sichtbar; die Werkzeuge stehen bei flachem Querformat links.
 
 ## Import und Export

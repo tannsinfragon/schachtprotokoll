@@ -4,8 +4,10 @@ const colors = [['#000000', 'Schwarz'], ['#e53935', 'Rot'], ['#1e88e5', 'Blau'],
 <section class="form-step sketch-step" data-step="6" hidden aria-labelledby="step-title-6">
     <div class="step-heading"><div><h2 id="step-title-6">Skizze</h2><p>Leitungsverlauf und Besonderheiten</p></div></div>
     <div class="sketch-toolbar" role="toolbar" aria-label="Skizzenwerkzeuge">
-        {colors.map(([color, label], index) => <button type="button" class:list={['tool-button', { 'is-active': index === 0 }]} data-sketch-tool="pen" data-color={color}>{label}</button>)}
-        <button type="button" class="tool-button" data-sketch-tool="eraser">Radiergummi</button>
+        <div class="sketch-swatches" role="group" aria-label="Farbe">
+            {colors.map(([color, label], index) => <button type="button" class:list={['sketch-swatch', { 'is-active': index === 0 }]} data-sketch-tool="pen" data-color={color} style={`--swatch: ${color}`} aria-label={label} title={label} aria-pressed={index === 0 ? 'true' : 'false'}></button>)}
+        </div>
+        <button type="button" class="tool-button" data-sketch-tool="eraser" aria-pressed="false">Radiergummi</button>
         <button type="button" class="tool-button tool-button--icon" data-sketch-action="undo" aria-label="Rückgängig" title="Rückgängig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
         <button type="button" class="tool-button tool-button--icon" data-sketch-action="redo" aria-label="Wiederherstellen" title="Wiederherstellen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
         <label class="tool-toggle"><input id="sketch-grid" type="checkbox" checked> Raster</label>

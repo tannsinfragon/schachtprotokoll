@@ -13,7 +13,7 @@ export class SketchPad {
         this.redoStack = [];
         this.active = null;
         this.tool = 'pen';
-        this.color = '#172434';
+        this.color = '#000000';
         this.grid = true;
         this.baseImage = null;
         this.bind();

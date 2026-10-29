@@ -22,7 +22,7 @@ const state = {
     currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
     autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
     cameraStream: null, cameraShots: [], capturing: false, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
-    confirmResolve: null, backups: {}, view: null, routing: false, statusFilter: '', toastAction: null
+    confirmResolve: null, backups: {}, view: null, routing: false, statusFilter: '', toastAction: null, viewerIndex: 0
 };
 
 function escapeHtml(value) {
@@ -515,8 +515,6 @@ function filteredProjects() {
 
 const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
 const ICON_EDIT = icon('M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z');
-const ICON_LEFT = icon('M15 18l-6-6 6-6');
-const ICON_RIGHT = icon('M9 18l6-6-6-6');
 const ICON_MOVE = icon('M5 12h14M13 6l6 6-6 6');
 const ICON_DELETE = icon('M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6h16ZM10 11v6M14 11v6');
 
@@ -825,14 +823,125 @@ function renderConditions() {
 
 function revokePhotoUrls() { state.photoUrls.forEach(url => URL.revokeObjectURL(url)); state.photoUrls = []; }
 
+// Fotokarte: Antippen des Bildes öffnet das Vollbild, Ziehen am Bild sortiert (siehe bindPhotoDrag),
+// Löschen sitzt als Symbol oben rechts.
 function renderPhotos() {
     revokePhotoUrls();
     const photos = state.current?.fotos || [];
     $('#photos-empty').hidden = photos.length > 0;
     $('#photos-grid').innerHTML = photos.map((photo, index) => {
         const url = URL.createObjectURL(photo.blob); state.photoUrls.push(url);
-        return `<figure class="photo-card"><img src="${url}" alt="Foto ${index + 1}"><figcaption class="photo-card__footer"><span class="truncate">${escapeHtml(photo.name || `Foto ${index + 1}`)}</span><div class="photo-card__actions"><button type="button" class="icon-button" data-photo-action="left" data-id="${photo.id}" aria-label="Foto ${index + 1} nach vorne verschieben"${index === 0 ? ' disabled' : ''}>${ICON_LEFT}</button><button type="button" class="icon-button" data-photo-action="right" data-id="${photo.id}" aria-label="Foto ${index + 1} nach hinten verschieben"${index === photos.length - 1 ? ' disabled' : ''}>${ICON_RIGHT}</button><button type="button" class="icon-button button--danger" data-photo-action="delete" data-id="${photo.id}" aria-label="Foto ${index + 1} löschen">${ICON_DELETE}</button></div></figcaption></figure>`;
+        const label = `Foto ${index + 1}`;
+        return `<figure class="photo-card" data-id="${photo.id}"><button type="button" class="photo-card__view" data-photo-view="${index}" data-id="${photo.id}" aria-label="${label} im Vollbild öffnen, mit Pfeiltasten sortieren"><img src="${url}" alt="${label}"></button><button type="button" class="icon-button photo-card__delete" data-photo-action="delete" data-id="${photo.id}" aria-label="${label} löschen" title="Löschen">${ICON_DELETE}</button></figure>`;
     }).join('');
+    if ($('#photo-viewer').open) showViewerPhoto(Math.min(state.viewerIndex, photos.length - 1));
+}
+
+// Vollbild: Wischen, Pfeiltasten und Buttons blättern.
+function openPhotoViewer(index) {
+    if (!state.current?.fotos.length) return;
+    $('#photo-viewer').showModal();
+    showViewerPhoto(index);
+}
+
+function showViewerPhoto(index) {
+    const photos = state.current?.fotos || [];
+    if (!photos.length) { $('#photo-viewer').close(); return; }
+    state.viewerIndex = (index + photos.length) % photos.length;
+    $('#photo-viewer-image').src = state.photoUrls[state.viewerIndex];
+    $('#photo-viewer-image').alt = `Foto ${state.viewerIndex + 1}`;
+    $('#photo-viewer-count').textContent = `Foto ${state.viewerIndex + 1} von ${photos.length}`;
+    $$('.photo-viewer__nav').forEach(button => { button.hidden = photos.length < 2; });
+}
+
+function bindPhotoViewer() {
+    const stage = $('.photo-viewer__stage');
+    let start = null;
+    stage.addEventListener('pointerdown', event => { start = event.target.closest('button') ? null : { x: event.clientX, y: event.clientY }; });
+    stage.addEventListener('pointercancel', () => { start = null; });
+    stage.addEventListener('pointerup', event => {
+        if (!start) return;
+        const dx = event.clientX - start.x, dy = event.clientY - start.y;
+        start = null;
+        if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)) showViewerPhoto(state.viewerIndex + (dx < 0 ? 1 : -1));
+    });
+    $('#photo-viewer').addEventListener('keydown', event => {
+        if (event.key === 'ArrowRight') showViewerPhoto(state.viewerIndex + 1);
+        if (event.key === 'ArrowLeft') showViewerPhoto(state.viewerIndex - 1);
+    });
+    $('#photo-viewer').addEventListener('close', () => { $('#photo-viewer-image').removeAttribute('src'); });
+}
+
+// Sortieren per Ziehen am Bild. Pointer-Events statt HTML-Drag-and-Drop, das auf Touch-Geräten nicht greift.
+// Maus und Stift ziehen ab 8 px Bewegung; Touch erst nach kurzem Gedrückthalten, damit Wischen weiter scrollt.
+// Die Karte wandert im DOM mit, beim Loslassen übernimmt state.current.fotos die neue Reihenfolge.
+const PHOTO_HOLD_MS = 350;
+
+function bindPhotoDrag() {
+    const grid = $('#photos-grid');
+    let press = null;
+    let drag = null;
+    let suppressClick = false;
+    const begin = () => {
+        drag = { card: press.card, pointerId: press.pointerId, order: [...grid.children].map(card => card.dataset.id).join() };
+        try { press.view.setPointerCapture(press.pointerId); } catch { /* ohne Capture weiter */ }
+        drag.card.classList.add('is-dragging');
+        navigator.vibrate?.(15);
+    };
+    grid.addEventListener('pointerdown', event => {
+        const view = event.target.closest('.photo-card__view');
+        if (!view || event.button > 0) return;
+        press = { view, card: view.closest('.photo-card'), pointerId: event.pointerId, x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' };
+        if (press.touch) press.timer = setTimeout(begin, PHOTO_HOLD_MS);
+    });
+    grid.addEventListener('pointermove', event => {
+        if (!press || event.pointerId !== press.pointerId) return;
+        if (!drag) {
+            const distance = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+            if (press.touch) { if (distance > 10) { clearTimeout(press.timer); press = null; } return; }
+            if (distance < 8) return;
+            begin();
+        }
+        // Am Rand des Schrittbereichs mitscrollen, damit auch weit entfernte Plätze erreichbar sind.
+        const viewport = $('#step-viewport').getBoundingClientRect();
+        if (event.clientY < viewport.top + 40) $('#step-viewport').scrollBy(0, -12);
+        if (event.clientY > viewport.bottom - 40) $('#step-viewport').scrollBy(0, 12);
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.photo-card');
+        if (!target || target === drag.card || target.parentElement !== grid) return;
+        const cards = [...grid.children];
+        grid.insertBefore(drag.card, cards.indexOf(target) > cards.indexOf(drag.card) ? target.nextSibling : target);
+    });
+    const finish = event => {
+        if (!press || event.pointerId !== press.pointerId) return;
+        clearTimeout(press.timer);
+        press = null;
+        if (!drag) return;
+        const ids = [...grid.children].map(card => card.dataset.id);
+        const changed = ids.join() !== drag.order;
+        drag.card.classList.remove('is-dragging');
+        drag = null;
+        // Der click nach dem Loslassen soll nicht das Vollbild öffnen.
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+        if (!changed) return;
+        state.current.fotos.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+        state.current.fotos.forEach((photo, index) => { photo.order = index; });
+        renderPhotos(); markEdited();
+    };
+    grid.addEventListener('pointerup', finish);
+    grid.addEventListener('pointercancel', finish);
+    // Während des Ziehens darf der Browser nicht scrollen; nach dem Gedrückthalten auch kein Bildmenü zeigen.
+    grid.addEventListener('touchmove', event => { if (drag) event.preventDefault(); }, { passive: false });
+    grid.addEventListener('contextmenu', event => { if (event.target.closest('.photo-card__view')) event.preventDefault(); });
+    grid.addEventListener('click', event => { if (suppressClick) { event.preventDefault(); event.stopPropagation(); } }, true);
+    grid.addEventListener('keydown', event => {
+        const view = event.target.closest('.photo-card__view');
+        const direction = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+        if (!view || !direction) return;
+        event.preventDefault();
+        movePhoto(view.dataset.id, direction);
+        $(`#photos-grid .photo-card__view[data-id="${view.dataset.id}"]`)?.focus();
+    });
 }
 
 // Erfasste Formularwerte eines Schritts als [Beschriftung, Anzeigetext]. Beschriftung und Optionstext
@@ -1258,6 +1367,9 @@ function bindEvents() {
         if (action === 'reset-filters') return resetFilters();
         if (action === 'dismiss-error') return clearError();
         if (action === 'toast-action') return runToastAction();
+        if (action === 'photo-prev') return showViewerPhoto(state.viewerIndex - 1);
+        if (action === 'photo-next') return showViewerPhoto(state.viewerIndex + 1);
+        if (action === 'close-photo-viewer') return $('#photo-viewer').close();
         if (action === 'persist-storage') return requestPersistentStorage({ announce: true });
         const statusChip = event.target.closest('[data-status-chip]');
         if (statusChip) { state.statusFilter = statusChip.dataset.statusChip; return renderOverview(); }
@@ -1303,9 +1415,9 @@ function bindEvents() {
         if (lineButton?.dataset.lineAction === 'edit') return openLineDialog(state.current.leitungen.find(line => line.id === lineButton.dataset.id));
         if (lineButton?.dataset.lineAction === 'delete') return deleteLine(lineButton.dataset.id);
         const photoButton = event.target.closest('[data-photo-action]');
-        if (photoButton?.dataset.photoAction === 'left') return movePhoto(photoButton.dataset.id, -1);
-        if (photoButton?.dataset.photoAction === 'right') return movePhoto(photoButton.dataset.id, 1);
         if (photoButton?.dataset.photoAction === 'delete') return deletePhoto(photoButton.dataset.id);
+        const photoView = event.target.closest('[data-photo-view]');
+        if (photoView) return openPhotoViewer(Number(photoView.dataset.photoView));
         const cameraShot = event.target.closest('[data-camera-shot]');
         if (cameraShot) {
             const [shot] = state.cameraShots.splice(Number(cameraShot.dataset.cameraShot), 1);
@@ -1314,8 +1426,8 @@ function bindEvents() {
         }
         const sketchTool = event.target.closest('[data-sketch-tool]');
         if (sketchTool) {
-            $$('[data-sketch-tool]').forEach(button => button.classList.remove('is-active'));
-            sketchTool.classList.add('is-active'); state.sketch.setTool(sketchTool.dataset.sketchTool, sketchTool.dataset.color); return;
+            $$('[data-sketch-tool]').forEach(button => { button.classList.toggle('is-active', button === sketchTool); button.setAttribute('aria-pressed', String(button === sketchTool)); });
+            state.sketch.setTool(sketchTool.dataset.sketchTool, sketchTool.dataset.color); return;
         }
         const sketchAction = event.target.closest('[data-sketch-action]')?.dataset.sketchAction;
         if (sketchAction === 'undo') state.sketch.undo();
@@ -1394,6 +1506,8 @@ function bindEvents() {
     });
 
     bindViewportReset();
+    bindPhotoViewer();
+    bindPhotoDrag();
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
     window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
