@@ -55,7 +55,7 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 
 ### Flächen und Daten
 
-- `.toolbar`: Suche und Sortierung; weitere Filter in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt. Ausnahme von der Regel sichtbarer Beschriftungen: Suche und Sortierung tragen ihre Beschriftung als Platzhalter bzw. gewählten Wert, das `label` ist `sr-only`
+- `.toolbar`: Suche und Sortierung; `.status-chip` (Alle · Neu · In Bearbeitung · Exportiert, mit Anzahl, `aria-pressed`) filtert nach Status mit einem Tap; Gemeinde und Strasse in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt. Ausnahme von der Regel sichtbarer Beschriftungen: Suche und Sortierung tragen ihre Beschriftung als Platzhalter bzw. gewählten Wert, das `label` ist `sr-only`
 - `.selection-bar`: Aktionen für eine aktuelle Auswahl
 - `.project-card`: Projekt als Listenzeile
 - `[data-open]`: Projektkarte, Schacht- und Leitungszeile. Mit der Maus markiert ein Klick (`.is-highlighted`) und ein Doppelklick öffnet; Touch, Stift und Tastatur öffnen direkt. Bedienelemente in der Zeile (Checkbox, Icons) behalten ihre eigene Aktion
@@ -69,7 +69,8 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 ### Dialoge und Rückmeldungen
 
 - `.modal` und `.modal-card`: Formular- und Bestätigungsdialoge
-- `#confirm-dialog`: einheitliche Bestätigung für destruktive Aktionen
+- `#confirm-dialog`: einheitliche Bestätigung für Löschungen von Schächten und Projekten
+- `.toast--action`: Toast mit `Rückgängig` statt Bestätigung beim Entfernen von Fotos und Leitungen (7 Sekunden, nur im selben Schacht)
 - `#export-dialog`: alle Exportformate; exportiert die Auswahl, ohne Auswahl das ganze Projekt
 - `#storage-status`: Belegung des lokalen Speichers und ob er dauerhaft gesichert ist (`navigator.storage`), auf der Projektübersicht; ohne Schutz in Warnfarbe mit `Dauerhaft speichern`. Die Anfrage läuft nur nach einer Benutzeraktion (Button oder neues Projekt), weil Firefox dafür einen Dialog zeigt
 - `#backup-hint` und `.status-badge--warning` («Backup fällig»): Erinnerung, wenn seit mindestens `BACKUP_REMINDER_DAYS` (7) Tagen kein vollständiges Projekt-Backup (ZIP oder JSON ohne Auswahl) erstellt wurde und sich seither Schächte geändert haben; `Jetzt sichern (ZIP)` sichert immer das ganze Projekt
@@ -97,7 +98,7 @@ Jede Ansicht hat eine Adresse (`#/`, `#/projekt/<id>`, `#/projekt/<id>/schacht/<
 - Speichern: `#save-status.save-status--saving`
 - Gespeichert: neutraler Status mit Erfolgston
 - Fehler: `.system-banner--error`, `.review-hint` oder `.save-status--error`
-- Destruktiv: Bestätigungsdialog vor der Ausführung
+- Destruktiv: Bestätigungsdialog vor der Ausführung; bei Fotos und Leitungen stattdessen `Rückgängig` im Toast
 
 ## Dichte
 

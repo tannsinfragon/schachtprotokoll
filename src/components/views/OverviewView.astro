@@ -24,10 +24,12 @@
         <label class="search-field"><span class="sr-only">Schacht-Nr. suchen</span><input id="filter-search" type="search" placeholder="Schacht-Nr. suchen" autocomplete="off"></label>
         <label><span class="sr-only">Sortierung</span><select id="list-sort"><option value="updatedAt-desc">Letzte Änderung – neueste</option><option value="updatedAt-asc">Letzte Änderung – älteste</option><option value="nummer-asc">Schacht-Nummer – aufsteigend</option><option value="nummer-desc">Schacht-Nummer – absteigend</option><option value="gemeinde-asc">Gemeinde – A–Z</option><option value="strasse-asc">Strasse – A–Z</option></select></label>
         <button id="filter-toggle" type="button" class="button button--quiet" data-action="toggle-filters" aria-expanded="false" aria-controls="filter-panel">Filter <span id="filter-count" class="count" hidden>0</span></button>
+        <div id="status-chips" class="status-chips" role="group" aria-label="Nach Status filtern">
+            {[['', 'Alle'], ['neu', 'Neu'], ['in_bearbeitung', 'In Bearbeitung'], ['exportiert', 'Exportiert']].map(([value, label]) => <button type="button" class="status-chip" data-status-chip={value} aria-pressed={value === '' ? 'true' : 'false'}>{label} <span class="count">0</span></button>)}
+        </div>
         <div id="filter-panel" class="filter-panel" hidden>
             <label><span>Gemeinde</span><select id="filter-gemeinde"><option value="">Alle Gemeinden</option></select></label>
             <label><span>Strasse</span><select id="filter-strasse"><option value="">Alle Strassen</option></select></label>
-            <label><span>Status</span><select id="filter-status"><option value="">Alle Status</option><option value="neu">Neu</option><option value="in_bearbeitung">In Bearbeitung</option><option value="exportiert">Exportiert</option></select></label>
         </div>
     </section>
 

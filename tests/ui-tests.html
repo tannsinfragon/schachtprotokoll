@@ -121,14 +121,28 @@ await test('Filter liegen hinter «Filter» und zeigen aktive Filter an', async 
     if (!pick('#filter-panel').hidden) throw new Error('Filterfelder sind ohne Klick sichtbar');
     pick('#filter-toggle').click();
     if (pick('#filter-panel').hidden || pick('#filter-toggle').getAttribute('aria-expanded') !== 'true') throw new Error('Filter öffnen nicht');
-    const status = pick('#filter-status');
-    status.value = 'exportiert';
-    status.dispatchEvent(ereignis('change', { bubbles: true }));
+    const gemeinde = pick('#filter-gemeinde');
+    gemeinde.value = 'Zollikofen';
+    gemeinde.dispatchEvent(ereignis('change', { bubbles: true }));
     if (pick('#filter-count').hidden || pick('#filter-count').textContent !== '1') throw new Error('Aktiver Filter wird nicht gezählt');
-    status.value = '';
-    status.dispatchEvent(ereignis('change', { bubbles: true }));
+    gemeinde.value = '';
+    gemeinde.dispatchEvent(ereignis('change', { bubbles: true }));
     pick('#filter-toggle').click();
     if (!pick('#filter-panel').hidden) throw new Error('Filter schliessen nicht');
+});
+
+await test('Status-Chips filtern mit einem Tap und zählen je Status', async () => {
+    const chip = status => pick(`[data-status-chip="${status}"]`);
+    const zahl = status => chip(status).querySelector('.count').textContent;
+    const zeilen = () => pick('#records-body').children.length;
+    if (zahl('') !== '2' || zahl('in_bearbeitung') !== '2' || zahl('exportiert') !== '0') throw new Error(`Zählung Alle ${zahl('')}, In Bearbeitung ${zahl('in_bearbeitung')}, Exportiert ${zahl('exportiert')}`);
+    chip('exportiert').click();
+    if (chip('exportiert').getAttribute('aria-pressed') !== 'true' || zeilen() !== 0 || pick('#records-no-results').hidden) throw new Error('Chip «Exportiert» filtert nicht');
+    pick('[data-action="reset-filters"]').click();
+    if (chip('').getAttribute('aria-pressed') !== 'true' || zeilen() !== 2) throw new Error('«Filter zurücksetzen» setzt den Status-Chip nicht zurück');
+    chip('in_bearbeitung').click();
+    if (zeilen() !== 2) throw new Error(`«In Bearbeitung» zeigt ${zeilen()} statt 2 Schächte`);
+    chip('').click();
 });
 
 await test('Suche ohne Treffer zeigt einen Hinweis mit «Filter zurücksetzen»', async () => {
@@ -207,6 +221,16 @@ await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => 
     await until(() => !pick('#line-dialog').open, 'Leitungsdialog schliesst');
     const neu = [...pick('#lines-body').querySelectorAll('tr')].map(row => row.cells[0].textContent);
     if (neu.join(',') !== 'A1,A2,A3') throw new Error(`Nach Richtungswechsel ${neu.join(',')} statt A1,A2,A3`);
+    // Löschen ohne Rückfrage, Rückgängig im Toast holt die Leitung an ihren Platz zurück.
+    const nummernJetzt = () => [...pick('#lines-body').querySelectorAll('tr')].map(row => row.cells[0].textContent).join(',');
+    const geloescht = pick('#lines-body tr:nth-child(2)').dataset.id;
+    pick('#lines-body tr:nth-child(2) [data-line-action="delete"]').click();
+    if (pick('#confirm-dialog').open) throw new Error('Löschen einer Leitung fragt noch nach');
+    if (nummernJetzt() !== 'A1,A2') throw new Error(`Nach dem Löschen ${nummernJetzt()} statt A1,A2`);
+    await until(() => pick('#toast [data-action="toast-undo"]'), 'Toast bietet «Rückgängig» an');
+    pick('#toast [data-action="toast-undo"]').click();
+    if (nummernJetzt() !== 'A1,A2,A3') throw new Error(`Nach «Rückgängig» ${nummernJetzt()} statt A1,A2,A3`);
+    if (pick('#lines-body tr:nth-child(2)').dataset.id !== geloescht) throw new Error('Leitung steht nicht an ihrem Platz');
 });
 
 await test('Zustandsprüfung in Zeilen, Schadenstufe mit Hinweis', async () => {

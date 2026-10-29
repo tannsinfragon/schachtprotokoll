@@ -60,12 +60,14 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Beim Öffnen eines Projekts sind alle Filter zurückgesetzt.
 - [ ] Ein leeres Projekt verweist auf `Schacht erfassen`; Suche oder Filter ohne Treffer zeigen «Keine Treffer» mit `Filter zurücksetzen`.
 - [ ] Das Aufnahmedatum erscheint in der Liste als TT.MM.JJJJ.
-- [ ] Suche, Gemeinde-, Strassen- und Statusfilter funktionieren kombiniert; der Button `Filter` zeigt die Zahl aktiver Filter auch im zugeklappten Zustand.
+- [ ] Suche, Gemeinde- und Strassenfilter und Status-Chips funktionieren kombiniert; der Button `Filter` zeigt die Zahl aktiver Gemeinde-/Strassenfilter auch im zugeklappten Zustand.
 - [ ] Sortierung bleibt nach Reload erhalten.
 - [ ] `Exportieren` exportiert die Auswahl, ohne Auswahl das ganze Projekt; der Dialog nennt den Umfang.
 - [ ] Einzelne und mehrere Schächte können in ein anderes Projekt verschoben werden.
 - [ ] Nummernkollision im Zielprojekt bricht die gesamte Verschiebung ab.
-- [ ] Jede Löschaktion verlangt eine Bestätigung; Abbrechen und ESC lassen die Daten unverändert.
+- [ ] Löschen von Schächten, Projekten und endgültiges Löschen verlangt eine Bestätigung; Abbrechen und ESC lassen die Daten unverändert.
+- [ ] Fotos und Leitungen werden ohne Rückfrage entfernt; `Rückgängig` im Toast (ca. 7 Sekunden) stellt sie an ihrem Platz wieder her.
+- [ ] Die Status-Chips (Alle · Neu · In Bearbeitung · Exportiert) filtern mit einem Tap und zeigen die Anzahl je Status; `Filter zurücksetzen` setzt sie auf «Alle».
 - [ ] Löschen verschiebt in den Papierkorb.
 - [ ] Projekte mit aktiven oder gelöschten Schächten können jederzeit gelöscht werden.
 - [ ] Projekt und zugehörige Schächte werden gemeinsam 30 Tage aufbewahrt.

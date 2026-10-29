@@ -16,13 +16,13 @@ import {
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
-const FILTER_SELECTS = ['#filter-gemeinde', '#filter-strasse', '#filter-status'];
+const FILTER_SELECTS = ['#filter-gemeinde', '#filter-strasse'];
 const state = {
     projects: [], projectTrash: [], records: [], trash: [], currentProject: null, current: null,
     currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
     autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
     cameraStream: null, cameraShots: [], capturing: false, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
-    confirmResolve: null, backups: {}, view: null, routing: false
+    confirmResolve: null, backups: {}, view: null, routing: false, statusFilter: '', toastUndo: null
 };
 
 function escapeHtml(value) {
@@ -47,12 +47,52 @@ function formatDateTime(value) {
 
 function dateStamp() { return new Date().toISOString().slice(0, 10); }
 
-function toast(message) {
+// undo: Funktion hinter «Rückgängig». Der Toast bleibt dann länger stehen und nimmt Klicks an;
+// eine neue Meldung ersetzt ihn samt Rückgängig-Möglichkeit.
+function toast(message, { undo = null } = {}) {
     const element = $('#toast');
     element.textContent = message;
+    state.toastUndo = undo;
+    if (undo) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'toast__action';
+        button.dataset.action = 'toast-undo';
+        button.textContent = 'Rückgängig';
+        element.append(' ', button);
+    }
+    element.classList.toggle('toast--action', Boolean(undo));
     element.classList.add('is-visible');
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => element.classList.remove('is-visible'), 3200);
+    state.toastTimer = setTimeout(hideToast, undo ? 7000 : 3200);
+}
+
+function hideToast() {
+    $('#toast').classList.remove('is-visible', 'toast--action');
+    state.toastUndo = null;
+}
+
+function runToastUndo() {
+    const undo = state.toastUndo;
+    hideToast();
+    undo?.();
+}
+
+// Fotos und Leitungen werden ohne Rückfrage entfernt und lassen sich über den Toast zurückholen –
+// nur solange derselbe Schacht geöffnet ist. Schächte und Projekte gehen weiter mit Bestätigung in den Papierkorb.
+function removeWithUndo(listKey, id, message, afterChange) {
+    const record = state.current;
+    const index = record?.[listKey].findIndex(item => item.id === id);
+    if (index === undefined || index < 0) return;
+    const [removed] = record[listKey].splice(index, 1);
+    afterChange();
+    toast(message, {
+        undo: () => {
+            if (state.current?.id !== record.id) { toast('Rückgängig ist nur im selben Schacht möglich.'); return; }
+            state.current[listKey].splice(Math.min(index, state.current[listKey].length), 0, removed);
+            afterChange();
+        }
+    });
 }
 
 // Browserfehler tragen technische Meldungen («QuotaExceededError: …»). Bekannte Fälle erhalten
@@ -526,6 +566,7 @@ async function openProject(id) {
     state.selected.clear();
     // Filter gelten pro Besuch: zugeklappt würde ein alter Filter das neue Projekt unbemerkt leer zeigen.
     FILTER_SELECTS.forEach(selector => { $(selector).value = ''; });
+    state.statusFilter = '';
     $('#filter-panel').hidden = true;
     renderOverview();
     view('overview');
@@ -598,17 +639,22 @@ async function deleteProject(id) {
     await refreshData(); renderProjects(); toast('Projekt in den Papierkorb verschoben.');
 }
 
-function filteredRecords() {
+// Suche, Gemeinde und Strasse gelten für Liste und Status-Chips; der Status nur für die Liste,
+// damit jeder Chip zeigt, wie viele Schächte er bei den übrigen Filtern ergäbe.
+function recordsWithoutStatusFilter() {
     const search = $('#filter-search').value.trim().toLocaleLowerCase('de-CH');
     const gemeinde = $('#filter-gemeinde').value;
     const strasse = $('#filter-strasse').value;
-    const status = $('#filter-status').value;
-    const sort = $('#list-sort').value;
-    const records = projectRecords().filter(record => {
+    return projectRecords().filter(record => {
         const data = record.allgemein || {};
         return (!search || String(data.nummer || '').toLocaleLowerCase('de-CH').includes(search)) &&
-            (!gemeinde || data.gemeinde === gemeinde) && (!strasse || data.strasse === strasse) && (!status || record.status === status);
+            (!gemeinde || data.gemeinde === gemeinde) && (!strasse || data.strasse === strasse);
     });
+}
+
+function filteredRecords(base = recordsWithoutStatusFilter()) {
+    const sort = $('#list-sort').value;
+    const records = base.filter(record => !state.statusFilter || record.status === state.statusFilter);
     const [field, direction] = sort.split('-');
     records.sort((a, b) => {
         let left = field === 'nummer' ? a.allgemein?.nummer : field === 'gemeinde' ? a.allgemein?.gemeinde : field === 'strasse' ? a.allgemein?.strasse : a.updatedAt;
@@ -645,7 +691,9 @@ function renderOverview() {
     if (!state.currentProject) return;
     const records = projectRecords();
     fillFilterOptions();
-    state.filteredRecords = filteredRecords();
+    const unfiltered = recordsWithoutStatusFilter();
+    state.filteredRecords = filteredRecords(unfiltered);
+    renderStatusChips(unfiltered);
     state.selected.forEach(id => { if (!records.some(record => record.id === id)) state.selected.delete(id); });
     $('#overview-title').textContent = state.currentProject.name;
     $('#project-context').textContent = [state.currentProject.nummer, state.currentProject.auftraggeber, state.currentProject.gemeinde].filter(Boolean).join(' · ') || 'Projekt';
@@ -674,6 +722,14 @@ function renderBackupHint() {
     $('#backup-hint-text').textContent = `${since} · ${changed} ${changed === 1 ? 'Schacht' : 'Schächte'} seither geändert. Die Daten liegen nur auf diesem Gerät.`;
 }
 
+function renderStatusChips(records) {
+    $$('[data-status-chip]').forEach(chip => {
+        const status = chip.dataset.statusChip;
+        chip.setAttribute('aria-pressed', String(status === state.statusFilter));
+        chip.querySelector('.count').textContent = String(status ? records.filter(record => record.status === status).length : records.length);
+    });
+}
+
 function renderFilterToggle() {
     const active = FILTER_SELECTS.filter(selector => $(selector).value).length;
     $('#filter-count').textContent = String(active);
@@ -684,6 +740,7 @@ function renderFilterToggle() {
 function resetFilters() {
     $('#filter-search').value = '';
     FILTER_SELECTS.forEach(selector => { $(selector).value = ''; });
+    state.statusFilter = '';
     renderOverview();
 }
 
@@ -850,11 +907,20 @@ function saveLine() {
     markEdited();
 }
 
-async function deleteLine(id) {
-    if (!await askConfirmation({ title: 'Leitung löschen', message: 'Die Leitung wird aus diesem Schacht entfernt.', confirmLabel: 'Leitung löschen' })) return;
-    state.current.leitungen = state.current.leitungen.filter(line => line.id !== id);
-    state.current.leitungen = numberLines(state.current.leitungen);
-    renderLines(); markEdited();
+function deleteLine(id) {
+    const nr = state.current.leitungen.find(line => line.id === id)?.nr;
+    removeWithUndo('leitungen', id, `Leitung ${nr || 'ohne Richtung'} gelöscht.`, () => {
+        state.current.leitungen = numberLines(state.current.leitungen);
+        renderLines(); markEdited();
+    });
+}
+
+function deletePhoto(id) {
+    const position = state.current.fotos.findIndex(photo => photo.id === id) + 1;
+    removeWithUndo('fotos', id, `Foto ${position} gelöscht.`, () => {
+        state.current.fotos.forEach((photo, index) => { photo.order = index; });
+        renderPhotos(); markEdited();
+    });
 }
 
 async function addPhotoFiles(files) {
@@ -1183,7 +1249,10 @@ function bindEvents() {
         if (action === 'close-export') return $('#export-dialog').close();
         if (action === 'reset-filters') return resetFilters();
         if (action === 'dismiss-error') return clearError();
+        if (action === 'toast-undo') return runToastUndo();
         if (action === 'persist-storage') return requestPersistentStorage({ announce: true });
+        const statusChip = event.target.closest('[data-status-chip]');
+        if (statusChip) { state.statusFilter = statusChip.dataset.statusChip; return renderOverview(); }
         if (action === 'toggle-filters') { $('#filter-panel').hidden = !$('#filter-panel').hidden; return renderFilterToggle(); }
         if (action === 'move-selected') return openMoveDialog([...state.selected]);
         if (action === 'close-project-dialog') { state.createAfterProjectSave = false; return $('#project-dialog').close(); }
@@ -1228,13 +1297,7 @@ function bindEvents() {
         const photoButton = event.target.closest('[data-photo-action]');
         if (photoButton?.dataset.photoAction === 'left') return movePhoto(photoButton.dataset.id, -1);
         if (photoButton?.dataset.photoAction === 'right') return movePhoto(photoButton.dataset.id, 1);
-        if (photoButton?.dataset.photoAction === 'delete') {
-            if (await askConfirmation({ title: 'Foto löschen', message: 'Das Foto wird aus diesem Schacht entfernt.', confirmLabel: 'Foto löschen' })) {
-                state.current.fotos = state.current.fotos.filter(photo => photo.id !== photoButton.dataset.id);
-                renderPhotos(); markEdited();
-            }
-            return;
-        }
+        if (photoButton?.dataset.photoAction === 'delete') return deletePhoto(photoButton.dataset.id);
         const cameraShot = event.target.closest('[data-camera-shot]');
         if (cameraShot) {
             const [shot] = state.cameraShots.splice(Number(cameraShot.dataset.cameraShot), 1);
