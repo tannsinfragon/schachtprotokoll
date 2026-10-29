@@ -72,6 +72,41 @@
 }
 
 
+/* Kontrastmodus für direkte Sonne: reines Schwarz auf Weiss, schwarze Linien, kräftigere Schrift, keine
+   Schatten und keine Halbtöne. Gilt pro Gerät (localStorage), umschaltbar über «Kontrast». */
+:root[data-contrast="hoch"] {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #ffffff;
+    --color-surface-muted: #e4e4e4;
+    --color-text: #000000;
+    --color-text-muted: #1c1c1c;
+    --color-border: #000000;
+    --color-border-strong: #000000;
+    --color-brand: #000000;
+    --color-brand-hover: #000000;
+    --color-accent: #003d8f;
+    --color-success: #00570f;
+    --color-warning: #7a2e00;
+    --color-danger: #8a0a00;
+    --color-focus: #003d8f;
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-overlay: 0 0 0 3px #000;
+}
+:root[data-contrast="hoch"] body { font-weight: 500; }
+:root[data-contrast="hoch"] label, :root[data-contrast="hoch"] .segmented-field > legend, :root[data-contrast="hoch"] th { font-weight: 700; }
+:root[data-contrast="hoch"] input, :root[data-contrast="hoch"] select, :root[data-contrast="hoch"] textarea, :root[data-contrast="hoch"] .button, :root[data-contrast="hoch"] .tool-button, :root[data-contrast="hoch"] .segmented__option span { border-width: 2px; }
+:root[data-contrast="hoch"] input::placeholder, :root[data-contrast="hoch"] textarea::placeholder { color: #3a3a3a; opacity: 1; }
+:root[data-contrast="hoch"] dialog::backdrop { backdrop-filter: none; background: rgba(0, 0, 0, .85); }
+.shortcut-list { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 0; }
+.shortcut-list dt { white-space: nowrap; }
+.shortcut-list dd { margin: 0; color: var(--muted); }
+kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-soft); font: 600 .82rem var(--font-body); text-align: center; }
+.contrast-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.contrast-toggle svg { width: 18px; height: 18px; }
+.contrast-toggle[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: var(--color-on-brand); }
+
 * { box-sizing: border-box; }
 html { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
 body { height: 100vh; height: 100dvh; margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.45; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; }
@@ -437,6 +472,7 @@ dialog::backdrop { background: rgba(7, 17, 22, .72); backdrop-filter: blur(3px);
     .step-shell { grid-template-columns: 210px minmax(0, 1fr); }
     .step-sidebar { padding-inline: 12px; }
     .step-label { font-size: .78rem; }
+    #form-view .contrast-toggle__label { display: none; }
     .condition-group { grid-template-columns: minmax(120px, 170px) minmax(0, 1fr); }
     .photos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

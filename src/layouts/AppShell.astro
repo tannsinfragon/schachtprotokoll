@@ -21,6 +21,8 @@ import '../styles/global.css';
         @font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-SemiBold.ttf') format('truetype'); font-style: normal; font-weight: 600; font-display: swap; }
         @font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-Bold.ttf') format('truetype'); font-style: normal; font-weight: 700; font-display: swap; }
     </style>
+    <!-- Kontrastmodus vor dem ersten Zeichnen setzen, sonst blitzt die normale Darstellung kurz auf. -->
+    <script is:inline>try { if (localStorage.getItem('schachtprotokoll.kontrast') === 'hoch') document.documentElement.dataset.contrast = 'hoch'; } catch { /* ohne Speicher: normale Darstellung */ }</script>
     <title>Schachtprotokoll</title>
 </head>
 <body>

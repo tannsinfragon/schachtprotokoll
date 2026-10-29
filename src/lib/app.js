@@ -1329,7 +1329,60 @@ function highlightItem(item) {
     item.classList.add('is-highlighted');
 }
 
+// Kontrastmodus ist eine Geräteeinstellung (Sonne auf diesem Tablet), deshalb localStorage statt Datenbank;
+// das Inline-Skript im <head> setzt ihn vor dem ersten Zeichnen.
+const CONTRAST_KEY = 'schachtprotokoll.kontrast';
+
+function renderContrast() {
+    const high = document.documentElement.dataset.contrast === 'hoch';
+    $$('[data-action="toggle-contrast"]').forEach(button => button.setAttribute('aria-pressed', String(high)));
+}
+
+function toggleContrast() {
+    const high = document.documentElement.dataset.contrast !== 'hoch';
+    if (high) document.documentElement.dataset.contrast = 'hoch'; else delete document.documentElement.dataset.contrast;
+    try { localStorage.setItem(CONTRAST_KEY, high ? 'hoch' : 'normal'); } catch { /* gilt dann nur bis zum Neuladen */ }
+    renderContrast();
+}
+
+// Tastaturkürzel für die Büroarbeit am Desktop. Einzeltasten wirken nur ausserhalb von Eingabefeldern und
+// ohne offenen Dialog; Strg/⌘+S ersetzt überall den Speichern-Dialog des Browsers.
+const isTyping = target => Boolean(target.closest?.('input, textarea, select, [contenteditable="true"]'));
+
+async function saveNow() {
+    if (!state.current) return;
+    state.dirty = true;
+    await saveCurrent();
+    if (!state.dirty) toast('Gespeichert.');
+}
+
+function handleShortcut(event) {
+    if (event.defaultPrevented || event.isComposing) return;
+    const modifier = event.ctrlKey || event.metaKey;
+    if (modifier && !event.altKey && event.key.toLowerCase() === 's') { event.preventDefault(); saveNow(); return; }
+    if (modifier || event.altKey || document.querySelector('dialog[open]')) return;
+    const typing = isTyping(event.target);
+    if (state.view === 'form') {
+        const step = { PageDown: 1, PageUp: -1, ...(typing ? {} : { ArrowRight: 1, ArrowLeft: -1 }) }[event.key];
+        if (step && !event.target.closest('textarea')) { event.preventDefault(); adjacentStep(step); return; }
+        if (event.key === 'Escape' && !typing) {
+            const settings = $('.section-settings[open]');
+            if (settings) settings.open = false; else navigateUp(routeFor('overview'), showOverview);
+            return;
+        }
+    }
+    if (typing) return;
+    if (event.key === '?') { $('#shortcuts-dialog').showModal(); return; }
+    const search = { projects: '#project-search', overview: '#filter-search' }[state.view];
+    if (event.key === '/' && search) { event.preventDefault(); $(search).focus(); return; }
+    if (event.key.toLowerCase() === 'n') {
+        if (state.view === 'overview') { event.preventDefault(); createRecord(); }
+        if (state.view === 'projects') { event.preventDefault(); openProjectDialog(null, false); }
+    }
+}
+
 function bindEvents() {
+    document.addEventListener('keydown', handleShortcut);
     document.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; }, true);
     document.addEventListener('dblclick', event => {
         const item = openTarget(event.target);
@@ -1367,6 +1420,8 @@ function bindEvents() {
         if (action === 'reset-filters') return resetFilters();
         if (action === 'dismiss-error') return clearError();
         if (action === 'toast-action') return runToastAction();
+        if (action === 'toggle-contrast') return toggleContrast();
+        if (action === 'close-shortcuts') return $('#shortcuts-dialog').close();
         if (action === 'photo-prev') return showViewerPhoto(state.viewerIndex - 1);
         if (action === 'photo-next') return showViewerPhoto(state.viewerIndex + 1);
         if (action === 'close-photo-viewer') return $('#photo-viewer').close();
@@ -1574,6 +1629,7 @@ async function init() {
         state.sketch.fitInto($('#sketch-stage'));
         bindEvents();
         updateOnlineStatus();
+        renderContrast();
         $('#insecure-banner').hidden = window.isSecureContext !== false;
         renderProjects();
         await applyRoute();

@@ -197,6 +197,31 @@ await test('Schrittauswahl wechselt den Schritt', async () => {
     await until(() => !pick('[data-step="3"]').hidden, 'Schritt 3 sichtbar');
 });
 
+await test('Tastaturkürzel wechseln Schritte, speichern und zeigen die Übersicht', async () => {
+    const taste = (key, extra = {}) => frame.contentDocument.body.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra }));
+    await wechseln('[data-go-step="2"]', '[data-step="2"]', 'Schritt 2 sichtbar');
+    frame.contentDocument.activeElement?.blur();
+    taste('PageDown');
+    await until(() => !pick('[data-step="3"]').hidden, 'Bild ↓ geht zu Schritt 3');
+    taste('ArrowLeft');
+    await until(() => !pick('[data-step="2"]').hidden, '← geht zurück zu Schritt 2');
+    taste('s', { ctrlKey: true });
+    await until(() => pick('#toast').textContent.includes('Gespeichert'), 'Strg+S speichert mit Rückmeldung');
+    taste('?');
+    await until(() => pick('#shortcuts-dialog').open, '? öffnet die Kürzelübersicht');
+    pick('[data-action="close-shortcuts"]').click();
+});
+
+await test('Kontrastmodus schaltet um und bleibt auf dem Gerät gespeichert', async () => {
+    const schalter = pick('#form-view [data-action="toggle-contrast"]');
+    schalter.click();
+    if (frame.contentDocument.documentElement.dataset.contrast !== 'hoch' || schalter.getAttribute('aria-pressed') !== 'true') throw new Error('Kontrastmodus schaltet nicht ein');
+    if (frame.contentWindow.localStorage.getItem('schachtprotokoll.kontrast') !== 'hoch') throw new Error('Kontrastmodus wird nicht gespeichert');
+    if (frame.contentWindow.getComputedStyle(frame.contentDocument.body).color !== 'rgb(0, 0, 0)') throw new Error('Text ist im Kontrastmodus nicht schwarz');
+    schalter.click();
+    if (frame.contentDocument.documentElement.dataset.contrast) throw new Error('Kontrastmodus schaltet nicht aus');
+});
+
 await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => {
     await wechseln('[data-go-step="4"]', '[data-step="4"]', 'Schritt 4 sichtbar');
     for (const richtung of ['Auslauf', 'Einlauf', 'Auslauf']) {

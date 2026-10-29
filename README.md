@@ -43,7 +43,8 @@ Auf der externen SSD legt macOS zu jeder Datei eine AppleDouble-Datei `._…` an
 - PDF-Vorschau auch auf Android (pdf.js), wo Chrome keinen eingebauten PDF-Betrachter hat
 - JSON-Import der bisherigen App bis Schema-Version 3
 - PDF-, XLSX-, JSON- und vollständiger ZIP-Export
-- helle Darstellung
+- helle Darstellung und Kontrastmodus für direkte Sonne
+- Tastaturkürzel am Desktop (`?` zeigt die Übersicht)
 - Offline-Nutzung nach dem ersten vollständigen Laden
 
 ## Datenhaltung

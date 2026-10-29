@@ -114,6 +114,10 @@ Zweites Ziel ist das Android-Tablet mit 1920×1200 im Querformat. Chrome meldet 
 - Touch-Flächen bleiben mindestens 44 px hoch
 - Die App erzeugt kein horizontales Seiten-Scrolling; Tabellen dürfen innerhalb ihrer Karte horizontal scrollen
 
+## Kontrastmodus und Tastatur
+
+`:root[data-contrast="hoch"]` überschreibt die Farbrollen: Schwarz auf Weiss, schwarze Linien, 2 px Rahmen, keine Schatten und Halbtöne. Der Schalter `.contrast-toggle` sitzt auf der Projektübersicht und im Formularkopf (unter 1100 px nur als Symbol); die Wahl liegt pro Gerät in `localStorage` und wird im `<head>` vor dem ersten Zeichnen gesetzt. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
+
 ## Accessibility
 
 - Dokumentensprache ist `de-CH`.

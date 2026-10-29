@@ -119,6 +119,13 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Ein PDF-Export gelingt auch offline.
 - [ ] Nach einem Update (neuer Build, `VERSION` in `dist/service-worker.js` ändert sich): Ein Reload lädt die App, danach lädt sie sich einmal selbst neu und zeigt den neuen Stand; während einer Schacht-Bearbeitung oder mit ungespeicherten Eingaben bleibt das automatische Neuladen aus.
 
+## Kontrast und Tastatur
+
+- [ ] `Kontrast` (Projektübersicht und Formular) schaltet reines Schwarz auf Weiss mit kräftigen Linien ein und aus; die Wahl bleibt auf dem Gerät nach dem Neuladen erhalten, ohne kurz die normale Darstellung zu zeigen.
+- [ ] Im Kontrastmodus sind alle Texte, Segment-Buttons, Status und Prüfhinweise in direkter Sonne lesbar.
+- [ ] Desktop: `Strg`/`⌘`+`S` speichert ohne Browserdialog; `Bild ↓`/`Bild ↑` und ausserhalb von Feldern `→`/`←` wechseln Schritte; `Esc` geht zur Übersicht; `N` erfasst einen Schacht bzw. ein Projekt; `/` springt in die Suche; `?` zeigt die Übersicht der Kürzel.
+- [ ] In Eingabefeldern und Segment-Buttons behalten Pfeiltasten ihre normale Funktion.
+
 ## Mehrere Tabs
 
 Zwei offene Tabs sind zwei Datenbankverbindungen. Gefährlich ist dabei nicht die
