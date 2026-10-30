@@ -45,7 +45,7 @@ export function highlightItem(item) {
 // Datenbank; das Inline-Skript im <head> setzt sie vor dem ersten Zeichnen. Ohne eigene Wahl folgt sie dem System.
 export const THEME_KEY = 'schachtprotokoll.darstellung';
 const THEMES = ['hell', 'dunkel', 'sonne'];
-const THEME_COLORS = { hell: '#155c6b', dunkel: '#071f24', sonne: '#000000' };
+const THEME_COLORS = { hell: '#155c6b', dunkel: '#171616', sonne: '#000000' };
 const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
 
 function storedTheme() {
@@ -53,13 +53,15 @@ function storedTheme() {
 }
 
 function applyTheme(theme) {
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.darstellung = theme;
+    // Fuse kennt nur light/dark; «Sonne» baut auf hell auf.
+    document.documentElement.dataset.theme = theme === 'dunkel' ? 'dark' : 'light';
     $('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
     $$('[data-action="set-theme"]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
 }
 
 export function renderTheme() {
-    applyTheme(THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'hell');
+    applyTheme(THEMES.includes(document.documentElement.dataset.darstellung) ? document.documentElement.dataset.darstellung : 'hell');
     darkQuery?.addEventListener('change', event => { if (!storedTheme()) applyTheme(event.matches ? 'dunkel' : 'hell'); });
 }
 

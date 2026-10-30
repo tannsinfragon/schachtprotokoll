@@ -1,52 +1,57 @@
+/* Tokens nach dem BKW-Designsystem Fuse (vendor/fuse/design-system.css). Die App spricht nur --color-*, --text-*,
+   --space-* und --radius-* an; diese zeigen auf Fuse. Farben über die Varianten mit Unterstrich (--_bkw-color-*):
+   nur sie wechseln mit data-theme="light|dark", die öffentlichen --bkw-color-* bleiben immer hell.
+   Eigen sind nur die Warnfarbe (Fuse kennt als «warning» nur Rot, das hier «danger» ist), der kräftigere Rand
+   für Eingaben und die Darstellung «Sonne». */
 :root {
     color-scheme: light;
 
-    /* Farbrollen nach BKW Engineering: Petrol als Marke, Orange sparsam als Signal, neutrale Grautöne.
-       Orange (#ff4100) hat auf Weiss nur 3.5:1 – nur für Marker, Balken und Fokus, nie für Text. */
-    --color-bg: #f2f2f2;
-    --color-surface: #ffffff;
-    --color-surface-subtle: #f7f7f7;
-    --color-surface-muted: #e6e6e6;
-    --color-text: #121212;
-    --color-text-muted: #535353;
-    --color-border: #d9d9d9;
-    --color-border-strong: #767676;
-    --color-brand: #155c6b;
-    --color-brand-hover: #0f404b;
-    --color-accent: #ff4100;
-    --color-success: #005f37;
+    --color-bg: var(--bkw-color-neutral-50);
+    --color-surface: var(--_bkw-color-surface-default);
+    --color-surface-subtle: var(--_bkw-color-surface-subtle);
+    --color-surface-muted: var(--_bkw-color-surface-muted);
+    --color-text: var(--_bkw-color-foreground-primary);
+    --color-text-muted: var(--_bkw-color-foreground-secondary);
+    --color-border: var(--_bkw-color-border-primary);
+    --color-border-strong: var(--bkw-color-neutral-600);
+    --color-brand: var(--_bkw-color-action-primary);
+    --color-brand-hover: var(--_bkw-color-action-primary-hover);
+    --color-on-brand: var(--_bkw-color-foreground-on-primary);
+    /* Orange (#ff4100) hat auf Weiss nur 3.5:1 – nur für Marker und Balken, nie für Text. */
+    --color-accent: var(--_bkw-color-accent);
+    --color-success: var(--_bkw-color-foreground-success);
+    --color-danger: var(--_bkw-color-foreground-warning);
+    --color-danger-surface: var(--_bkw-color-surface-warning);
+    --color-on-danger-surface: var(--bkw-color-red-800);
     --color-warning: #9e4115;
-    --color-danger: #ab1a34;
     --color-warning-surface: #fff0b3;
-    --color-on-warning-surface: #121212;
-    --color-danger-surface: #f7d4d6;
-    --color-on-danger-surface: #5c0e1c;
-    --color-on-brand: #ffffff;
-    --color-focus: #ff4100;
+    --color-on-warning-surface: var(--bkw-color-neutral-1000);
+    --color-focus: var(--_bkw-color-focus);
 
-    /* Typografie */
+    /* Typografie: BKW XFavorit für Text, XFavorit Extended für Titel, Schritte und Chips. */
     --font-body: var(--bkw-font-family-xfavorit), system-ui, sans-serif;
     --font-display: var(--bkw-font-family-xfavorit-extended), var(--bkw-font-family-xfavorit), system-ui, sans-serif;
-    --text-xs: .75rem;
-    --text-sm: .875rem;
-    --text-md: 1rem;
-    --text-lg: 1.25rem;
-    --text-xl: clamp(1.5rem, 2.4vw, 2.2rem);
+    --text-xs: var(--bkw-font-size-100);
+    --text-sm: var(--bkw-font-size-150);
+    --text-md: var(--bkw-font-size-200);
+    --text-lg: var(--bkw-font-size-300);
+    --text-xl: clamp(var(--bkw-font-size-400), 2.4vw, var(--bkw-font-size-600));
 
     /* Abstand, Form und Tiefe */
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-5: 20px;
-    --space-6: 24px;
-    --space-8: 32px;
-    --space-10: 40px;
-    /* Kantig wie das BKW-Erscheinungsbild: 2–3 px Rundung, keine weichen Schatten. Flächen trennen sich
-       über Linien und den Wechsel Grau/Weiss; nur Dialoge heben sich mit einem harten Schatten ab. */
-    --radius-sm: 2px;
-    --radius-md: 3px;
-    --radius-lg: 3px;
+    --space-1: var(--bkw-spacing-core-1);
+    --space-2: var(--bkw-spacing-core-2);
+    --space-3: var(--bkw-spacing-core-3);
+    --space-4: var(--bkw-spacing-core-4);
+    --space-5: var(--bkw-spacing-core-5);
+    --space-6: var(--bkw-spacing-core-6);
+    --space-8: var(--bkw-spacing-core-8);
+    --space-10: var(--bkw-spacing-core-10);
+    /* Fuse rundet Buttons und Chips voll; Felder, Karten und Tabellen bleiben kantig (2 bzw. 4 px). Flächen
+       trennen sich über Linien und den Wechsel Grau/Weiss; nur Dialoge heben sich mit einem Schatten ab. */
+    --radius-sm: var(--bkw-radius-border-core-200);
+    --radius-md: var(--bkw-radius-border-core-300);
+    --radius-lg: var(--bkw-radius-border-core-300);
+    --radius-full: var(--bkw-radius-border-core-full);
     --shadow-sm: none;
     --shadow-md: none;
     --shadow-overlay: 0 12px 32px rgba(0, 0, 0, .28);
@@ -55,38 +60,25 @@
 }
 
 
-/* Darstellung pro Gerät (localStorage), gewählt über die Umschaltung «Hell / Dunkel / Sonne». Ohne eigene
-   Wahl setzt das Inline-Skript im <head> «hell» oder «dunkel» nach der Systemeinstellung. */
+/* Darstellung pro Gerät (localStorage), gewählt über die Umschaltung «Hell / Dunkel / Sonne». Die Wahl steht in
+   data-darstellung; data-theme trägt nur light/dark für Fuse («Sonne» ist hell). Ohne eigene Wahl setzt das
+   Inline-Skript im <head> «hell» oder «dunkel» nach der Systemeinstellung. */
 
-/* Dunkel: Petrol-900 als Grund, helles Petrol als Marke; Primärbuttons hell mit dunkler Schrift. */
-:root[data-theme="dunkel"] {
+/* Dunkel: die Grautöne von Fuse, Gletscherblau als Marke; Primärbuttons hell mit dunkler Schrift. */
+:root[data-darstellung="dunkel"] {
     color-scheme: dark;
-    --color-bg: #071f24;
-    --color-surface: #0d2a31;
-    --color-surface-subtle: #10323a;
-    --color-surface-muted: #173f48;
-    --color-text: #f2f2f2;
-    --color-text-muted: #a9b9bc;
-    --color-border: #24474f;
-    --color-border-strong: #5f7f86;
-    --color-brand: #9dbbc1;
-    --color-brand-hover: #c3d6da;
-    --color-accent: #ff6a33;
-    --color-success: #6fbf5a;
+    --color-bg: var(--_bkw-color-background);
+    --color-border-strong: var(--bkw-color-neutral-500);
+    --color-on-danger-surface: var(--bkw-color-red-100);
     --color-warning: #ffb066;
-    --color-danger: #ff7a6b;
     --color-warning-surface: #4a3a00;
     --color-on-warning-surface: #ffe680;
-    --color-danger-surface: #4a1620;
-    --color-on-danger-surface: #ffc9c2;
-    --color-on-brand: #071f24;
-    --color-focus: #ff6a33;
     --shadow-overlay: 0 12px 32px rgba(0, 0, 0, .6);
 }
 
-/* Sonne: reines Schwarz auf Weiss, schwarze Linien, kräftigere Schrift, keine Halbtöne. Orange bleibt nur
-   als Marker (Fortschritt, aktiver Schritt, Fokus), nie als Text. */
-:root[data-theme="sonne"] {
+/* Sonne: reines Schwarz auf Weiss, schwarze Linien, fette Labels, keine Halbtöne. Orange bleibt nur als Marker
+   (Fortschritt, aktiver Schritt), nie als Text. */
+:root[data-darstellung="sonne"] {
     --color-bg: #ffffff;
     --color-surface: #ffffff;
     --color-surface-subtle: #ffffff;
@@ -95,32 +87,32 @@
     --color-text-muted: #1c1c1c;
     --color-border: #000000;
     --color-border-strong: #000000;
-    --color-brand: #071f24;
+    --color-brand: var(--bkw-color-petrol-900);
     --color-brand-hover: #000000;
-    --color-success: #00570f;
+    --color-on-brand: #ffffff;
+    --color-success: var(--bkw-color-green-800);
     --color-warning: #7a2e00;
-    --color-danger: #8a0a00;
+    --color-danger: var(--bkw-color-red-800);
     --shadow-overlay: 0 0 0 3px #000;
 }
-:root[data-theme="sonne"] body { font-weight: 500; }
-:root[data-theme="sonne"] label, :root[data-theme="sonne"] .segmented-field > legend, :root[data-theme="sonne"] th { font-weight: 700; }
-:root[data-theme="sonne"] input, :root[data-theme="sonne"] select, :root[data-theme="sonne"] textarea, :root[data-theme="sonne"] .button, :root[data-theme="sonne"] .tool-button, :root[data-theme="sonne"] .segmented__option span { border-width: 2px; }
-:root[data-theme="sonne"] input::placeholder, :root[data-theme="sonne"] textarea::placeholder { color: #3a3a3a; opacity: 1; }
-:root[data-theme="sonne"] dialog::backdrop { background: rgba(0, 0, 0, .85); }
-:root[data-theme="sonne"] .theme-switch .button + .button { margin-left: -2px; }
+:root[data-darstellung="sonne"] label, :root[data-darstellung="sonne"] .segmented-field > legend, :root[data-darstellung="sonne"] th { font-weight: 700; }
+:root[data-darstellung="sonne"] input, :root[data-darstellung="sonne"] select, :root[data-darstellung="sonne"] textarea, :root[data-darstellung="sonne"] .button, :root[data-darstellung="sonne"] .tool-button, :root[data-darstellung="sonne"] .segmented__option span { border-width: 2px; }
+:root[data-darstellung="sonne"] input::placeholder, :root[data-darstellung="sonne"] textarea::placeholder { color: #3a3a3a; opacity: 1; }
+:root[data-darstellung="sonne"] dialog::backdrop { background: rgba(0, 0, 0, .85); }
+:root[data-darstellung="sonne"] .theme-switch .button + .button { margin-left: -2px; }
 .shortcut-list { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 0; }
 .shortcut-list dt { white-space: nowrap; }
 .shortcut-list dd { margin: 0; color: var(--color-text-muted); }
-kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--color-border-strong); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--color-surface-subtle); font: 600 .82rem var(--font-body); text-align: center; }
+kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--color-border-strong); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--color-surface-subtle); font: 700 var(--text-sm) var(--font-body); text-align: center; }
 /* Drei Darstellungen als zusammenhängende Leiste; die gewählte ist gefüllt. Die Markierung hängt direkt an
-   data-theme, damit sie ab dem ersten Zeichnen stimmt; aria-pressed setzt interaction.js für Screenreader. */
+   data-darstellung, damit sie ab dem ersten Zeichnen stimmt; aria-pressed setzt interaction.js für Screenreader. */
 .theme-switch { display: inline-flex; }
 .theme-switch .button { min-width: 0; padding-inline: 12px; }
 .theme-switch .button + .button { margin-left: -1px; }
 .theme-switch .button:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .theme-switch .button:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .theme-switch .button:hover { position: relative; }
-:root[data-theme="hell"] .theme-switch [data-theme-choice="hell"], :root[data-theme="dunkel"] .theme-switch [data-theme-choice="dunkel"], :root[data-theme="sonne"] .theme-switch [data-theme-choice="sonne"] { position: relative; transition: none; border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
+:root[data-darstellung="hell"] .theme-switch [data-theme-choice="hell"], :root[data-darstellung="dunkel"] .theme-switch [data-theme-choice="dunkel"], :root[data-darstellung="sonne"] .theme-switch [data-theme-choice="sonne"] { position: relative; transition: none; border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
 
 * { box-sizing: border-box; }
 html { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--color-bg); }
@@ -151,13 +143,13 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
 .button--large { min-height: 48px; padding-inline: 22px; }
 .button--danger { border-color: color-mix(in srgb, var(--color-danger) 55%, var(--color-border)); color: var(--color-danger); }
 .button--danger:hover { background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface)); }
-.icon-button { display: inline-grid; width: var(--control-height); padding: 0; place-items: center; font-size: 1.2rem; }
+.icon-button { display: inline-grid; width: var(--control-height); padding: 0; place-items: center; font-size: var(--text-lg); }
 /* Kein Doppeltipp-Zoom auf Bedienelementen: Android wartet sonst auf ein zweites Tippen, und Doppelklick zum Öffnen löst Zoom aus. */
 button, summary, label, .project-card, .records-table tr, .lines-table tr { touch-action: manipulation; }
 .icon-button svg { width: 18px; height: 18px; }
-.count { display: inline-grid; min-width: 19px; min-height: 19px; margin-left: 4px; padding: 1px 5px; place-items: center; border-radius: var(--radius-sm); background: var(--color-surface-muted); font-size: .72rem; }
+.count { display: inline-grid; min-width: 19px; min-height: 19px; margin-left: 4px; padding: 1px 5px; place-items: center; border-radius: var(--radius-sm); background: var(--color-surface-muted); font-size: var(--text-xs); }
 
-.system-banner { position: sticky; z-index: 25; top: 0; padding: 8px 24px; background: var(--color-warning-surface); color: var(--color-on-warning-surface); text-align: center; font-size: .86rem; font-weight: 600; }
+.system-banner { position: sticky; z-index: 25; top: 0; padding: 8px 24px; background: var(--color-warning-surface); color: var(--color-on-warning-surface); text-align: center; font-size: var(--text-sm); font-weight: 600; }
 .system-banner--error { display: flex; align-items: center; justify-content: center; gap: 12px; padding-block: 4px; background: var(--color-danger-surface); color: var(--color-on-danger-surface); }
 .system-banner__close { flex-shrink: 0; border-color: transparent; background: transparent; color: inherit; }
 .system-banner__close:hover { border-color: currentColor; }
@@ -175,18 +167,18 @@ main { width: min(var(--content-max), 100%); margin: 0 auto; padding: clamp(10px
 h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 5px; color: var(--color-brand); font-family: var(--font-display); font-weight: 500; font-size: var(--text-xl); line-height: 1.05; letter-spacing: -.025em; }
 h2 { letter-spacing: -.01em; }
-.eyebrow { margin-bottom: 2px; color: var(--color-brand); font-size: .86rem; font-weight: 700; }
+.eyebrow { margin-bottom: 2px; color: var(--color-brand); font-size: var(--text-sm); font-weight: 700; }
 .page-subtitle { margin: 0; color: var(--color-text-muted); }
 
 .toolbar { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(180px, 1fr) auto; align-items: end; gap: 10px; padding: 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); }
 /* Status-Chips: ein Tap filtert, die Zahl zeigt das Statusbild des Projekts bei den übrigen Filtern. */
 .status-chips { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 6px; }
-.status-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.status-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
 .status-chip:hover { border-color: var(--color-brand); }
 .status-chip[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
 .status-chip[aria-pressed="true"] .count { background: color-mix(in srgb, var(--color-on-brand) 22%, transparent); color: inherit; }
 .filter-panel { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-label { display: grid; gap: 4px; color: var(--color-text-muted); font-size: .82rem; font-weight: 600; }
+label { display: grid; gap: 4px; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
 input, select, textarea { width: 100%; min-height: var(--control-height); padding: 10px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
 textarea { resize: vertical; }
 input::placeholder, textarea::placeholder { color: var(--color-text-muted); opacity: .7; }
@@ -200,17 +192,17 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 #records-empty, #records-no-results, #projects-empty { display: grid; width: 100%; max-width: none; margin: 28px 0 0; }
 .empty-state h2 { margin-bottom: 8px; }
 .empty-state p { max-width: 450px; margin-bottom: 24px; color: var(--color-text-muted); }
-.empty-symbol { display: grid; width: 62px; height: 62px; margin-bottom: 18px; place-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-brand); font-size: 2rem; }
+.empty-symbol { display: grid; width: 62px; height: 62px; margin-bottom: 18px; place-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-brand); font-size: var(--bkw-font-size-600); }
 
 .table-card { margin-top: 12px; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 12px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; }
-th { background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: .8rem; white-space: nowrap; }
+th { background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: color-mix(in srgb, var(--color-brand) 4%, var(--color-surface)); }
 .select-column { width: 44px; }
-.record-number { display: block; color: var(--color-text); font-size: 1.04rem; }
-.record-meta { color: var(--color-text-muted); font-size: .8rem; }
+.record-number { display: block; color: var(--color-text); font-size: var(--text-md); }
+.record-meta { color: var(--color-text-muted); font-size: var(--text-xs); }
 .record-actions { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
 /* Zeilen und Karten öffnen per Doppelklick (Maus) bzw. Tippen; ein Einfachklick markiert. */
 [data-open] { cursor: pointer; user-select: none; -webkit-user-select: none; }
@@ -218,7 +210,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--color-brand) 4%, var(--
 .record-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface)); }
 .project-card__open.is-highlighted { background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface)); box-shadow: inset 3px 0 0 var(--color-brand); }
-.record-actions .button { min-height: var(--control-height); padding: 6px 10px; font-size: .82rem; }
+.record-actions .button { min-height: var(--control-height); padding: 6px 10px; font-size: var(--text-sm); }
 .breadcrumb-button { min-height: var(--control-height); margin: 0 0 2px -10px; padding: 4px 10px; }
 .project-search { display: block; }
 .projects-grid { display: grid; align-content: start; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; }
@@ -226,16 +218,16 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .project-card__open { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(84px, auto) minmax(160px, 1.4fr) minmax(160px, 1.1fr) minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 10px 16px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .project-card__open:hover { background: color-mix(in srgb, var(--color-brand) 4%, var(--color-surface)); }
 .project-card__open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -4px; }
-.project-card__number { margin: 0; color: var(--color-brand); font-size: .86rem; font-weight: 700; line-height: 1.2; }
-.project-card h2 { margin: 0; font-size: .96rem; line-height: 1.25; }
-.project-card__meta { display: flex; flex-direction: column; min-width: 0; margin: 0; color: var(--color-text-muted); font-size: .8rem; line-height: 1.2; }
+.project-card__number { margin: 0; color: var(--color-brand); font-size: var(--text-sm); font-weight: 700; line-height: 1.2; }
+.project-card h2 { margin: 0; font-size: var(--text-md); line-height: 1.25; }
+.project-card__meta { display: flex; flex-direction: column; min-width: 0; margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.2; }
 /* Mehrere Badges brechen um, statt die Aktionsbuttons aus der Zeile zu schieben. */
 .project-card__stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; justify-self: end; gap: 4px 8px; }
-.project-stat-total { color: var(--color-text-muted); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.project-stat-total { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
 .project-card__actions { display: flex; flex-shrink: 0; gap: 4px; margin-right: 10px; }
 .project-card__actions .icon-button { width: 26px; min-height: 26px; }
 .project-card__actions .icon-button svg { width: 15px; height: 15px; }
-.status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-left: 4px solid var(--color-text-muted); border-radius: var(--radius-sm); background: var(--color-surface-muted); font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-left: 4px solid var(--color-text-muted); border-radius: var(--radius-sm); background: var(--color-surface-muted); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
 .status-badge--neu { border-left-color: var(--color-accent); }
 .status-badge--in_bearbeitung { border-left-color: var(--color-brand); }
 .status-badge--exportiert { border-left-color: var(--color-success); }
@@ -253,7 +245,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .form-back { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: min(280px, 30vw); }
 .record-heading { min-width: 0; flex: 1; }
 .record-heading__title { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.record-heading h1 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 2.2rem); }
+.record-heading h1 { margin: 0; font-size: var(--text-xl); }
 .record-heading .status-badge { flex-shrink: 0; }
 .record-location { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .status-control { display: flex; align-items: center; gap: 8px; }
@@ -266,15 +258,15 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .section-settings[open] summary { border-color: var(--color-brand); }
 .settings-panel { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: grid; justify-items: start; gap: 12px; width: max-content; max-width: min(560px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); }
 .settings-group { display: grid; gap: 4px; }
-.settings-group__label { color: var(--color-text-muted); font-size: .82rem; font-weight: 600; }
+.settings-group__label { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
 .section-toggle-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; border: 0; }
-.section-toggle-bar legend { margin-bottom: 4px; padding: 0; color: var(--color-text-muted); font-size: .82rem; font-weight: 600; }
+.section-toggle-bar legend { margin-bottom: 4px; padding: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
 
 .step-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); flex: 1; min-height: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); overflow: hidden; }
 .step-sidebar { padding: 14px 12px; overflow: auto; border-right: 1px solid var(--color-border); background: var(--color-surface-subtle); }
 .step-main { --step-inline: clamp(16px, 2.4vw, 34px); display: flex; min-width: 0; min-height: 0; flex-direction: column; }
 /* Bei schmaler Seitenleiste rutscht die Speicherzeile ganz unter den Zähler statt mitten im Text umzubrechen. */
-.progress-copy { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; color: var(--color-text-muted); font-size: .75rem; font-weight: 700; }
+.progress-copy { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
 .progress-copy span { white-space: nowrap; }
 #save-status { color: var(--color-success); }
 .save-status--saving { color: var(--color-warning) !important; }
@@ -285,9 +277,9 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 #step-list button { display: grid; width: 100%; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 7px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); text-align: left; }
 #step-list button:hover { background: var(--color-surface-muted); }
 #step-list button.is-active { background: var(--color-brand); box-shadow: inset 4px 0 0 var(--color-accent); color: var(--color-on-brand); }
-.step-number { display: grid; width: 28px; height: 28px; place-items: center; font-size: .86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.step-label { font-size: .86rem; font-weight: 600; }
-.step-status { color: var(--color-text-muted); font-size: .72rem; font-weight: 600; white-space: nowrap; }
+.step-number { display: grid; width: 28px; height: 28px; place-items: center; font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+.step-label { font-size: var(--text-sm); font-weight: 600; }
+.step-status { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
 #step-list button.is-active .step-status { color: inherit; opacity: .85; }
 .step-number.is-complete { color: var(--color-success); }
 #step-list button.is-active .step-number { color: inherit; }
@@ -298,7 +290,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .step-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border); }
 /* Titel und Untertitel in einer Zeile; die Schrittnummer steht schon in der Schrittliste. */
 .step-heading > div { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-.step-heading h2 { margin: 0; font-size: clamp(1.2rem, 1.8vw, 1.5rem); }
+.step-heading h2 { margin: 0; font-size: clamp(var(--bkw-font-size-300), 1.8vw, var(--bkw-font-size-400)); }
 .step-heading p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 /* align-items: start – ein umbrechendes Segment darf das Feld daneben nicht in die Höhe ziehen. */
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 10px 14px; }
@@ -306,18 +298,18 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .span-2 { grid-column: span 2; }
 /* Segmentierte Auswahl: ein Tap statt Auswahlliste. Bei Feldern mit data-segmented bleibt das select die Datenquelle. */
 .segmented-field { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.segmented-field > legend { margin-bottom: 4px; padding: 0; color: var(--color-text-muted); font-size: .82rem; font-weight: 600; }
+.segmented-field > legend { margin-bottom: 4px; padding: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
 .segmented-field > select { display: none; }
 .segmented { display: flex; flex-wrap: wrap; gap: 6px; }
-.segmented__option { position: relative; display: flex; flex: 1 1 auto; min-width: 0; color: var(--color-text); font-size: .9rem; font-weight: 600; }
+.segmented__option { position: relative; display: flex; flex: 1 1 auto; min-width: 0; color: var(--color-text); font-size: var(--text-sm); font-weight: 600; }
 .segmented__option input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; }
 .segmented__option span { display: grid; flex: 1; min-height: var(--control-height); padding: 8px 12px; place-items: center; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); text-align: center; transition: background .15s, border-color .15s; }
 .segmented__option:hover span { border-color: var(--color-brand); }
 .segmented__option input:checked + span { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
-.segmented__hint { color: var(--color-text-muted); font-size: .8rem; }
+.segmented__hint { color: var(--color-text-muted); font-size: var(--text-xs); }
 .segmented__hint:empty { display: none; }
 .segmented__option input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.field-hint { min-height: 18px; color: var(--color-warning); font-size: .77rem; font-weight: 500; }
+.field-hint { min-height: 18px; color: var(--color-warning); font-size: var(--text-xs); font-weight: 500; }
 
 .step-navigation { display: grid; grid-template-columns: auto 1fr auto; gap: 15px; align-items: center; flex-shrink: 0; padding: 8px var(--step-inline); border-top: 1px solid var(--color-border); }
 /* Die Punkte wiederholen Schrittliste und Fortschrittsbalken; sie bleiben nur am Telefon ohne Schrittliste. */
@@ -330,27 +322,27 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .lines-table td:first-child { white-space: nowrap; }
 /* Aktionen bleiben rechts sichtbar, auch wenn die Tabelle auf schmalen Tablets horizontal scrollt. */
 .lines-actions { position: sticky; right: 0; width: 1%; background: var(--color-surface); box-shadow: -1px 0 0 var(--color-border); }
-.lines-table th, .lines-table td { padding: 10px 12px; font-size: .82rem; }
+.lines-table th, .lines-table td { padding: 10px 12px; font-size: var(--text-sm); }
 /* Eine Zeile pro Art: Bezeichnung links in fester Spalte, Optionen rechts nebeneinander. */
 .condition-groups { display: grid; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }
 .condition-group { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: 2px 16px; padding: 3px 12px; border-bottom: 1px solid var(--color-border); }
 .condition-group:nth-child(even) { background: var(--color-surface-subtle); }
 .condition-group:last-child { border-bottom: 0; }
-.condition-group h3 { margin: 0; font-size: .9rem; }
+.condition-group h3 { margin: 0; font-size: var(--text-sm); }
 .condition-options { display: flex; flex-wrap: wrap; gap: 2px 16px; }
-.condition-options label, .tool-toggle, .section-toggle-bar label { display: flex; align-items: center; gap: 7px; color: var(--color-text); font-size: .82rem; font-weight: 500; }
+.condition-options label, .tool-toggle, .section-toggle-bar label { display: flex; align-items: center; gap: 7px; color: var(--color-text); font-size: var(--text-sm); font-weight: 500; }
 .condition-options input, .tool-toggle input, .section-toggle-bar input { width: 17px; min-height: auto; }
-.section-toggle-bar label { font-size: .9rem; font-weight: 600; }
+.section-toggle-bar label { font-size: var(--text-sm); font-weight: 600; }
 .section-toggle-bar input { width: 18px; }
 /* Schadenstufe als eigene Zeile im Stil der Zustandsliste, direkt darunter. */
 .damage-level { margin: 4px 0 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 /* Der Hinweis steht rechts in derselben Zeile, damit die Schadenstufe nur eine Zeile hoch ist. */
-.damage-level__note { align-self: center; margin: 0 0 0 auto; color: var(--color-text-muted); font-size: .8rem; font-style: italic; }
+.damage-level__note { align-self: center; margin: 0 0 0 auto; color: var(--color-text-muted); font-size: var(--text-xs); font-style: italic; }
 .damage-level .condition-options input { accent-color: var(--color-brand); }
 .damage-level__severe { color: var(--color-danger) !important; font-weight: 700 !important; }
 
 .sketch-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.tool-button { min-height: var(--control-height); padding: 7px 11px; font-size: .8rem; }
+.tool-button { min-height: var(--control-height); padding: 7px 11px; font-size: var(--text-xs); }
 .tool-button--icon { display: inline-grid; width: var(--control-height); padding: 0; place-items: center; }
 .tool-button--icon svg { width: 20px; height: 20px; }
 .tool-button.is-active { border-color: var(--color-brand); background: var(--color-surface-muted); color: var(--color-brand); }
@@ -388,7 +380,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .review-content { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; gap: 10px; }
 .review-card { min-width: 0; padding: 4px 12px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-subtle); }
 .review-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.review-card h3 { margin: 0; font-size: .95rem; }
+.review-card h3 { margin: 0; font-size: var(--text-md); }
 .review-card__head .button { margin-right: -8px; }
 .review-list { display: grid; grid-template-columns: minmax(90px, auto) 1fr; gap: 2px 12px; margin: 0; font-size: var(--text-sm); }
 .review-list dt { color: var(--color-text-muted); }
@@ -459,15 +451,15 @@ dialog::backdrop { background: rgba(7, 31, 36, .72); }
     .icon-button svg { width: 20px; height: 20px; }
     .page-actions, .modal-actions, .selection-bar, .trash-item__actions { gap: 12px; }
     .sketch-toolbar, .record-actions { gap: 10px; }
-    .record-actions .button { padding: 8px 12px; font-size: .86rem; }
+    .record-actions .button { padding: 8px 12px; font-size: var(--text-sm); }
 
     .projects-grid { gap: 10px; }
     .project-card__open { padding: 12px 16px; }
     .project-card__open:active { background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface)); }
-    .project-card__number { font-size: .9rem; }
-    .project-card h2 { font-size: 1.05rem; }
-    .project-card__meta { font-size: .9rem; }
-    .project-stat-total { font-size: .85rem; }
+    .project-card__number { font-size: var(--text-sm); }
+    .project-card h2 { font-size: var(--text-md); }
+    .project-card__meta { font-size: var(--text-sm); }
+    .project-stat-total { font-size: var(--text-sm); }
     .project-card__actions { gap: 8px; }
     .project-card__actions .icon-button { width: 44px; min-height: 44px; }
     .project-card__actions .icon-button svg { width: 17px; height: 17px; }
@@ -475,11 +467,11 @@ dialog::backdrop { background: rgba(7, 31, 36, .72); }
     .section-toggle-bar label, .condition-options label, .tool-toggle { min-height: 40px; }
     .section-toggle-bar input { width: 24px; height: 24px; }
     .condition-options input, .tool-toggle input, .records-table input[type="checkbox"] { width: 22px; height: 22px; }
-    label { font-size: .9rem; }
-    th { font-size: .78rem; }
-    .status-badge { font-size: .84rem; }
-    .field-hint { font-size: .82rem; }
-    .step-label { font-size: .92rem; }
+    label { font-size: var(--text-sm); }
+    th { font-size: var(--text-xs); }
+    .status-badge { font-size: var(--text-sm); }
+    .field-hint { font-size: var(--text-sm); }
+    .step-label { font-size: var(--text-sm); }
 }
 @media (pointer: coarse) and (min-width: 1024px) {
     /* Feste Statusspalte: Jede Zeile ist ein eigenes Raster, nur feste Spuren halten die Spalten über alle Zeilen bündig. */
@@ -498,8 +490,8 @@ dialog::backdrop { background: rgba(7, 31, 36, .72); }
 @media (orientation: landscape) and (max-height: 820px) and (min-width: 761px) {
     main { padding: 8px clamp(12px, 1.6vw, 24px); }
     .page-heading { margin-bottom: 8px; }
-    h1 { font-size: clamp(1.3rem, 2vw, 1.7rem); }
-    .record-heading h1 { font-size: clamp(1.2rem, 1.8vw, 1.5rem); }
+    h1 { font-size: clamp(var(--bkw-font-size-300), 2vw, var(--bkw-font-size-500)); }
+    .record-heading h1 { font-size: clamp(var(--bkw-font-size-300), 1.8vw, var(--bkw-font-size-400)); }
     .eyebrow { margin-bottom: 2px; }
     .form-topline { margin-bottom: 6px; }
     .step-shell { grid-template-columns: 220px minmax(0, 1fr); }

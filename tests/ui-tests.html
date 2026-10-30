@@ -221,14 +221,14 @@ await test('Darstellung schaltet zwischen Hell, Dunkel und Sonne und bleibt auf 
     const wahl = theme => pick(`#form-view [data-action="set-theme"][data-theme-choice="${theme}"]`);
     const textfarbe = () => frame.contentWindow.getComputedStyle(frame.contentDocument.body).color;
     wahl('sonne').click();
-    if (root.dataset.theme !== 'sonne' || wahl('sonne').getAttribute('aria-pressed') !== 'true' || wahl('hell').getAttribute('aria-pressed') !== 'false') throw new Error('Sonne schaltet nicht ein');
+    if (root.dataset.darstellung !== 'sonne' || root.dataset.theme !== 'light' || wahl('sonne').getAttribute('aria-pressed') !== 'true' || wahl('hell').getAttribute('aria-pressed') !== 'false') throw new Error('Sonne schaltet nicht ein');
     if (frame.contentWindow.localStorage.getItem('schachtprotokoll.darstellung') !== 'sonne') throw new Error('Darstellung wird nicht gespeichert');
     if (textfarbe() !== 'rgb(0, 0, 0)') throw new Error('Text ist in der Sonnen-Darstellung nicht schwarz');
     wahl('dunkel').click();
-    if (root.dataset.theme !== 'dunkel' || textfarbe() !== 'rgb(242, 242, 242)') throw new Error('Dunkle Darstellung greift nicht');
+    if (root.dataset.darstellung !== 'dunkel' || root.dataset.theme !== 'dark' || textfarbe() !== 'rgb(255, 255, 255)') throw new Error('Dunkle Darstellung greift nicht');
     if (pick('#projects-view [data-theme-choice="dunkel"]').getAttribute('aria-pressed') !== 'true') throw new Error('Umschalter der Projektübersicht zeigt die Wahl nicht');
     wahl('hell').click();
-    if (root.dataset.theme !== 'hell' || textfarbe() !== 'rgb(18, 18, 18)') throw new Error('Helle Darstellung greift nicht');
+    if (root.dataset.darstellung !== 'hell' || root.dataset.theme !== 'light' || textfarbe() !== 'rgb(9, 8, 8)') throw new Error('Helle Darstellung greift nicht');
 });
 
 await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => {
