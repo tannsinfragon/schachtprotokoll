@@ -1,7 +1,7 @@
 // Leitungen: Tabelle und Leitungsdialog.
 import { createId, numberLines } from '../model.js';
 import { state } from './state.js';
-import { escapeHtml, ICON_DELETE, ICON_EDIT, $ } from './dom.js';
+import { escapeHtml, $ } from './dom.js';
 import { removeWithUndo } from './feedback.js';
 import { markEdited, syncSegmented } from './form.js';
 

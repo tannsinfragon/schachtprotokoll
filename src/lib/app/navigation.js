@@ -16,7 +16,9 @@ export async function refreshData() {
     state.records = (Array.isArray(records) ? records : []).filter(record => record && typeof record === 'object').map(normaliseRecord);
     state.trash = (Array.isArray(trash) ? trash : []).filter(record => record && typeof record === 'object');
     if (state.currentProject) state.currentProject = state.projects.find(project => project.id === state.currentProject.id) || null;
-    $('#trash-count').textContent = String(state.trash.length + state.projectTrash.length);
+    const trashCount = state.trash.length + state.projectTrash.length;
+    $('#trash-count').textContent = String(trashCount);
+    $('#trash-count').hidden = trashCount === 0;
 }
 
 export function projectRecords(projectId = state.currentProject?.id) {

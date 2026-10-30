@@ -3,7 +3,7 @@ import { STATUS } from '../config.js';
 import { moveProjectToTrash, projectPut, restoreTrashProject } from '../db.js';
 import { backupStatus, createId, newProject, normaliseProject, validationHintsProject } from '../model.js';
 import { state } from './state.js';
-import { escapeHtml, ICON_DELETE, ICON_EDIT, $ } from './dom.js';
+import { escapeHtml, $ } from './dom.js';
 import { requestPersistentStorage, toast } from './feedback.js';
 import { refreshData, view } from './navigation.js';
 import { createRecord, saveCurrent } from './form.js';

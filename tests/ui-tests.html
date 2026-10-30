@@ -161,8 +161,10 @@ await test('«/» springt in die Fuse-Suche, «n» beim Tippen darin legt keinen
     await until(() => pick('#filter-search').shadowRoot?.querySelector('input'), 'Suchfeld gezeichnet');
     const feld = pick('#filter-search').shadowRoot.querySelector('input');
     frame.contentDocument.activeElement?.blur();
+    // Ohne Fenster-Fokus (headless, Fenster im Hintergrund) bleibt focus() wirkungslos.
+    fenster.focus();
     frame.contentDocument.body.dispatchEvent(new fenster.KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
-    if (pick('#filter-search').shadowRoot.activeElement !== feld) throw new Error('«/» fokussiert die Suche nicht');
+    if (pick('#filter-search').shadowRoot.activeElement !== feld) throw new Error(`«/» fokussiert die Suche nicht (aktiv: ${frame.contentDocument.activeElement?.tagName}#${frame.contentDocument.activeElement?.id}, Dialog offen: ${Boolean(frame.contentDocument.querySelector('dialog[open]'))}, Übersicht sichtbar: ${!pick('#overview-view').hidden}, hasFocus: ${frame.contentDocument.hasFocus()})`);
     feld.dispatchEvent(new fenster.KeyboardEvent('keydown', { key: 'n', bubbles: true, composed: true, cancelable: true }));
     await new Promise(resolve => setTimeout(resolve, 150));
     if (pick('#overview-view').hidden) throw new Error('«n» in der Suche hat einen Schacht angelegt');

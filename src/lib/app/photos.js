@@ -2,7 +2,7 @@
 import { CAMERA_MODE } from '../config.js';
 import { createId } from '../model.js';
 import { state } from './state.js';
-import { ICON_DELETE, $, $$ } from './dom.js';
+import { $, $$ } from './dom.js';
 import { askConfirmation, removeWithUndo, toast } from './feedback.js';
 import { markEdited } from './form.js';
 

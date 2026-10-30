@@ -4,7 +4,7 @@ import { moveRecordsToProject, moveRecordToTrash, restoreTrashRecord } from '../
 import { backupStatus } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
-import { escapeHtml, formatDateTime, ICON_DELETE, ICON_MOVE, $, $$ } from './dom.js';
+import { escapeHtml, formatDateTime, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
 import { projectRecords, refreshData } from './navigation.js';
 
