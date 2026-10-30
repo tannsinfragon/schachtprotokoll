@@ -19,7 +19,7 @@ const TIMEOUT = Number(process.env.TIMEOUT || 180000);
 const SEITEN = ['tests/test-runner.html', 'tests/db-tests.html', 'tests/ui-tests.html'];
 const TYPES = {
     '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
-    '.json': 'application/json', '.png': 'image/png', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json'
+    '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'
 };
 const CANDIDATES = [
     process.env.BROWSER,

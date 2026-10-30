@@ -25,8 +25,8 @@
     --color-focus: #ff4100;
 
     /* Typografie */
-    --font-body: 'Figtree', system-ui, sans-serif;
-    --font-display: 'Klint for BKW', 'Figtree', system-ui, sans-serif;
+    --font-body: 'BKW Favorit', system-ui, sans-serif;
+    --font-display: 'BKW Favorit Extended', 'BKW Favorit', system-ui, sans-serif;
     --text-xs: .75rem;
     --text-sm: .875rem;
     --text-md: 1rem;
@@ -173,7 +173,7 @@ main { width: min(var(--content-max), 100%); margin: 0 auto; padding: clamp(10px
 .page-heading > .page-actions { flex-shrink: 0; }
 .page-heading__start { min-width: 0; }
 h1, h2, h3, p { margin-top: 0; }
-h1 { margin-bottom: 5px; color: var(--color-brand); font-family: var(--font-display); font-size: var(--text-xl); line-height: 1.05; letter-spacing: -.025em; }
+h1 { margin-bottom: 5px; color: var(--color-brand); font-family: var(--font-display); font-weight: 500; font-size: var(--text-xl); line-height: 1.05; letter-spacing: -.025em; }
 h2 { letter-spacing: -.01em; }
 .eyebrow { margin-bottom: 2px; color: var(--color-brand); font-size: .86rem; font-weight: 700; }
 .page-subtitle { margin: 0; color: var(--color-text-muted); }

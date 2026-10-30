@@ -12,14 +12,15 @@ import '../styles/global.css';
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="./assets/icons/icon-192x192.png">
-    <!-- Schriften relativ zum Dokument statt im gebündelten CSS: export.js lädt dieselben Dateien für das PDF. -->
+    <!-- BKW Favorit lokal statt von static.bkw.ch, damit die App offline auf dem Tablet läuft. Die Schriften liegen
+         relativ zum Dokument statt im gebündelten CSS; export.js lädt für das PDF die TTF-Fassungen daneben. -->
     <style is:inline>
-        @font-face { font-family: 'Klint for BKW'; src: url('./assets/fonts/KlintforBKW-Regular.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
-        @font-face { font-family: 'Klint for BKW'; src: url('./assets/fonts/KlintforBKW-Bold.ttf') format('truetype'); font-style: normal; font-weight: 700; font-display: swap; }
-        @font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-Regular.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
-        @font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-Medium.ttf') format('truetype'); font-style: normal; font-weight: 500; font-display: swap; }
-        @font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-SemiBold.ttf') format('truetype'); font-style: normal; font-weight: 600; font-display: swap; }
-        @font-face { font-family: 'Figtree'; src: url('./assets/fonts/Figtree-Bold.ttf') format('truetype'); font-style: normal; font-weight: 700; font-display: swap; }
+        @font-face { font-family: 'BKW Favorit'; src: url('./assets/fonts/BKWFavoritBook-Regular.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+        @font-face { font-family: 'BKW Favorit'; src: url('./assets/fonts/BKWFavoritBook-Italic.woff2') format('woff2'); font-style: italic; font-weight: 400; font-display: swap; }
+        @font-face { font-family: 'BKW Favorit'; src: url('./assets/fonts/BKWFavoritBook-Bold.woff2') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
+        @font-face { font-family: 'BKW Favorit'; src: url('./assets/fonts/BKWFavoritBook-BoldItalic.woff2') format('woff2'); font-style: italic; font-weight: 700; font-display: swap; }
+        @font-face { font-family: 'BKW Favorit Extended'; src: url('./assets/fonts/BKWFavoritExtended-Medium.woff2') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; }
+        @font-face { font-family: 'BKW Favorit Extended'; src: url('./assets/fonts/BKWFavoritExtended-MediumIta.woff2') format('woff2'); font-style: italic; font-weight: 500; font-display: swap; }
     </style>
     <!-- Darstellung vor dem ersten Zeichnen setzen, sonst blitzt die helle kurz auf. Ohne eigene Wahl gilt die
          Systemeinstellung; der frühere Kontrastschalter («kontrast» = «hoch») wird als «sonne» übernommen. -->

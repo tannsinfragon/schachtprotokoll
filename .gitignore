@@ -7,3 +7,6 @@ dist/
 .astro/
 
 ._*
+
+# Beispiel des Corporate Designs: nur lokale Vorlage, nicht im Repo
+docs/design/Beispiel_Corporate_Design.pdf

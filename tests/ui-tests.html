@@ -459,7 +459,7 @@ await test('Service Worker registriert sich und hält die Schriften offline bere
     // Die gebündelten Dateien tragen einen Hash im Namen: geprüft wird, was das Dokument tatsächlich lädt.
     const geladen = [...frame.contentDocument.querySelectorAll('script[src], link[rel="stylesheet"]')].map(element => element.src || element.href);
     if (!geladen.some(url => url.includes('/_astro/'))) throw new Error('Kein gebündeltes Skript oder Stylesheet gefunden');
-    for (const pflicht of [...geladen, 'assets/fonts/Figtree-Regular.ttf', 'assets/fonts/KlintforBKW-Regular.ttf']) {
+    for (const pflicht of [...geladen, 'assets/fonts/BKWFavoritBook-Regular.woff2', 'assets/fonts/BKWFavoritExtended-Medium.woff2', 'assets/fonts/KlintforBKW-Regular.ttf']) {
         if (!await fenster.caches.match(new URL(pflicht, fenster.location.href))) throw new Error(`${pflicht} fehlt im Cache`);
     }
 });
