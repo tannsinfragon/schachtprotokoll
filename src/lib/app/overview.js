@@ -1,10 +1,10 @@
 // Schachtübersicht: Suche, Filter, Status-Chips, Auswahl, Verschieben und Löschen.
-import { STATUS_LABELS } from '../config.js';
+import { STATUS_ICONS, STATUS_LABELS } from '../config.js';
 import { moveRecordsToProject, moveRecordToTrash, restoreTrashRecord } from '../db.js';
 import { backupStatus } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
-import { escapeHtml, formatDateTime, $, $$ } from './dom.js';
+import { escapeHtml, formatDateTime, statusTag, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
 import { projectRecords, refreshData } from './navigation.js';
 
@@ -84,7 +84,7 @@ export function renderOverview() {
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
         const number = escapeHtml(data.nummer || 'ohne Nummer');
-        return `<tr data-open="record" data-id="${record.id}"><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${number} auswählen"></td><td><button type="button" class="record-open" data-open-trigger aria-label="Schacht ${number} öffnen"><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></button></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td><span class="status-badge status-badge--${record.status}">${escapeHtml(STATUS_LABELS[record.status])}</span></td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><bkw-button variant="ghost" data-record-action="move" data-id="${record.id}" title="Verschieben" icon="arrow-right" hide-label>Schacht ${number} verschieben</bkw-button><bkw-button variant="ghost" class="button--danger" data-record-action="delete" data-id="${record.id}" title="Löschen" icon="trash" hide-label>Schacht ${number} löschen</bkw-button></div></td></tr>`;
+        return `<tr data-open="record" data-id="${record.id}"><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${number} auswählen"></td><td><button type="button" class="record-open" data-open-trigger aria-label="Schacht ${number} öffnen"><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></button></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td>${statusTag(STATUS_LABELS[record.status], STATUS_ICONS[record.status])}</td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><bkw-button variant="ghost" data-record-action="move" data-id="${record.id}" title="Verschieben" icon="arrow-right" hide-label>Schacht ${number} verschieben</bkw-button><bkw-button variant="ghost" class="button--danger" data-record-action="delete" data-id="${record.id}" title="Löschen" icon="trash" hide-label>Schacht ${number} löschen</bkw-button></div></td></tr>`;
     }).join('');
     $('#select-all').checked = state.filteredRecords.length > 0 && state.filteredRecords.every(record => state.selected.has(record.id));
     renderFilterToggle();

@@ -1,7 +1,8 @@
 ---
-// Darstellung pro Gerät: Hell, Dunkel oder Sonne (kontrastreich für direktes Sonnenlicht).
+// Darstellung pro Gerät: Hell, Dunkel oder Sonne (kontrastreich für direktes Sonnenlicht). Als Fuse-Filter-Tags;
+// die gewählte setzt interaction.js (active).
 const themes = [['hell', 'Hell', 'Helle Darstellung'], ['dunkel', 'Dunkel', 'Dunkle Darstellung'], ['sonne', 'Sonne', 'Kontrastreiche Darstellung für direkte Sonne']];
 ---
-<div class="theme-switch" role="group" aria-label="Darstellung">
-    {themes.map(([value, label, title]) => <button type="button" class="button button--quiet" data-action="set-theme" data-theme-choice={value} aria-pressed="false" title={title}>{label}</button>)}
-</div>
+<bkw-filter-tags class="theme-switch" label="Darstellung">
+    {themes.map(([value, label, title]) => <bkw-filter-tag data-action="set-theme" data-theme-choice={value} title={title}>{label}</bkw-filter-tag>)}
+</bkw-filter-tags>

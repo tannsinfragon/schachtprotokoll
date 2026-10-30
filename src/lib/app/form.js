@@ -1,10 +1,10 @@
 // Schacht-Formular: Anlegen, Füllen, Schrittnavigation, Autosave, Zustandsprüfung und Zusammenfassung.
-import { OPTION_LABELS, SECTION_DEFAULTS, STATUS, STATUS_LABELS, STEPS, ZUSTAND_GRUPPEN } from '../config.js';
+import { OPTION_LABELS, SECTION_DEFAULTS, STATUS, STATUS_ICONS, STATUS_LABELS, STEPS, ZUSTAND_GRUPPEN } from '../config.js';
 import { recordPut, settingGet, settingSet } from '../db.js';
 import { newRecord, suggestionsFromRecord, validationHints } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
-import { escapeHtml, formatDateTime, getPath, $, $$ } from './dom.js';
+import { escapeHtml, formatDateTime, getPath, tagContent, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
 import { refreshData, scrollToTop, view } from './navigation.js';
 import { openProjectDialog, openRecordProjectDialog } from './projects.js';
@@ -127,8 +127,7 @@ export function renderForm() {
 export function renderRecordStatus() {
     const { status } = state.current;
     $('#record-status').value = status;
-    $('#form-status').textContent = STATUS_LABELS[status];
-    $('#form-status').className = `status-badge status-badge--${status}`;
+    $('#form-status').innerHTML = tagContent(STATUS_LABELS[status], STATUS_ICONS[status]);
 }
 
 // Ausfüllstand eines Schritts für Schrittliste und Schrittauswahl. Es gibt keine Pflichtfelder:
@@ -312,7 +311,7 @@ export function renderReview() {
     $('#review-meta').textContent = `Zuletzt gespeichert ${formatDateTime(state.current.updatedAt)} · ${steps.length - 1} von 6 Bereichen aktiv`;
     $('#review-hints').innerHTML = hints.length ? hints.map(hint => {
         const step = stepForField(hint.field);
-        return `<div class="review-hint"><span>${escapeHtml(hint.text)}</span>${step ? `<bkw-button variant="ghost" data-go-step="${step.number}">Zu «${escapeHtml(step.title)}»</bkw-button>` : ''}</div>`;
-    }).join('') : '<div class="review-hint review-hint--ok">Keine Prüfhinweise.</div>';
+        return `<bkw-banner class="review-hint" variant="inline" semantic="info" headline="${escapeHtml(hint.text)}">${step ? `<bkw-button slot="link" variant="secondary" size="sm" data-go-step="${step.number}">Zu «${escapeHtml(step.title)}»</bkw-button>` : ''}</bkw-banner>`;
+    }).join('') : '<bkw-banner class="review-hint" variant="inline" semantic="success" headline="Keine Prüfhinweise."></bkw-banner>';
     $('#review-content').innerHTML = steps.map(step => `<section class="review-card" aria-label="${escapeHtml(step.title)}"><div class="review-card__head"><h3>${escapeHtml(step.title)}</h3><bkw-button variant="ghost" data-go-step="${step.number}">Bearbeiten</bkw-button></div>${reviewStepBody(step)}</section>`).join('');
 }

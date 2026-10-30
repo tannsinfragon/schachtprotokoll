@@ -3,7 +3,7 @@ import SegmentedField from '../SegmentedField.astro';
 ---
 <dialog id="line-dialog" class="modal">
     <form method="dialog" id="line-form" class="modal-card">
-        <div class="modal-heading"><div><p class="eyebrow">Leitungsdaten</p><h2 id="line-dialog-title">Leitung erfassen</h2></div><bkw-button variant="ghost" data-action="close-line-dialog" icon="close" hide-label>Schliessen</bkw-button></div>
+        <div class="modal-heading"><div><bkw-overline>Leitungsdaten</bkw-overline><h2 id="line-dialog-title">Leitung erfassen</h2></div><bkw-button variant="ghost" data-action="close-line-dialog" icon="close" hide-label>Schliessen</bkw-button></div>
         <input id="line-id" type="hidden">
         <div class="form-grid form-grid--compact">
             <SegmentedField label="Richtung" id="line-richtung" options={['Einlauf', 'Auslauf', 'Überlauf']} />

@@ -236,12 +236,12 @@ await test('Darstellung schaltet zwischen Hell, Dunkel und Sonne und bleibt auf 
     const wahl = theme => pick(`#form-view [data-action="set-theme"][data-theme-choice="${theme}"]`);
     const textfarbe = () => frame.contentWindow.getComputedStyle(frame.contentDocument.body).color;
     wahl('sonne').click();
-    if (root.dataset.darstellung !== 'sonne' || root.dataset.theme !== 'light' || wahl('sonne').getAttribute('aria-pressed') !== 'true' || wahl('hell').getAttribute('aria-pressed') !== 'false') throw new Error('Sonne schaltet nicht ein');
+    if (root.dataset.darstellung !== 'sonne' || root.dataset.theme !== 'light' || !wahl('sonne').active || wahl('hell').active) throw new Error('Sonne schaltet nicht ein');
     if (frame.contentWindow.localStorage.getItem('schachtprotokoll.darstellung') !== 'sonne') throw new Error('Darstellung wird nicht gespeichert');
     if (textfarbe() !== 'rgb(0, 0, 0)') throw new Error('Text ist in der Sonnen-Darstellung nicht schwarz');
     wahl('dunkel').click();
     if (root.dataset.darstellung !== 'dunkel' || root.dataset.theme !== 'dark' || textfarbe() !== 'rgb(255, 255, 255)') throw new Error('Dunkle Darstellung greift nicht');
-    if (pick('#projects-view [data-theme-choice="dunkel"]').getAttribute('aria-pressed') !== 'true') throw new Error('Umschalter der Projektübersicht zeigt die Wahl nicht');
+    if (!pick('#projects-view [data-theme-choice="dunkel"]').active) throw new Error('Umschalter der Projektübersicht zeigt die Wahl nicht');
     wahl('hell').click();
     if (root.dataset.darstellung !== 'hell' || root.dataset.theme !== 'light' || textfarbe() !== 'rgb(9, 8, 8)') throw new Error('Helle Darstellung greift nicht');
 });
@@ -323,7 +323,8 @@ await test('Radierer entfernt Striche, aber nicht das Raster', async () => {
 
 await test('Kontrolle meldet fehlende Fotos und Zustände, aber keine Nummernhinweise', async () => {
     await wechseln('[data-go-step="8"]', '[data-step="8"]', 'Kontrolle sichtbar');
-    const hinweise = pick('#review-hints').textContent;
+    // Die Hinweise sind bkw-banner; ihr Text steht im Attribut headline.
+    const hinweise = [...pick('#review-hints').querySelectorAll('bkw-banner')].map(banner => banner.getAttribute('headline')).join(' ');
     if (!hinweise.includes('Keine Fotos eingefügt')) throw new Error('Hinweis zu fehlenden Fotos fehlt');
     if (!hinweise.includes('Zustandsprüfung: noch kein Kreuz')) throw new Error('Hinweis zur unvollständigen Zustandsprüfung fehlt');
     if (/Schacht-Nummer/.test(hinweise)) throw new Error(`Hinweis zur Schacht-Nummer: ${hinweise}`);

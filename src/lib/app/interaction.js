@@ -57,7 +57,7 @@ function applyTheme(theme) {
     // Fuse kennt nur light/dark; «Sonne» baut auf hell auf.
     document.documentElement.dataset.theme = theme === 'dunkel' ? 'dark' : 'light';
     $('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
-    $$('[data-action="set-theme"]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
+    $$('[data-action="set-theme"]').forEach(tag => { tag.active = tag.dataset.themeChoice === theme; });
 }
 
 export function renderTheme() {

@@ -1,9 +1,9 @@
 // Projektübersicht und Projektdialoge.
-import { STATUS } from '../config.js';
+import { STATUS, STATUS_ICONS } from '../config.js';
 import { moveProjectToTrash, projectPut, restoreTrashProject } from '../db.js';
 import { backupStatus, createId, newProject, normaliseProject, validationHintsProject } from '../model.js';
 import { state } from './state.js';
-import { escapeHtml, $ } from './dom.js';
+import { escapeHtml, statusTag, $ } from './dom.js';
 import { requestPersistentStorage, toast } from './feedback.js';
 import { refreshData, view } from './navigation.js';
 import { createRecord, saveCurrent } from './form.js';
@@ -42,7 +42,7 @@ export function renderProjects() {
                 <span class="project-card__number truncate">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</span>
                 <h2 class="truncate">${name}</h2>
                 <span class="project-card__meta">${metaHtml}</span>
-                <span class="project-card__stats"><span class="project-stat-total">${total} Schächte</span>${editing ? `<span class="status-badge status-badge--${STATUS.EDITING}">${editing} in Bearbeitung</span>` : ''}${backupDue ? '<span class="status-badge status-badge--warning">Backup fällig</span>' : ''}</span>
+                <span class="project-card__stats"><span class="project-stat-total">${total} Schächte</span>${editing ? statusTag(`${editing} in Bearbeitung`, STATUS_ICONS[STATUS.EDITING]) : ''}${backupDue ? statusTag('Backup fällig', 'alert') : ''}</span>
             </button>
             <div class="project-card__actions">
                 <bkw-button variant="ghost" data-project-action="edit" data-id="${project.id}" icon="pencil-box" hide-label>Projekt ${name} bearbeiten</bkw-button>
@@ -93,7 +93,7 @@ export async function saveProjectForm() {
     const hints = validationHintsProject(project, state.projects, state.projectTrash);
     if (hints.length) {
         $('#project-form-errors').hidden = false;
-        $('#project-form-errors').innerHTML = hints.map(hint => `<div class="review-hint">${escapeHtml(hint.text)}</div>`).join('');
+        $('#project-form-errors').innerHTML = hints.map(hint => `<bkw-banner class="review-hint" variant="inline" semantic="warning" headline="${escapeHtml(hint.text)}"></bkw-banner>`).join('');
         hints.forEach(hint => $(`#project-${hint.field}`)?.setAttribute('aria-invalid', 'true'));
         return;
     }

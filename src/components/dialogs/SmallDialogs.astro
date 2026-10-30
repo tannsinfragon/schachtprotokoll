@@ -1,6 +1,6 @@
 <dialog id="move-dialog" class="modal">
     <form method="dialog" id="move-form" class="modal-card modal-card--small">
-        <div class="modal-heading"><div><p class="eyebrow">Projektzuordnung</p><h2>Schächte verschieben</h2></div><bkw-button variant="ghost" data-action="close-move-dialog" icon="close" hide-label>Schliessen</bkw-button></div>
+        <div class="modal-heading"><div><bkw-overline>Projektzuordnung</bkw-overline><h2>Schächte verschieben</h2></div><bkw-button variant="ghost" data-action="close-move-dialog" icon="close" hide-label>Schliessen</bkw-button></div>
         <p id="move-summary" class="page-subtitle"></p>
         <label><span>Zielprojekt</span><select id="move-project" required></select></label>
         <div class="modal-actions"><bkw-button variant="secondary" data-action="close-move-dialog">Abbrechen</bkw-button><bkw-button variant="primary" type="submit">Verschieben</bkw-button></div>
@@ -9,7 +9,7 @@
 
 <dialog id="record-project-dialog" class="modal">
     <form method="dialog" id="record-project-form" class="modal-card modal-card--small">
-        <div class="modal-heading"><div><p class="eyebrow">Neuer Schacht</p><h2>Projekt auswählen</h2></div><bkw-button variant="ghost" data-action="close-record-project-dialog" icon="close" hide-label>Schliessen</bkw-button></div>
+        <div class="modal-heading"><div><bkw-overline>Neuer Schacht</bkw-overline><h2>Projekt auswählen</h2></div><bkw-button variant="ghost" data-action="close-record-project-dialog" icon="close" hide-label>Schliessen</bkw-button></div>
         <label><span>Zielprojekt</span><select id="record-project" required></select></label>
         <div class="modal-actions"><bkw-button variant="secondary" data-action="close-record-project-dialog">Abbrechen</bkw-button><bkw-button variant="primary" type="submit">Schacht erfassen</bkw-button></div>
     </form>
@@ -17,7 +17,7 @@
 
 <dialog id="export-dialog" class="modal" aria-labelledby="export-dialog-title" aria-describedby="export-scope">
     <div class="modal-card modal-card--small">
-        <div class="modal-heading"><div><p id="export-scope" class="eyebrow">Ganzes Projekt</p><h2 id="export-dialog-title">Exportieren</h2></div><bkw-button variant="ghost" data-action="close-export" icon="close" hide-label>Schliessen</bkw-button></div>
+        <div class="modal-heading"><div><bkw-overline id="export-scope">Ganzes Projekt</bkw-overline><h2 id="export-dialog-title">Exportieren</h2></div><bkw-button variant="ghost" data-action="close-export" icon="close" hide-label>Schliessen</bkw-button></div>
         <div class="export-options">
             <bkw-button variant="primary" data-export="zip">ZIP komplett</bkw-button>
             <bkw-button variant="secondary" data-export="pdf-preview">PDF-Vorschau</bkw-button>
@@ -31,7 +31,7 @@
 
 <dialog id="confirm-dialog" class="modal" aria-labelledby="confirm-dialog-title">
     <form method="dialog" id="confirm-form" class="modal-card modal-card--small">
-        <div class="modal-heading"><div><p class="eyebrow">Bestätigung</p><h2 id="confirm-dialog-title">Aktion bestätigen</h2></div><bkw-button variant="ghost" data-action="confirm-cancel" icon="close" hide-label>Abbrechen</bkw-button></div>
+        <div class="modal-heading"><div><bkw-overline>Bestätigung</bkw-overline><h2 id="confirm-dialog-title">Aktion bestätigen</h2></div><bkw-button variant="ghost" data-action="confirm-cancel" icon="close" hide-label>Abbrechen</bkw-button></div>
         <p id="confirm-dialog-message" class="page-subtitle"></p>
         <div class="modal-actions"><bkw-button variant="secondary" data-action="confirm-cancel" autofocus>Abbrechen</bkw-button><bkw-button variant="secondary" id="confirm-dialog-submit" class="button--danger" data-action="confirm-ok">Bestätigen</bkw-button></div>
     </form>
@@ -39,7 +39,7 @@
 
 <dialog id="shortcuts-dialog" class="modal" aria-labelledby="shortcuts-dialog-title">
     <div class="modal-card modal-card--small">
-        <div class="modal-heading"><div><p class="eyebrow">Desktop</p><h2 id="shortcuts-dialog-title">Tastaturkürzel</h2></div><bkw-button variant="ghost" data-action="close-shortcuts" icon="close" hide-label>Schliessen</bkw-button></div>
+        <div class="modal-heading"><div><bkw-overline>Desktop</bkw-overline><h2 id="shortcuts-dialog-title">Tastaturkürzel</h2></div><bkw-button variant="ghost" data-action="close-shortcuts" icon="close" hide-label>Schliessen</bkw-button></div>
         <dl class="shortcut-list">
             <dt><kbd>Strg</kbd> + <kbd>S</kbd></dt><dd>Schacht sofort speichern</dd>
             <dt><kbd>Bild ↓</kbd> / <kbd>Bild ↑</kbd></dt><dd>Nächster / vorheriger Schritt</dd>

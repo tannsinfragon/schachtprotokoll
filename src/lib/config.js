@@ -22,6 +22,13 @@ export const STATUS = Object.freeze({
     EXPORTED: 'exportiert'
 });
 
+// Fuse kennt nur einen Tag-Stil; die Status unterscheiden sich über das Icon.
+export const STATUS_ICONS = Object.freeze({
+    [STATUS.NEW]: 'plus',
+    [STATUS.EDITING]: 'pencil-box',
+    [STATUS.EXPORTED]: 'check'
+});
+
 export const STATUS_LABELS = Object.freeze({
     [STATUS.NEW]: 'Neu',
     [STATUS.EDITING]: 'In Bearbeitung',
