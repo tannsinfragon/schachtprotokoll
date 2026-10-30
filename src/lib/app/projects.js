@@ -10,7 +10,7 @@ import { createRecord, saveCurrent } from './form.js';
 import { FILTER_SELECTS, renderOverview } from './overview.js';
 
 export function filteredProjects() {
-    const search = $('#project-search').value.trim().toLocaleLowerCase('de-CH');
+    const search = ($('#project-search').value || '').trim().toLocaleLowerCase('de-CH');
     return [...state.projects].filter(project => !search || [project.name, project.nummer, project.auftraggeber, project.gemeinde]
         .some(value => String(value || '').toLocaleLowerCase('de-CH').includes(search)))
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));

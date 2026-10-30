@@ -14,7 +14,7 @@ import ThemeSwitch from '../ThemeSwitch.astro';
             <bkw-button variant="primary" data-action="new-project">Projekt erstellen</bkw-button>
         </div>
     </div>
-    <label class="project-search"><span class="sr-only">Projekt suchen</span><input id="project-search" type="search" placeholder="Projekt suchen" autocomplete="off"></label>
+    <bkw-search-bar id="project-search" class="project-search" label="Projekt suchen" placeholder="Projekt suchen" clear-label="Suche leeren"></bkw-search-bar>
     <div id="projects-empty" class="empty-state view-scroll">
         <h2>Noch keine Projekte vorhanden</h2>
         <bkw-button variant="primary" size="lg" data-action="new-project">Projekt erstellen</bkw-button>

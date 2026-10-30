@@ -13,7 +13,8 @@ export const FILTER_SELECTS = ['#filter-gemeinde', '#filter-strasse'];
 // Suche, Gemeinde und Strasse gelten für Liste und Status-Chips; der Status nur für die Liste,
 // damit jeder Chip zeigt, wie viele Schächte er bei den übrigen Filtern ergäbe.
 export function recordsWithoutStatusFilter() {
-    const search = $('#filter-search').value.trim().toLocaleLowerCase('de-CH');
+    // Vor dem Laden der Fuse-Komponente ist value noch undefined.
+    const search = ($('#filter-search').value || '').trim().toLocaleLowerCase('de-CH');
     const gemeinde = $('#filter-gemeinde').value;
     const strasse = $('#filter-strasse').value;
     return projectRecords().filter(record => {
@@ -69,7 +70,7 @@ export function renderOverview() {
     $('#overview-title').textContent = state.currentProject.name;
     $('#project-context').textContent = [state.currentProject.nummer, state.currentProject.auftraggeber, state.currentProject.gemeinde].filter(Boolean).join(' · ') || 'Projekt';
     // «x von y» nur bei aktiver Suche, Filter oder Statusauswahl; sonst die blosse Anzahl.
-    const filtered = Boolean(state.statusFilter || $('#filter-search').value.trim() || FILTER_SELECTS.some(selector => $(selector).value));
+    const filtered = Boolean(state.statusFilter || ($('#filter-search').value || '').trim() || FILTER_SELECTS.some(selector => $(selector).value));
     $('#overview-summary').textContent = filtered
         ? `${state.filteredRecords.length} von ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächten'}`
         : `${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'}`;
@@ -95,8 +96,9 @@ export function renderBackupHint() {
     const { due, changed, days, lastBackupAt } = backupStatus(projectRecords(projectId), state.backups[projectId] || null);
     $('#backup-hint').hidden = !due;
     if (!due) return;
-    const since = lastBackupAt ? `Letztes Backup vor ${days} Tagen` : `Noch kein Backup seit ${days} Tagen`;
-    $('#backup-hint-text').textContent = `${since} · ${changed} ${changed === 1 ? 'Schacht' : 'Schächte'} seither geändert. Die Daten liegen nur auf diesem Gerät.`;
+    const hint = $('#backup-hint');
+    hint.headline = lastBackupAt ? `Letztes Backup vor ${days} Tagen` : `Noch kein Backup seit ${days} Tagen`;
+    hint.text = `${changed} ${changed === 1 ? 'Schacht' : 'Schächte'} seither geändert. Die Daten liegen nur auf diesem Gerät.`;
 }
 
 export function renderStatusChips(records) {

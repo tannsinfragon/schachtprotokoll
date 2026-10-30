@@ -94,7 +94,18 @@
     --color-warning: #7a2e00;
     --color-danger: var(--bkw-color-red-800);
     --shadow-overlay: 0 0 0 3px #000;
+    /* Dieselben Regeln für die Fuse-Komponenten (Suche, Chips, Banner). */
+    --_bkw-color-foreground-primary: #000000;
+    --_bkw-color-foreground-secondary: #1c1c1c;
+    --_bkw-color-surface-subtle: #ffffff;
+    --_bkw-color-border-primary: #000000;
+    --_bkw-color-action-neutral-default: #ffffff;
+    --_bkw-color-action-neutral-hover: #e4e4e4;
 }
+/* Der aktive Chip färbt seinen Text wie den Fliesstext; Schwarz gefüllt braucht deshalb den Part. */
+:root[data-darstellung="sonne"] bkw-filter-tag::part(filter-tag) { border: 2px solid #000; }
+:root[data-darstellung="sonne"] bkw-filter-tag[active]::part(filter-tag) { background: #000; color: #fff; }
+:root[data-darstellung="sonne"] bkw-filter-tag[active] .count { background: #fff; color: #000; }
 :root[data-darstellung="sonne"] label, :root[data-darstellung="sonne"] .segmented-field > legend, :root[data-darstellung="sonne"] th { font-weight: 700; }
 :root[data-darstellung="sonne"] input, :root[data-darstellung="sonne"] select, :root[data-darstellung="sonne"] textarea, :root[data-darstellung="sonne"] .button, :root[data-darstellung="sonne"] .tool-button, :root[data-darstellung="sonne"] .segmented__option span { border-width: 2px; }
 :root[data-darstellung="sonne"] input::placeholder, :root[data-darstellung="sonne"] textarea::placeholder { color: #3a3a3a; opacity: 1; }
@@ -121,7 +132,6 @@ button, input, select, textarea { font: inherit; }
 button { color: inherit; }
 button, summary, select, input[type='checkbox'], input[type='radio'] { cursor: pointer; }
 button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-#project-search:focus-visible { outline: none; border-color: var(--color-focus); }
 button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; opacity: .55; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
@@ -171,9 +181,12 @@ button, summary, label, .project-card, .records-table tr, .lines-table tr { touc
 .icon-button svg { width: 18px; height: 18px; }
 .count { display: inline-grid; min-width: 19px; min-height: 19px; margin-left: 4px; padding: 1px 5px; place-items: center; border-radius: var(--radius-sm); background: var(--color-surface-muted); font-size: var(--text-xs); }
 
-.system-banner { position: sticky; z-index: 25; top: 0; padding: 8px 24px; background: var(--color-warning-surface); color: var(--color-on-warning-surface); text-align: center; font-size: var(--text-sm); font-weight: 600; }
+/* Hinweise oben sind bkw-banner (inline); der Fehlerbanner bleibt ohne Fuse, siehe AppShell. */
+.system-banner { position: sticky; z-index: 25; top: 0; }
+#error-banner { padding: 8px 24px; text-align: center; font-size: var(--text-sm); font-weight: 600; }
 .system-banner--error { display: flex; align-items: center; justify-content: center; gap: 12px; padding-block: 4px; background: var(--color-danger-surface); color: var(--color-on-danger-surface); }
-.system-banner__close { --_button-ghost-color: currentColor; --_button-ghost-hover-color: currentColor; }
+.system-banner__close { flex-shrink: 0; border-color: transparent; background: transparent; color: inherit; }
+.system-banner__close:hover { border-color: currentColor; }
 
 /* Festes Layout: main und .view füllen die Höhe und klemmen; nur .view-scroll scrollt (view() setzt sie beim Wechsel zurück). */
 main, .view { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -248,8 +261,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .status-badge--in_bearbeitung { border-left-color: var(--color-brand); }
 .status-badge--exportiert { border-left-color: var(--color-success); }
 .status-badge--warning { border-left-color: var(--color-warning); color: var(--color-warning); }
-.backup-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; padding: 8px 12px; border-left: 3px solid var(--color-warning); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: color-mix(in srgb, var(--color-warning) 9%, var(--color-surface)); }
-.backup-hint > span { flex: 1; min-width: 220px; font-weight: 600; }
+.backup-hint { display: block; margin-bottom: 10px; }
 
 .trash-list { display: grid; gap: 10px; }
 #trash-records-section { margin-top: 26px; }

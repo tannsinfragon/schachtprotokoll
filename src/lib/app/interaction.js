@@ -90,7 +90,8 @@ export function handleShortcut(event) {
     const modifier = event.ctrlKey || event.metaKey;
     if (modifier && !event.altKey && event.key.toLowerCase() === 's') { event.preventDefault(); saveNow(); return; }
     if (modifier || event.altKey || document.querySelector('dialog[open]')) return;
-    const typing = isTyping(event.target);
+    // composedPath()[0]: das Feld im Shadow DOM einer Fuse-Komponente, nicht ihr Host.
+    const typing = isTyping(event.composedPath?.()[0] ?? event.target);
     if (state.view === 'form') {
         const step = { PageDown: 1, PageUp: -1, ...(typing ? {} : { ArrowRight: 1, ArrowLeft: -1 }) }[event.key];
         if (step && !event.target.closest('textarea')) { event.preventDefault(); adjacentStep(step); return; }
@@ -103,7 +104,7 @@ export function handleShortcut(event) {
     if (typing) return;
     if (event.key === '?') { $('#shortcuts-dialog').showModal(); return; }
     const search = { projects: '#project-search', overview: '#filter-search' }[state.view];
-    if (event.key === '/' && search) { event.preventDefault(); $(search).focus(); return; }
+    if (event.key === '/' && search) { event.preventDefault(); $(search).shadowRoot?.querySelector('input')?.focus(); return; }
     if (event.key.toLowerCase() === 'n') {
         if (state.view === 'overview') { event.preventDefault(); createRecord(); }
         if (state.view === 'projects') { event.preventDefault(); openProjectDialog(null, false); }

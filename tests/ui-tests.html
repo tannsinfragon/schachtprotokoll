@@ -156,6 +156,19 @@ await test('Suche ohne Treffer zeigt einen Hinweis mit «Filter zurücksetzen»'
     if (!pick('#records-no-results').hidden || pick('#records-table-wrap').hidden) throw new Error('Tabelle erscheint nach dem Zurücksetzen nicht wieder');
 });
 
+await test('«/» springt in die Fuse-Suche, «n» beim Tippen darin legt keinen Schacht an', async () => {
+    const fenster = frame.contentWindow;
+    await until(() => pick('#filter-search').shadowRoot?.querySelector('input'), 'Suchfeld gezeichnet');
+    const feld = pick('#filter-search').shadowRoot.querySelector('input');
+    frame.contentDocument.activeElement?.blur();
+    frame.contentDocument.body.dispatchEvent(new fenster.KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+    if (pick('#filter-search').shadowRoot.activeElement !== feld) throw new Error('«/» fokussiert die Suche nicht');
+    feld.dispatchEvent(new fenster.KeyboardEvent('keydown', { key: 'n', bubbles: true, composed: true, cancelable: true }));
+    await new Promise(resolve => setTimeout(resolve, 150));
+    if (pick('#overview-view').hidden) throw new Error('«n» in der Suche hat einen Schacht angelegt');
+    feld.blur();
+});
+
 await test('Fehlerbanner lässt sich schliessen', async () => {
     pick('#error-banner').hidden = false;
     pick('[data-action="dismiss-error"]').click();

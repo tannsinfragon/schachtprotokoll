@@ -29,9 +29,10 @@ import '../styles/global.css';
     <title>Schachtprotokoll</title>
 </head>
 <body>
-    <div id="offline-banner" class="system-banner" hidden>Offline – lokale Speicherung ist aktiv.</div>
-    <div id="insecure-banner" class="system-banner" hidden>Unsichere Verbindung (http): Offline-Betrieb, Kamera und dauerhafter Speicher sind nicht verfügbar. Die App über https oder localhost öffnen.</div>
-    <div id="error-banner" class="system-banner system-banner--error" role="alert" hidden><span id="error-message"></span><bkw-button variant="secondary" id="error-repair" hidden>Zwischenspeicher leeren und neu laden</bkw-button><bkw-button variant="ghost" class="system-banner__close" data-action="dismiss-error" icon="close" hide-label>Fehlermeldung schliessen</bkw-button></div>
+    <bkw-banner id="offline-banner" class="system-banner" variant="inline" semantic="info" headline="Offline" text="Lokale Speicherung ist aktiv." hidden></bkw-banner>
+    <bkw-banner id="insecure-banner" class="system-banner" variant="inline" semantic="warning" headline="Unsichere Verbindung (http)" text="Offline-Betrieb, Kamera und dauerhafter Speicher sind nicht verfügbar. Die App über https oder localhost öffnen." hidden></bkw-banner>
+    <!-- Bewusst ohne Fuse: boot.js zeigt den Banner auch, wenn die App samt Fuse nicht startet. -->
+    <div id="error-banner" class="system-banner system-banner--error" role="alert" hidden><span id="error-message"></span><button type="button" class="button button--quiet" id="error-repair" hidden>Zwischenspeicher leeren und neu laden</button><button type="button" class="icon-button system-banner__close" data-action="dismiss-error" aria-label="Fehlermeldung schliessen">×</button></div>
 
     <slot />
 

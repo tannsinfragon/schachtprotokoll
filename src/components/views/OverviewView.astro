@@ -15,17 +15,16 @@
         </div>
     </div>
 
-    <section id="backup-hint" class="backup-hint" role="status" hidden>
-        <span id="backup-hint-text"></span>
-        <bkw-button variant="primary" data-export="backup-zip">Jetzt sichern (ZIP)</bkw-button>
-    </section>
+    <bkw-banner id="backup-hint" class="backup-hint" variant="inline" semantic="info" headline="Sicherung fällig" role="status" hidden>
+        <bkw-button slot="link" variant="primary" size="sm" data-export="backup-zip">Jetzt sichern (ZIP)</bkw-button>
+    </bkw-banner>
 
     <section class="toolbar" aria-label="Suche und Filter">
-        <label class="search-field"><span class="sr-only">Schacht-Nr. suchen</span><input id="filter-search" type="search" placeholder="Schacht-Nr. suchen" autocomplete="off"></label>
+        <bkw-search-bar id="filter-search" class="search-field" label="Schacht-Nr. suchen" placeholder="Schacht-Nr. suchen" clear-label="Suche leeren"></bkw-search-bar>
         <label><span class="sr-only">Sortierung</span><select id="list-sort"><option value="updatedAt-desc">Letzte Änderung – neueste</option><option value="updatedAt-asc">Letzte Änderung – älteste</option><option value="nummer-asc">Schacht-Nummer – aufsteigend</option><option value="nummer-desc">Schacht-Nummer – absteigend</option><option value="gemeinde-asc">Gemeinde – A–Z</option><option value="strasse-asc">Strasse – A–Z</option></select></label>
         <bkw-button variant="secondary" id="filter-toggle" data-action="toggle-filters">Filter <span id="filter-count" class="count" hidden>0</span></bkw-button>
         <bkw-filter-tags id="status-chips" class="status-chips" label="Nach Status filtern">
-            {[['', 'Alle'], ['neu', 'Neu'], ['in_bearbeitung', 'In Bearbeitung'], ['exportiert', 'Exportiert']].map(([value, label]) => <bkw-filter-tag data-status-chip={value} active={value === ''}>{label} <span class="count">0</span></bkw-filter-tag>)}
+            {[['', 'Alle'], ['neu', 'Neu'], ['in_bearbeitung', 'In Bearbeitung'], ['exportiert', 'Exportiert']].map(([value, label]) => <bkw-filter-tag data-status-chip={value} active={value === '' || undefined}>{label} <span class="count">0</span></bkw-filter-tag>)}
         </bkw-filter-tags>
         <div id="filter-panel" class="filter-panel" hidden>
             <label><span>Gemeinde</span><select id="filter-gemeinde"><option value="">Alle Gemeinden</option></select></label>

@@ -195,8 +195,11 @@ function bindEvents() {
         if (event.target === $('#import-input')) { const file = event.target.files[0]; event.target.value = ''; await importJson(file); }
     });
 
-    $('#filter-search').addEventListener('input', renderOverview);
-    $('#project-search').addEventListener('input', renderProjects);
+    // bkw-search-bar: Tippen kommt als input aus dem Shadow DOM, das ×-Leeren nur als bkwClear.
+    for (const [selector, render] of [['#filter-search', renderOverview], ['#project-search', renderProjects]]) {
+        $(selector).addEventListener('input', render);
+        $(selector).addEventListener('bkwClear', render);
+    }
     $('#line-form').addEventListener('submit', event => { event.preventDefault(); saveLine(); });
     $('#project-form').addEventListener('submit', event => { event.preventDefault(); saveProjectForm(); });
     $('#move-form').addEventListener('submit', event => { event.preventDefault(); submitMove(); });
