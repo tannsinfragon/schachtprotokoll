@@ -12,16 +12,11 @@ import '../styles/global.css';
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="./assets/icons/icon-192x192.png">
-    <!-- BKW Favorit lokal statt von static.bkw.ch, damit die App offline auf dem Tablet läuft. Die Schriften liegen
-         relativ zum Dokument statt im gebündelten CSS; export.js lädt für das PDF die TTF-Fassungen daneben. -->
-    <style is:inline>
-        @font-face { font-family: 'BKW Favorit'; src: url('./assets/fonts/BKWFavoritBook-Regular.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
-        @font-face { font-family: 'BKW Favorit'; src: url('./assets/fonts/BKWFavoritBook-Italic.woff2') format('woff2'); font-style: italic; font-weight: 400; font-display: swap; }
-        @font-face { font-family: 'BKW Favorit'; src: url('./assets/fonts/BKWFavoritBook-Bold.woff2') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
-        @font-face { font-family: 'BKW Favorit'; src: url('./assets/fonts/BKWFavoritBook-BoldItalic.woff2') format('woff2'); font-style: italic; font-weight: 700; font-display: swap; }
-        @font-face { font-family: 'BKW Favorit Extended'; src: url('./assets/fonts/BKWFavoritExtended-Medium.woff2') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; }
-        @font-face { font-family: 'BKW Favorit Extended'; src: url('./assets/fonts/BKWFavoritExtended-MediumIta.woff2') format('woff2'); font-style: italic; font-weight: 500; font-display: swap; }
-    </style>
+    <!-- BKW-Designsystem Fuse (Web Components bkw-*, Tokens --bkw-*, Schrift BKW XFavorit), lokal unter
+         vendor/fuse/ statt von fuse.bkw.com, damit die App offline läuft. Aktualisieren: scripts/fuse-holen.mjs.
+         Das PDF nimmt die TTF-Fassungen unter assets/fonts/, weil jsPDF kein WOFF2 liest. -->
+    <link rel="stylesheet" href="./vendor/fuse/design-system.css">
+    <script is:inline type="module" src="./vendor/fuse/design-system.esm.js"></script>
     <!-- Darstellung vor dem ersten Zeichnen setzen, sonst blitzt die helle kurz auf. Ohne eigene Wahl gilt die
          Systemeinstellung; der frühere Kontrastschalter («kontrast» = «hoch») wird als «sonne» übernommen. -->
     <script is:inline>(() => {

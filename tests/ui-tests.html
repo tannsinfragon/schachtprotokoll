@@ -452,6 +452,14 @@ await test('Papierkorb zeigt das gelöschte Projekt mit Anzahl', async () => {
     if (pick('#trash-list').textContent.includes('Zollikofen')) throw new Error('Schächte eines gelöschten Projekts werden zusätzlich einzeln gelistet');
 });
 
+await test('Fuse-Komponenten und BKW XFavorit sind geladen', async () => {
+    const fenster = frame.contentWindow;
+    await until(() => fenster.customElements.get('bkw-button'), 'bkw-button registriert');
+    await frame.contentDocument.fonts.ready;
+    const schriften = [...frame.contentDocument.fonts].filter(font => font.status === 'loaded').map(font => font.family.replace(/"/g, ''));
+    if (!schriften.includes('BKW XFavorit')) throw new Error(`BKW XFavorit nicht geladen (geladen: ${schriften.join(', ') || 'keine'})`);
+});
+
 await test('Service Worker registriert sich und hält die Schriften offline bereit', async () => {
     const fenster = frame.contentWindow;
     await fenster.navigator.serviceWorker.ready;
@@ -459,7 +467,7 @@ await test('Service Worker registriert sich und hält die Schriften offline bere
     // Die gebündelten Dateien tragen einen Hash im Namen: geprüft wird, was das Dokument tatsächlich lädt.
     const geladen = [...frame.contentDocument.querySelectorAll('script[src], link[rel="stylesheet"]')].map(element => element.src || element.href);
     if (!geladen.some(url => url.includes('/_astro/'))) throw new Error('Kein gebündeltes Skript oder Stylesheet gefunden');
-    for (const pflicht of [...geladen, 'assets/fonts/BKWFavoritBook-Regular.woff2', 'assets/fonts/BKWFavoritExtended-Medium.woff2', 'assets/fonts/KlintforBKW-Regular.ttf']) {
+    for (const pflicht of [...geladen, 'vendor/fuse/design-system.esm.js', 'vendor/fuse/assets/fonts/BKW XFavorit/BKWXFavorit-Book.woff2', 'assets/fonts/BKWFavoritBook-Regular.ttf', 'assets/fonts/KlintforBKW-Regular.ttf']) {
         if (!await fenster.caches.match(new URL(pflicht, fenster.location.href))) throw new Error(`${pflicht} fehlt im Cache`);
     }
 });

@@ -1,0 +1,602 @@
+@charset "UTF-8";
+/**
+ * Do not edit directly, this file was auto-generated.
+ */
+:root {
+  --bkw-color-neutral-00: #ffffff;
+  --bkw-color-neutral-25: #f9f8f8;
+  --bkw-color-neutral-50: #efeeed;
+  --bkw-color-neutral-100: #eae9e8;
+  --bkw-color-neutral-200: #dbdada;
+  --bkw-color-neutral-300: #c7c6c5;
+  --bkw-color-neutral-400: #ababaa;
+  --bkw-color-neutral-500: #8e8d8c;
+  --bkw-color-neutral-600: #747373;
+  --bkw-color-neutral-700: #545454;
+  --bkw-color-neutral-800: #3c3b3b;
+  --bkw-color-neutral-900: #272626;
+  --bkw-color-neutral-950: #171616;
+  --bkw-color-neutral-1000: #090808;
+  --bkw-color-neutral-1100: #000000;
+  --bkw-color-orange: #ff4100;
+  --bkw-color-teal-25: #e1fff8;
+  --bkw-color-teal-50: #a5ffeb;
+  --bkw-color-teal-100: #86ffe5;
+  --bkw-color-teal-200: #7cedd4;
+  --bkw-color-teal-300: #72d8c2;
+  --bkw-color-teal-400: #62baa7;
+  --bkw-color-teal-500: #519a8a;
+  --bkw-color-teal-600: #427d71;
+  --bkw-color-teal-700: #305c52;
+  --bkw-color-teal-800: #22403a;
+  --bkw-color-teal-900: #162a26;
+  --bkw-color-teal-950: #0f1816;
+  --bkw-color-teal-1000: #0b1110;
+  --bkw-color-petrol-25: #f8fafa;
+  --bkw-color-petrol-50: #e9f0f1;
+  --bkw-color-petrol-100: #e4ecee;
+  --bkw-color-petrol-200: #cedde0;
+  --bkw-color-petrol-300: #b3cacf;
+  --bkw-color-petrol-400: #8fb1b8;
+  --bkw-color-petrol-500: #66959e;
+  --bkw-color-petrol-600: #427b88;
+  --bkw-color-petrol-700: #155c6b;
+  --bkw-color-petrol-800: #0f414c;
+  --bkw-color-petrol-900: #0a2a31;
+  --bkw-color-petrol-950: #001920;
+  --bkw-color-petrol-1000: #02090b;
+  --bkw-color-purple-25: #fbf8f9;
+  --bkw-color-purple-50: #f5ecf1;
+  --bkw-color-purple-100: #f2e6ec;
+  --bkw-color-purple-200: #e9d5df;
+  --bkw-color-purple-300: #ddbece;
+  --bkw-color-purple-400: #cc9eb6;
+  --bkw-color-purple-500: #b97b9b;
+  --bkw-color-purple-600: #a85982;
+  --bkw-color-purple-700: #912e61;
+  --bkw-color-purple-800: #79003e;
+  --bkw-color-purple-900: #53002a;
+  --bkw-color-purple-950: #34001b;
+  --bkw-color-purple-1000: #1a000d;
+  --bkw-color-pink-25: #fef8fa;
+  --bkw-color-pink-50: #fdeaf1;
+  --bkw-color-pink-100: #fce3ed;
+  --bkw-color-pink-200: #facdde;
+  --bkw-color-pink-300: #f7b3cd;
+  --bkw-color-pink-400: #f38ab2;
+  --bkw-color-pink-500: #ed5691;
+  --bkw-color-pink-600: #e40058;
+  --bkw-color-pink-700: #aa0041;
+  --bkw-color-pink-800: #7b002f;
+  --bkw-color-pink-900: #540021;
+  --bkw-color-pink-950: #350015;
+  --bkw-color-pink-1000: #1a000a;
+  --bkw-color-red-25: #fef6f6;
+  --bkw-color-red-50: #fceaea;
+  --bkw-color-red-100: #fbe4e4;
+  --bkw-color-red-200: #f9d0d0;
+  --bkw-color-red-300: #f5b6b6;
+  --bkw-color-red-400: #f09090;
+  --bkw-color-red-500: #e96161;
+  --bkw-color-red-600: #e02323;
+  --bkw-color-red-700: #a51a1a;
+  --bkw-color-red-800: #771212;
+  --bkw-color-red-900: #500c0c;
+  --bkw-color-red-950: #300808;
+  --bkw-color-red-1000: #160303;
+  --bkw-color-green-25: #f3fcf3;
+  --bkw-color-green-50: #daf6dc;
+  --bkw-color-green-100: #cdf3d0;
+  --bkw-color-green-200: #a8e9ad;
+  --bkw-color-green-300: #73dc7c;
+  --bkw-color-green-400: #31c43e;
+  --bkw-color-green-500: #29a233;
+  --bkw-color-green-600: #21842a;
+  --bkw-color-green-700: #18611f;
+  --bkw-color-green-800: #114415;
+  --bkw-color-green-900: #0b2d0e;
+  --bkw-color-green-950: #071a08;
+  --bkw-color-green-1000: #030a03;
+  --bkw-color-blue-25: #f5f8fe;
+  --bkw-color-blue-50: #e8effc;
+  --bkw-color-blue-100: #e1eafb;
+  --bkw-color-blue-200: #cbdaf8;
+  --bkw-color-blue-300: #b0c7f4;
+  --bkw-color-blue-400: #89abee;
+  --bkw-color-blue-500: #5d8ce8;
+  --bkw-color-blue-600: #356edd;
+  --bkw-color-blue-700: #2751a2;
+  --bkw-color-blue-800: #1c3973;
+  --bkw-color-blue-900: #12254c;
+  --bkw-color-blue-950: #0b162d;
+  --bkw-color-blue-1000: #040811;
+  --bkw-color-surface-default-80: rgba(255, 255, 255, 0.8);
+  --bkw-color-surface-subtle-80: rgba(249, 248, 248, 0.8);
+  --bkw-color-surface-muted-80: rgba(234, 233, 232, 0.8);
+  --bkw-spacing-core-0: 0px;
+  --bkw-spacing-core-05: 2px;
+  --bkw-spacing-core-1: 4px;
+  --bkw-spacing-core-2: 8px;
+  --bkw-spacing-core-3: 12px;
+  --bkw-spacing-core-4: 16px;
+  --bkw-spacing-core-5: 20px;
+  --bkw-spacing-core-6: 24px;
+  --bkw-spacing-core-7: 28px;
+  --bkw-spacing-core-8: 32px;
+  --bkw-spacing-core-9: 36px;
+  --bkw-spacing-core-10: 40px;
+  --bkw-spacing-core-12: 48px;
+  --bkw-spacing-core-14: 56px;
+  --bkw-spacing-core-16: 64px;
+  --bkw-spacing-core-20: 80px;
+  --bkw-spacing-core-24: 96px;
+  --bkw-spacing-core-28: 112px;
+  --bkw-spacing-core-30: 120px;
+  --bkw-spacing-core-40: 160px;
+  --bkw-font-family-xfavorit-extended: "BKW XFavorit Extended";
+  --bkw-font-family-xfavorit: "BKW XFavorit";
+  --bkw-font-weight-book: 350;
+  --bkw-font-weight-medium: 500;
+  --bkw-font-weight-bold: 740;
+  --bkw-font-text-case-none: none;
+  --bkw-font-text-case-uppercase: Uppercase;
+  --bkw-font-text-decoration-none: none;
+  --bkw-font-text-decoration-underline: Underline;
+  --bkw-font-size-100: 12px;
+  --bkw-font-size-150: 14px;
+  --bkw-font-size-200: 16px;
+  --bkw-font-size-250: 18px;
+  --bkw-font-size-300: 20px;
+  --bkw-font-size-400: 24px;
+  --bkw-font-size-500: 28px;
+  --bkw-font-size-550: 30px;
+  --bkw-font-size-600: 32px;
+  --bkw-font-size-700: 36px;
+  --bkw-font-size-800: 40px;
+  --bkw-font-size-900: 44px;
+  --bkw-font-size-1000: 48px;
+  --bkw-font-size-1100: 54px;
+  --bkw-font-size-1200: 80px;
+  --bkw-line-height-compact: 115%;
+  --bkw-line-height-wide: 150%;
+  --bkw-letter-spacing-none: 0em;
+  --bkw-letter-spacing-tight: -0.03em;
+  --bkw-radius-border-core-100: 0px;
+  --bkw-radius-border-core-200: 2px;
+  --bkw-radius-border-core-300: 4px;
+  --bkw-radius-border-core-full: 999px;
+  --bkw-border-core-100: 1.2px;
+  --bkw-border-core-200: 2px;
+  --bkw-border-core-300: 4px;
+  --bkw-breakpoint-xs: 375;
+  --bkw-breakpoint-sm: 480;
+  --bkw-breakpoint-md: 768;
+  --bkw-breakpoint-lg: 1024;
+  --bkw-breakpoint-xl: 1440;
+  --bkw-breakpoint-xxl: 1920;
+  --bkw-breakpoint-xxxl: 2560;
+  --bkw-ease-emphasized-declerate: cubic-bezier(0.05, 0.6, 0.1, 1);
+  --bkw-ease-emphasized-acclearate: cubic-bezier(0, 0, 0.1, 1);
+  --bkw-ease-standard: cubic-bezier(0.2, 0, 0.1, 1);
+  --bkw-duration-xs: 0.10s;
+  --bkw-duration-sm: 0.15s;
+  --bkw-duration-md: 0.25s;
+  --bkw-duration-lg: 0.40s;
+  --bkw-duration-xl: 0.60s;
+  --bkw-duration-xxl: 0.80s;
+  --bkw-blur-0: 0px;
+  --bkw-blur-2: 2px;
+  --bkw-blur-4: 4px;
+  --bkw-blur-8: 8px;
+  --bkw-blur-16: 16px;
+  --bkw-blur-24: 24px;
+  --bkw-blur-40: 40px;
+  --bkw-shadow-subtle: 0 0 16px 0 rgba(9, 8, 8, 0.1);
+  --bkw-shadow-strong: 0 0 16px 0 rgba(9, 8, 8, 0.2);
+  --bkw-opacity-0: 0;
+  --bkw-opacity-5: 0.05;
+  --bkw-opacity-10: 0.1;
+  --bkw-opacity-20: 0.2;
+  --bkw-opacity-40: 0.4;
+  --bkw-opacity-60: 0.6;
+  --bkw-opacity-80: 0.8;
+  --bkw-opacity-100: 1;
+  --object-delay-s: 0.1;
+  --object-delay-m: 0.2;
+  --bkw-color-accent: var(--bkw-color-orange);
+  --bkw-color-action-primary: var(--bkw-color-petrol-700);
+  --bkw-color-action-primary-hover: var(--bkw-color-petrol-800);
+  --bkw-color-action-primary-active: var(--bkw-color-petrol-900);
+  --bkw-color-action-secondary: var(--bkw-color-teal-50);
+  --bkw-color-action-secondary-hover: var(--bkw-color-teal-100);
+  --bkw-color-action-secondary-active: var(--bkw-color-teal-200);
+  --bkw-color-action-neutral-default: var(--bkw-color-neutral-25);
+  --bkw-color-action-neutral-hover: var(--bkw-color-neutral-100);
+  --bkw-color-action-neutral-active: var(--bkw-color-neutral-200);
+  --bkw-color-action-neutral-disabled: var(--bkw-color-neutral-25);
+  --bkw-color-surface-disabled: var(--bkw-color-neutral-25);
+  --bkw-color-foreground-primary: var(--bkw-color-neutral-1000);
+  --bkw-color-foreground-secondary: var(--bkw-color-neutral-700);
+  --bkw-color-foreground-on-accent: var(--bkw-color-neutral-00);
+  --bkw-color-foreground-on-primary: var(--bkw-color-teal-50);
+  --bkw-color-foreground-on-secondary: var(--bkw-color-petrol-700);
+  --bkw-color-foreground-on-disabled: var(--bkw-color-neutral-500);
+  --bkw-color-foreground-disabled: var(--bkw-color-neutral-300);
+  --bkw-color-foreground-warning: var(--bkw-color-red-700);
+  --bkw-color-foreground-success: var(--bkw-color-green-700);
+  --bkw-color-foreground-info: var(--bkw-color-blue-700);
+  --bkw-color-background: var(--bkw-color-neutral-00);
+  --bkw-color-surface-default: var(--bkw-color-neutral-00);
+  --bkw-color-surface-subtle: var(--bkw-color-neutral-25);
+  --bkw-color-surface-muted: var(--bkw-color-neutral-100);
+  --bkw-color-surface-warning: var(--bkw-color-red-25);
+  --bkw-color-surface-success: var(--bkw-color-green-25);
+  --bkw-color-surface-info: var(--bkw-color-blue-25);
+  --bkw-color-border-primary: var(--bkw-color-neutral-200);
+  --bkw-color-border-disabled: var(--bkw-color-neutral-300);
+  --bkw-color-border-subtle: var(--bkw-color-neutral-50);
+  --bkw-color-border-warning: var(--bkw-color-red-700);
+  --bkw-color-border-success: var(--bkw-color-green-700);
+  --bkw-color-border-info: var(--bkw-color-blue-700);
+  --bkw-color-focus: var(--bkw-color-pink-600);
+  --bkw-spacing-3xs: var(--bkw-spacing-core-05);
+  --bkw-spacing-2xs: var(--bkw-spacing-core-1);
+  --bkw-spacing-xs: var(--bkw-spacing-core-2);
+  --bkw-spacing-sm: var(--bkw-spacing-core-3);
+  --bkw-spacing-md: var(--bkw-spacing-core-4);
+  --bkw-spacing-lg: var(--bkw-spacing-core-5);
+  --bkw-spacing-xl: var(--bkw-spacing-core-6);
+  --bkw-spacing-2xl: var(--bkw-spacing-core-8);
+  --bkw-spacing-3xl: var(--bkw-spacing-core-12);
+  --bkw-spacing-4xl: var(--bkw-spacing-core-20);
+  --bkw-spacing-5xl: var(--bkw-spacing-core-30);
+  --bkw-spacing-6xl: var(--bkw-spacing-core-40);
+  --bkw-blur-subtle: var(--bkw-blur-8);
+  --bkw-blur-strong: var(--bkw-blur-40);
+  --bkw-color-gradient-vertical: linear-gradient(0deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+  --bkw-color-gradient-horizontal: linear-gradient(90deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+  --bkw-font-100-book-wide: var(--bkw-font-weight-book) var(--bkw-font-size-100)/150% "BKW XFavorit";
+  --bkw-font-100-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-100)/115% "BKW XFavorit Extended";
+  --bkw-font-100-extended-medium-wide: var(--bkw-font-weight-medium) var(--bkw-font-size-100)/150% "BKW XFavorit Extended";
+  --bkw-font-150-book-wide: var(--bkw-font-weight-book) var(--bkw-font-size-150)/150% "BKW XFavorit";
+  --bkw-font-150-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-150)/115% "BKW XFavorit Extended";
+  --bkw-font-150-extended-medium-wide: var(--bkw-font-weight-medium) var(--bkw-font-size-150)/150% "BKW XFavorit Extended";
+  --bkw-font-200-book-wide: var(--bkw-font-weight-book) var(--bkw-font-size-200)/150% "BKW XFavorit";
+  --bkw-font-200-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-200)/115% "BKW XFavorit Extended";
+  --bkw-font-200-extended-medium-wide: var(--bkw-font-weight-medium) var(--bkw-font-size-200)/150% "BKW XFavorit Extended";
+  --bkw-font-250-book-wide: var(--bkw-font-weight-book) var(--bkw-font-size-250)/150% "BKW XFavorit";
+  --bkw-font-250-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-250)/115% "BKW XFavorit Extended";
+  --bkw-font-250-extended-medium-wide: var(--bkw-font-weight-medium) var(--bkw-font-size-250)/150% "BKW XFavorit Extended";
+  --bkw-font-300-book-wide: var(--bkw-font-weight-book) var(--bkw-font-size-300)/150% "BKW XFavorit";
+  --bkw-font-300-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-300)/115% "BKW XFavorit Extended";
+  --bkw-font-300-extended-medium-wide: var(--bkw-font-weight-medium) var(--bkw-font-size-300)/150% "BKW XFavorit Extended";
+  --bkw-font-400-book-wide: var(--bkw-font-weight-book) var(--bkw-font-size-400)/150% "BKW XFavorit";
+  --bkw-font-400-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-400)/115% "BKW XFavorit Extended";
+  --bkw-font-400-extended-medium-wide: var(--bkw-font-weight-medium) var(--bkw-font-size-400)/150% "BKW XFavorit Extended";
+  --bkw-font-500-book-wide: var(--bkw-font-weight-book) var(--bkw-font-size-500)/150% "BKW XFavorit";
+  --bkw-font-500-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-500)/115% "BKW XFavorit Extended";
+  --bkw-font-550-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-550)/115% "BKW XFavorit Extended";
+  --bkw-font-600-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-600)/115% "BKW XFavorit Extended";
+  --bkw-font-700-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-700)/115% "BKW XFavorit Extended";
+  --bkw-font-800-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-800)/115% "BKW XFavorit Extended";
+  --bkw-font-900-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-900)/115% "BKW XFavorit Extended";
+  --bkw-font-1000-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-1000)/115% "BKW XFavorit Extended";
+  --bkw-font-1100-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-1100)/115% "BKW XFavorit Extended";
+  --bkw-font-1200-extended-medium-compact: var(--bkw-font-weight-medium) var(--bkw-font-size-1200)/115% "BKW XFavorit Extended";
+}
+
+/* Generated theme overrides from design tokens */
+/* System preference defaults */
+@media (prefers-color-scheme: light) {
+  :root {
+    --_bkw-color-accent: var(--bkw-color-orange);
+    --_bkw-color-action-primary: var(--bkw-color-petrol-700);
+    --_bkw-color-action-primary-hover: var(--bkw-color-petrol-800);
+    --_bkw-color-action-primary-active: var(--bkw-color-petrol-900);
+    --_bkw-color-action-secondary: var(--bkw-color-teal-50);
+    --_bkw-color-action-secondary-hover: var(--bkw-color-teal-100);
+    --_bkw-color-action-secondary-active: var(--bkw-color-teal-200);
+    --_bkw-color-action-neutral-default: var(--bkw-color-neutral-25);
+    --_bkw-color-action-neutral-hover: var(--bkw-color-neutral-100);
+    --_bkw-color-action-neutral-active: var(--bkw-color-neutral-200);
+    --_bkw-color-action-neutral-disabled: var(--bkw-color-neutral-25);
+    --_bkw-color-surface-disabled: var(--bkw-color-neutral-25);
+    --_bkw-color-foreground-primary: var(--bkw-color-neutral-1000);
+    --_bkw-color-foreground-secondary: var(--bkw-color-neutral-700);
+    --_bkw-color-foreground-on-accent: var(--bkw-color-neutral-00);
+    --_bkw-color-foreground-on-primary: var(--bkw-color-teal-50);
+    --_bkw-color-foreground-on-secondary: var(--bkw-color-petrol-700);
+    --_bkw-color-foreground-on-disabled: var(--bkw-color-neutral-500);
+    --_bkw-color-foreground-disabled: var(--bkw-color-neutral-300);
+    --_bkw-color-foreground-warning: var(--bkw-color-red-700);
+    --_bkw-color-foreground-success: var(--bkw-color-green-700);
+    --_bkw-color-foreground-info: var(--bkw-color-blue-700);
+    --_bkw-color-background: var(--bkw-color-neutral-00);
+    --_bkw-color-surface-default: var(--bkw-color-neutral-00);
+    --_bkw-color-surface-default-80: rgba(255, 255, 255, 0.80);
+    --_bkw-color-surface-subtle: var(--bkw-color-neutral-25);
+    --_bkw-color-surface-subtle-80: rgba(249, 248, 248, 0.80);
+    --_bkw-color-surface-muted: var(--bkw-color-neutral-100);
+    --_bkw-color-surface-muted-80: rgba(234, 233, 232, 0.80);
+    --_bkw-color-surface-warning: var(--bkw-color-red-25);
+    --_bkw-color-surface-success: var(--bkw-color-green-25);
+    --_bkw-color-surface-info: var(--bkw-color-blue-25);
+    --_bkw-color-border-primary: var(--bkw-color-neutral-200);
+    --_bkw-color-border-disabled: var(--bkw-color-neutral-300);
+    --_bkw-color-border-subtle: var(--bkw-color-neutral-50);
+    --_bkw-color-border-warning: var(--bkw-color-red-700);
+    --_bkw-color-border-success: var(--bkw-color-green-700);
+    --_bkw-color-border-info: var(--bkw-color-blue-700);
+    --_bkw-color-focus: var(--bkw-color-pink-600);
+    --_bkw-color-gradient-vertical: linear-gradient(0deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+    --_bkw-color-gradient-horizontal: linear-gradient(90deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --_bkw-color-accent: var(--bkw-color-orange);
+    --_bkw-color-action-primary: var(--bkw-color-teal-50);
+    --_bkw-color-action-primary-hover: var(--bkw-color-teal-100);
+    --_bkw-color-action-primary-active: var(--bkw-color-teal-200);
+    --_bkw-color-action-secondary: var(--bkw-color-petrol-700);
+    --_bkw-color-action-secondary-hover: var(--bkw-color-petrol-600);
+    --_bkw-color-action-secondary-active: var(--bkw-color-petrol-500);
+    --_bkw-color-action-neutral-default: var(--bkw-color-neutral-800);
+    --_bkw-color-action-neutral-hover: var(--bkw-color-neutral-700);
+    --_bkw-color-action-neutral-active: var(--bkw-color-neutral-600);
+    --_bkw-color-action-neutral-disabled: var(--bkw-color-neutral-800);
+    --_bkw-color-surface-disabled: var(--bkw-color-neutral-800);
+    --_bkw-color-foreground-primary: var(--bkw-color-neutral-00);
+    --_bkw-color-foreground-secondary: var(--bkw-color-neutral-100);
+    --_bkw-color-foreground-on-accent: var(--bkw-color-neutral-00);
+    --_bkw-color-foreground-on-primary: var(--bkw-color-petrol-700);
+    --_bkw-color-foreground-on-secondary: var(--bkw-color-teal-50);
+    --_bkw-color-foreground-on-disabled: var(--bkw-color-neutral-700);
+    --_bkw-color-foreground-disabled: var(--bkw-color-neutral-600);
+    --_bkw-color-foreground-warning: var(--bkw-color-red-400);
+    --_bkw-color-foreground-success: var(--bkw-color-green-400);
+    --_bkw-color-foreground-info: var(--bkw-color-blue-400);
+    --_bkw-color-background: var(--bkw-color-neutral-950);
+    --_bkw-color-surface-default: var(--bkw-color-neutral-900);
+    --_bkw-color-surface-default-80: rgba(39, 38, 38, 0.80);
+    --_bkw-color-surface-subtle: var(--bkw-color-neutral-800);
+    --_bkw-color-surface-subtle-80: rgba(60, 59, 59, 0.80);
+    --_bkw-color-surface-muted: var(--bkw-color-neutral-700);
+    --_bkw-color-surface-muted-80: rgba(84, 84, 84, 0.80);
+    --_bkw-color-surface-warning: var(--bkw-color-red-900);
+    --_bkw-color-surface-success: var(--bkw-color-green-900);
+    --_bkw-color-surface-info: var(--bkw-color-blue-900);
+    --_bkw-color-border-primary: var(--bkw-color-neutral-600);
+    --_bkw-color-border-disabled: var(--bkw-color-neutral-600);
+    --_bkw-color-border-subtle: var(--bkw-color-neutral-800);
+    --_bkw-color-border-warning: var(--bkw-color-red-400);
+    --_bkw-color-border-success: var(--bkw-color-green-400);
+    --_bkw-color-border-info: var(--bkw-color-blue-400);
+    --_bkw-color-focus: var(--bkw-color-pink-400);
+    --_bkw-color-gradient-vertical: linear-gradient(0deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+    --_bkw-color-gradient-horizontal: linear-gradient(90deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+  }
+}
+/* Explicit theme overrides */
+[data-theme=light],
+:host([theme=light]) {
+  --_bkw-color-accent: var(--bkw-color-orange);
+  --_bkw-color-action-primary: var(--bkw-color-petrol-700);
+  --_bkw-color-action-primary-hover: var(--bkw-color-petrol-800);
+  --_bkw-color-action-primary-active: var(--bkw-color-petrol-900);
+  --_bkw-color-action-secondary: var(--bkw-color-teal-50);
+  --_bkw-color-action-secondary-hover: var(--bkw-color-teal-100);
+  --_bkw-color-action-secondary-active: var(--bkw-color-teal-200);
+  --_bkw-color-action-neutral-default: var(--bkw-color-neutral-25);
+  --_bkw-color-action-neutral-hover: var(--bkw-color-neutral-100);
+  --_bkw-color-action-neutral-active: var(--bkw-color-neutral-200);
+  --_bkw-color-action-neutral-disabled: var(--bkw-color-neutral-25);
+  --_bkw-color-surface-disabled: var(--bkw-color-neutral-25);
+  --_bkw-color-foreground-primary: var(--bkw-color-neutral-1000);
+  --_bkw-color-foreground-secondary: var(--bkw-color-neutral-700);
+  --_bkw-color-foreground-on-accent: var(--bkw-color-neutral-00);
+  --_bkw-color-foreground-on-primary: var(--bkw-color-teal-50);
+  --_bkw-color-foreground-on-secondary: var(--bkw-color-petrol-700);
+  --_bkw-color-foreground-on-disabled: var(--bkw-color-neutral-500);
+  --_bkw-color-foreground-disabled: var(--bkw-color-neutral-300);
+  --_bkw-color-foreground-warning: var(--bkw-color-red-700);
+  --_bkw-color-foreground-success: var(--bkw-color-green-700);
+  --_bkw-color-foreground-info: var(--bkw-color-blue-700);
+  --_bkw-color-background: var(--bkw-color-neutral-00);
+  --_bkw-color-surface-default: var(--bkw-color-neutral-00);
+  --_bkw-color-surface-default-80: rgba(255, 255, 255, 0.80);
+  --_bkw-color-surface-subtle: var(--bkw-color-neutral-25);
+  --_bkw-color-surface-subtle-80: rgba(249, 248, 248, 0.80);
+  --_bkw-color-surface-muted: var(--bkw-color-neutral-100);
+  --_bkw-color-surface-muted-80: rgba(234, 233, 232, 0.80);
+  --_bkw-color-surface-warning: var(--bkw-color-red-25);
+  --_bkw-color-surface-success: var(--bkw-color-green-25);
+  --_bkw-color-surface-info: var(--bkw-color-blue-25);
+  --_bkw-color-border-primary: var(--bkw-color-neutral-200);
+  --_bkw-color-border-disabled: var(--bkw-color-neutral-300);
+  --_bkw-color-border-subtle: var(--bkw-color-neutral-50);
+  --_bkw-color-border-warning: var(--bkw-color-red-700);
+  --_bkw-color-border-success: var(--bkw-color-green-700);
+  --_bkw-color-border-info: var(--bkw-color-blue-700);
+  --_bkw-color-focus: var(--bkw-color-pink-600);
+  --_bkw-color-gradient-vertical: linear-gradient(0deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+  --_bkw-color-gradient-horizontal: linear-gradient(90deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+}
+
+[data-theme=dark],
+:host([theme=dark]) {
+  --_bkw-color-accent: var(--bkw-color-orange);
+  --_bkw-color-action-primary: var(--bkw-color-teal-50);
+  --_bkw-color-action-primary-hover: var(--bkw-color-teal-100);
+  --_bkw-color-action-primary-active: var(--bkw-color-teal-200);
+  --_bkw-color-action-secondary: var(--bkw-color-petrol-700);
+  --_bkw-color-action-secondary-hover: var(--bkw-color-petrol-600);
+  --_bkw-color-action-secondary-active: var(--bkw-color-petrol-500);
+  --_bkw-color-action-neutral-default: var(--bkw-color-neutral-800);
+  --_bkw-color-action-neutral-hover: var(--bkw-color-neutral-700);
+  --_bkw-color-action-neutral-active: var(--bkw-color-neutral-600);
+  --_bkw-color-action-neutral-disabled: var(--bkw-color-neutral-800);
+  --_bkw-color-surface-disabled: var(--bkw-color-neutral-800);
+  --_bkw-color-foreground-primary: var(--bkw-color-neutral-00);
+  --_bkw-color-foreground-secondary: var(--bkw-color-neutral-100);
+  --_bkw-color-foreground-on-accent: var(--bkw-color-neutral-00);
+  --_bkw-color-foreground-on-primary: var(--bkw-color-petrol-700);
+  --_bkw-color-foreground-on-secondary: var(--bkw-color-teal-50);
+  --_bkw-color-foreground-on-disabled: var(--bkw-color-neutral-700);
+  --_bkw-color-foreground-disabled: var(--bkw-color-neutral-600);
+  --_bkw-color-foreground-warning: var(--bkw-color-red-400);
+  --_bkw-color-foreground-success: var(--bkw-color-green-400);
+  --_bkw-color-foreground-info: var(--bkw-color-blue-400);
+  --_bkw-color-background: var(--bkw-color-neutral-950);
+  --_bkw-color-surface-default: var(--bkw-color-neutral-900);
+  --_bkw-color-surface-default-80: rgba(39, 38, 38, 0.80);
+  --_bkw-color-surface-subtle: var(--bkw-color-neutral-800);
+  --_bkw-color-surface-subtle-80: rgba(60, 59, 59, 0.80);
+  --_bkw-color-surface-muted: var(--bkw-color-neutral-700);
+  --_bkw-color-surface-muted-80: rgba(84, 84, 84, 0.80);
+  --_bkw-color-surface-warning: var(--bkw-color-red-900);
+  --_bkw-color-surface-success: var(--bkw-color-green-900);
+  --_bkw-color-surface-info: var(--bkw-color-blue-900);
+  --_bkw-color-border-primary: var(--bkw-color-neutral-600);
+  --_bkw-color-border-disabled: var(--bkw-color-neutral-600);
+  --_bkw-color-border-subtle: var(--bkw-color-neutral-800);
+  --_bkw-color-border-warning: var(--bkw-color-red-400);
+  --_bkw-color-border-success: var(--bkw-color-green-400);
+  --_bkw-color-border-info: var(--bkw-color-blue-400);
+  --_bkw-color-focus: var(--bkw-color-pink-400);
+  --_bkw-color-gradient-vertical: linear-gradient(0deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+  --_bkw-color-gradient-horizontal: linear-gradient(90deg, var(--bkw-color-orange) 0%, color-mix(in srgb, rgba(255, 65, 0, 0.00) 0%, transparent) 100%);
+}
+
+/* BKW XFavorit Extended — Heading / Label / Link font */
+@font-face {
+  font-family: BKW XFavorit Extended;
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-Light.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-Light.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit Extended;
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-LightItalic.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-LightItalic.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit Extended;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-Medium.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-Medium.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit Extended;
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-MediumItalic.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-MediumItalic.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit Extended;
+  font-style: normal;
+  font-weight: 740;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-Bold.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-Bold.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit Extended;
+  font-style: italic;
+  font-weight: 740;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-BoldItalic.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit Extended/BKWXFavoritExtended-BoldItalic.woff") format("woff");
+}
+/* BKW XFavorit — Body font */
+@font-face {
+  font-family: BKW XFavorit;
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit/BKWXFavorit-Light.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit/BKWXFavorit-Light.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit;
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit/BKWXFavorit-LightItalic.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit/BKWXFavorit-LightItalic.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit;
+  font-style: normal;
+  font-weight: 350;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit/BKWXFavorit-Book.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit/BKWXFavorit-Book.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit;
+  font-style: italic;
+  font-weight: 350;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit/BKWXFavorit-BookItalic.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit/BKWXFavorit-BookItalic.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit;
+  font-style: normal;
+  font-weight: 740;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit/BKWXFavorit-Bold.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit/BKWXFavorit-Bold.woff") format("woff");
+}
+@font-face {
+  font-family: BKW XFavorit;
+  font-style: italic;
+  font-weight: 740;
+  font-display: swap;
+  src: url("./assets/fonts/BKW XFavorit/BKWXFavorit-BoldItalic.woff2") format("woff2"), url("./assets/fonts/BKW XFavorit/BKWXFavorit-BoldItalic.woff") format("woff");
+}
+@layer reset, tokens, base, components, utilities;
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  button {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+@layer components {
+  bkw-popover-content:not(:defined, [open]) {
+    display: none;
+  }
+}
+@layer utilities {
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  .hidden {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

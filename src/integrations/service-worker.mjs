@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const TEMPLATE = fileURLToPath(new URL('../sw/service-worker.template.js', import.meta.url));
 // Schriften, Icons und Logos dürfen beim Installieren fehlen (siehe MEDIA in der Vorlage), alles andere nicht.
-const isMedia = file => /^assets\/(fonts|icons|logo)\//.test(file) || file === 'assets/logo.png';
+const isMedia = file => /^(assets\/(fonts|icons|logo)|vendor\/fuse\/assets\/fonts)\//.test(file) || file === 'assets/logo.png';
 
 function listFiles(root, directory = root) {
     return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {

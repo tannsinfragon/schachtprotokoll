@@ -25,8 +25,8 @@
     --color-focus: #ff4100;
 
     /* Typografie */
-    --font-body: 'BKW Favorit', system-ui, sans-serif;
-    --font-display: 'BKW Favorit Extended', 'BKW Favorit', system-ui, sans-serif;
+    --font-body: var(--bkw-font-family-xfavorit), system-ui, sans-serif;
+    --font-display: var(--bkw-font-family-xfavorit-extended), var(--bkw-font-family-xfavorit), system-ui, sans-serif;
     --text-xs: .75rem;
     --text-sm: .875rem;
     --text-md: 1rem;
