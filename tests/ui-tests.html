@@ -314,8 +314,7 @@ await test('Kontrolle meldet fehlende Fotos und Zustände, aber keine Nummernhin
     if (!hinweise.includes('Keine Fotos eingefügt')) throw new Error('Hinweis zu fehlenden Fotos fehlt');
     if (!hinweise.includes('Zustandsprüfung: noch kein Kreuz')) throw new Error('Hinweis zur unvollständigen Zustandsprüfung fehlt');
     if (/Schacht-Nummer/.test(hinweise)) throw new Error(`Hinweis zur Schacht-Nummer: ${hinweise}`);
-    const sprung = [...pick('#review-hints').querySelectorAll('[data-go-step]')].map(button => button.dataset.goStep);
-    if (!sprung.includes('7') || !sprung.includes('5')) throw new Error('Hinweise springen nicht zu Fotos und Zustand');
+    if (pick('#review-hints [data-go-step]')) throw new Error('Prüfhinweise haben wieder Sprung-Buttons');
 });
 
 await test('Skizze: Farben als Farbmuster', async () => {

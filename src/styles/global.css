@@ -260,7 +260,7 @@ tbody tr.is-highlighted td { background: var(--_bkw-color-action-neutral-active)
 /* Markiert wie die hervorgehobene Fuse-Karte: orange Verlaufslinie statt des grauen Balkens. */
 .project-card:has(> .project-card__open.is-highlighted) { border-top-color: transparent; background: var(--color-surface-muted); }
 .project-card:has(> .project-card__open.is-highlighted)::before { position: absolute; top: -4px; right: 0; left: 0; height: 4px; border-radius: var(--radius-md) var(--radius-md) 0 0; background: linear-gradient(to right, var(--color-accent), transparent); content: ''; }
-.breadcrumb-button { margin: 0 0 2px -12px; }
+.breadcrumb-button { margin: 0 0 2px; }
 .project-search { display: block; }
 .projects-grid { display: grid; align-content: start; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
 .project-card { position: relative; display: flex; align-items: center; }
@@ -354,9 +354,10 @@ bkw-tag bkw-icon-ui { margin-inline-end: 6px; vertical-align: -3px; --_bkw-icon-
 .segmented__option input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .field-hint { min-height: 18px; color: var(--color-warning); font: var(--weight-book) var(--text-xs) / 1.45 var(--font-body); letter-spacing: normal; }
 
-.step-navigation { display: grid; grid-template-columns: auto 1fr auto; gap: 15px; align-items: center; flex-shrink: 0; padding: 8px var(--step-inline); border-top: 1px solid var(--color-border); }
+.step-navigation { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 15px; align-items: center; flex-shrink: 0; padding: 8px var(--step-inline); border-top: 1px solid var(--color-border); }
 /* Die Punkte wiederholen Schrittliste und Fortschrittsbalken; sie bleiben nur am Telefon ohne Schrittliste. */
-#step-position { display: none; justify-content: center; gap: 5px; }
+/* Die Punkte dürfen schrumpfen, damit «Nächster Schacht» am Telefon nicht über den Rand geschoben wird. */
+#step-position { display: none; justify-content: center; gap: 5px; min-width: 0; overflow: hidden; }
 .step-navigation > bkw-button[variant="primary"] { grid-column: 3; }
 #step-position span { width: 6px; height: 6px; border-radius: 50%; background: var(--color-border-strong); }
 #step-position span.is-active { width: 18px; border-radius: 4px; background: var(--color-brand); }
@@ -404,7 +405,7 @@ bkw-tag bkw-icon-ui { margin-inline-end: 6px; vertical-align: -3px; --_bkw-icon-
 .sketch-description textarea { height: var(--control-height); min-height: var(--control-height); resize: none; transition: height .15s; }
 .sketch-description textarea:focus { height: 6.5em; }
 
-.photo-actions { display: flex; gap: 10px; margin-bottom: 12px; }
+.photo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .photos-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .photo-card { position: relative; margin: 0; overflow: hidden; border-radius: var(--radius-md); background: var(--color-surface-subtle); }
 .photo-card__view { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; }
@@ -441,7 +442,7 @@ dialog::backdrop { background: color-mix(in srgb, var(--bkw-color-neutral-1000) 
 .modal-card--small { width: min(520px, calc(100vw - 32px)); }
 .modal-heading, .pdf-modal__header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
 .modal-heading h2, .pdf-modal__header h2 { margin: 0; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 .export-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .export-options bkw-button[variant="primary"] { grid-column: 1 / -1; }
 /* Foto-Vollbild: Bild so gross wie möglich, Blättern per Wischen oder Pfeil, Unterschrift in der Leiste unten. */
@@ -584,6 +585,10 @@ dialog::backdrop { background: color-mix(in srgb, var(--bkw-color-neutral-1000) 
     /* Zeile 1: Zurück und Einstellungen; Zeile 2: Titel mit Status und Ort. */
     .form-topline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
     .form-back { justify-self: start; max-width: 100%; }
+    /* Das Zahnrad steht hier nicht ganz rechts; das Panel nimmt deshalb die ganze Kopfbreite. */
+    .page-heading, .form-topline { position: relative; }
+    .section-settings { position: static; }
+    .settings-panel { top: 100%; right: 0; left: 0; width: auto; max-width: none; }
     .record-heading { grid-column: 1 / -1; grid-row: 2; }
     .step-shell { display: block; }
     .step-sidebar { padding: 14px; border-right: 0; border-bottom: 1px solid var(--color-border); }

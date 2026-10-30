@@ -293,12 +293,9 @@ export function reviewStepBody(step) {
 export function renderReview() {
     if (!state.current) return;
     const steps = activeSteps().filter(step => step.id !== 'kontrolle');
-    const stepForField = field => steps.find(step => field.startsWith(`${step.id}.`));
     const hints = validationHints(state.current, state.records);
     $('#review-meta').textContent = `Zuletzt gespeichert ${formatDateTime(state.current.updatedAt)} · ${steps.length - 1} von 6 Bereichen aktiv`;
-    $('#review-hints').innerHTML = hints.length ? hints.map(hint => {
-        const step = stepForField(hint.field);
-        return `<bkw-banner class="review-hint" variant="inline" semantic="info" headline="${escapeHtml(hint.text)}">${step ? `<bkw-button slot="link" variant="secondary" size="sm" data-go-step="${step.number}">Zu «${escapeHtml(step.title)}»</bkw-button>` : ''}</bkw-banner>`;
-    }).join('') : '<bkw-banner class="review-hint" variant="inline" semantic="success" headline="Keine Prüfhinweise."></bkw-banner>';
+    // Hinweise ohne Sprung-Button: in den Schritt geht es über die Schrittliste oder «Bearbeiten» in der Karte.
+    $('#review-hints').innerHTML = hints.length ? hints.map(hint => `<bkw-banner class="review-hint" variant="inline" semantic="info" headline="${escapeHtml(hint.text)}"></bkw-banner>`).join('') : '<bkw-banner class="review-hint" variant="inline" semantic="success" headline="Keine Prüfhinweise."></bkw-banner>';
     $('#review-content').innerHTML = steps.map(step => `<section class="review-card" aria-label="${escapeHtml(step.title)}"><div class="review-card__head"><h3>${escapeHtml(step.title)}</h3><bkw-button variant="ghost" data-go-step="${step.number}">Bearbeiten</bkw-button></div>${reviewStepBody(step)}</section>`).join('');
 }

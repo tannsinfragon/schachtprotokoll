@@ -88,7 +88,7 @@ Der Formularkopf zeigt links `← <Projektname>` (zurück zur Schachtübersicht)
 
 Die Zustandsprüfung steht als Zeilenliste (`.condition-group`: Bezeichnung links, Optionen rechts). Die Skizze füllt den Schritt ohne Scrollen: `SketchPad.fitInto()` passt die Zeichenfläche (3:2) in `.sketch-stage` ein; im flachen Querformat stehen die Werkzeuge links. Der Radiergummi wirkt nur auf der Strich-Ebene, nicht auf dem Raster. Farben sind runde Farbmuster (`.sketch-swatch`). Fotokarten (`.photo-card`): Antippen öffnet das Vollbild (`#photo-viewer`, Wischen zum Blättern), Ziehen am Bild sortiert (Touch nach kurzem Halten, Tastatur mit Pfeiltasten), Löschen sitzt als Symbol oben rechts. `Kamera öffnen` nutzt auf Android und iOS die Kamera-App des Geräts, danach bietet der Toast `Weiteres Foto` an; auf anderen Geräten nimmt die eingebaute Kamera eine Serie auf (`.camera-shots`), die erst `n Fotos einfügen` übernimmt. Umschalten über `CAMERA_MODE` in `src/lib/config.js`.
 
-Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise sind `bkw-banner` (inline, Text in `headline`) und verlinken in ihren Schritt. Gespeichert wird automatisch; unter der Zusammenfassung steht nur `PDF-Vorschau` (zurück zur Übersicht geht es oben über den Projektnamen), weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise sind `bkw-banner` (inline, Text in `headline`) ohne eigene Buttons; in den Schritt geht es über die Schrittliste oder `Bearbeiten` in der Karte. Gespeichert wird automatisch; unter der Zusammenfassung steht nur `PDF-Vorschau` (zurück zur Übersicht geht es oben über den Projektnamen), weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
 
 ## Navigation
 
@@ -120,6 +120,7 @@ Die Bildschirm-Regeln stehen am Ende von `global.css` in fester Reihenfolge: Tou
 - Bis 760 px: einspaltige Formulare, Kartenlisten und mobile Tabellen-Darstellung
 - Touch-Flächen bleiben mindestens 44 px hoch
 - Die App erzeugt kein horizontales Seiten-Scrolling; Tabellen dürfen innerhalb ihrer Karte horizontal scrollen
+- Keine Schaltfläche ragt über den Rand: Button-Reihen brechen um (`flex-wrap`), Raster geben der Mitte `minmax(0, 1fr)`, Panels am Zahnrad nehmen am Telefon die ganze Kopfbreite. Geprüft von 360 bis 1280 px Breite
 
 ## Darstellung und Tastatur
 
