@@ -112,7 +112,6 @@
 /* Der aktive Chip färbt seinen Text wie den Fliesstext; Schwarz gefüllt braucht deshalb den Part. */
 :root[data-darstellung="sonne"] bkw-filter-tag::part(filter-tag) { border: 2px solid #000; }
 :root[data-darstellung="sonne"] bkw-filter-tag[active]::part(filter-tag) { background: #000; color: #fff; }
-:root[data-darstellung="sonne"] bkw-filter-tag[active] .count { background: #fff; color: #000; }
 :root[data-darstellung="sonne"] label, :root[data-darstellung="sonne"] .segmented-field > legend, :root[data-darstellung="sonne"] th { font-weight: var(--weight-bold); }
 :root[data-darstellung="sonne"] input, :root[data-darstellung="sonne"] select, :root[data-darstellung="sonne"] textarea, :root[data-darstellung="sonne"] .button, :root[data-darstellung="sonne"] .segmented__option span { border-width: 2px; }
 :root[data-darstellung="sonne"] input::placeholder, :root[data-darstellung="sonne"] textarea::placeholder { color: #3a3a3a; opacity: 1; }
@@ -219,9 +218,6 @@ bkw-overline { margin-bottom: var(--space-2); }
 /* Karte wie bkw-card-action: graue Fläche, oben 4 px Balken, 4 px Ecken, kein Rand und kein Schatten. */
 .card, .empty-state, .inline-empty, .project-card, .trash-item, .review-card { border: 0; border-top: 4px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-subtle); box-shadow: none; }
 /* Status-Chips sind bkw-filter-tag aus Fuse; die Zahl zeigt das Statusbild des Projekts bei den übrigen Filtern. */
-.status-chips { grid-column: 1 / -1; }
-.status-chips::part(filter-tags) { gap: var(--space-2); }
-bkw-filter-tag .count { background: var(--color-surface); }
 .filter-panel { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 /* Labels wie Fuse-Metadaten und Tabellenkopf: XFavorit Extended Medium 14 px in Textfarbe. */
 label, .segmented-field > legend, .settings-group__label, .section-toggle-bar legend, .review-list dt, .condition-group h3 { color: var(--color-text); font: var(--weight-medium) var(--text-sm) / 1.15 var(--font-display); letter-spacing: -.03em; }
@@ -278,10 +274,8 @@ tbody tr.is-highlighted td { background: var(--_bkw-color-action-neutral-active)
 .project-card__stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; justify-self: end; gap: 4px 8px; }
 .project-stat-total { color: var(--color-text-muted); font: var(--weight-medium) var(--text-xs) / 1.2 var(--font-display); white-space: nowrap; }
 .project-card__actions { display: flex; flex-shrink: 0; gap: 4px; margin-right: 10px; }
-/* Status als bkw-tag (Gletscherblau); unterschieden über das Fuse-Icon, nicht über die Farbe. */
+/* Hinweise wie «Backup fällig» als bkw-tag (Gletscherblau) mit Fuse-Icon. */
 bkw-tag { flex-shrink: 0; white-space: nowrap; }
-/* Im Formularkopf ist der Tag (27 px) höher als der Titel; er soll den Kopf nicht strecken. */
-#form-status { margin-block: -2px; }
 bkw-tag bkw-icon-ui { margin-inline-end: 6px; vertical-align: -3px; --_bkw-icon-color: currentColor; }
 .backup-hint { display: block; margin-bottom: 10px; }
 
@@ -297,8 +291,6 @@ bkw-tag bkw-icon-ui { margin-inline-end: 6px; vertical-align: -3px; --_bkw-icon-
 .record-heading__title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .record-heading h1 { margin: 0; font-size: var(--text-xl); }
 .record-location { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--text-sm); }
-.status-control { display: flex; align-items: center; gap: 8px; }
-.status-control select { width: auto; min-height: var(--control-height); }
 /* Einstellungen hinter dem Zahnrad: schwebendes Panel unter dem Button, ohne eigene Zeile im Layout. */
 .section-settings { position: relative; flex-shrink: 0; }
 .section-settings summary { list-style: none; }
@@ -423,8 +415,7 @@ bkw-tag bkw-icon-ui { margin-inline-end: 6px; vertical-align: -3px; --_bkw-icon-
 .photo-card.is-dragging .photo-card__view { cursor: grabbing; }
 
 .review-hints { display: grid; gap: 8px; margin-bottom: 16px; }
-.review-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; }
-.review-meta { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.review-meta { margin: 0 0 12px; color: var(--color-text-muted); font-size: var(--text-sm); }
 
 
 /* Zusammenfassung pro Bereich: Karte mit Titel, «Bearbeiten» und den erfassten Werten. */
@@ -581,8 +572,6 @@ dialog::backdrop { background: color-mix(in srgb, var(--bkw-color-neutral-1000) 
     .toolbar { grid-template-columns: 1fr auto; }
     .search-field { grid-column: 1 / -1; }
     .filter-panel { grid-template-columns: 1fr; }
-    .status-chips { overflow-x: auto; }
-    .status-chips::part(filter-tags) { flex-wrap: nowrap; }
     .export-options { grid-template-columns: 1fr; }
     .records-table thead { display: none; }
     .records-table, .records-table tbody, .records-table tr, .records-table td { display: block; width: 100%; }

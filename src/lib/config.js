@@ -16,25 +16,6 @@ export const DB_OPEN_TIMEOUT_MS = 8000;
 // 'builtin'       – überall die eingebaute Kamera mit Serienaufnahme (braucht HTTPS)
 export const CAMERA_MODE = 'mobile-system';
 
-export const STATUS = Object.freeze({
-    NEW: 'neu',
-    EDITING: 'in_bearbeitung',
-    EXPORTED: 'exportiert'
-});
-
-// Fuse kennt nur einen Tag-Stil; die Status unterscheiden sich über das Icon.
-export const STATUS_ICONS = Object.freeze({
-    [STATUS.NEW]: 'plus',
-    [STATUS.EDITING]: 'pencil-box',
-    [STATUS.EXPORTED]: 'check'
-});
-
-export const STATUS_LABELS = Object.freeze({
-    [STATUS.NEW]: 'Neu',
-    [STATUS.EDITING]: 'In Bearbeitung',
-    [STATUS.EXPORTED]: 'Exportiert'
-});
-
 export const SECTION_DEFAULTS = Object.freeze({
     deckel: true,
     schacht: true,

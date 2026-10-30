@@ -8,10 +8,14 @@ import ThemeSwitch from '../ThemeSwitch.astro';
             <div><h1 id="projects-title">Projektübersicht</h1><p id="storage-status" class="storage-status" hidden><span id="storage-text"></span><bkw-button variant="ghost" size="sm" id="storage-persist" class="storage-status__action" data-action="persist-storage" title="Ohne dauerhaften Speicher darf der Browser die Daten bei Speichermangel löschen." hidden>Dauerhaft speichern</bkw-button></p></div>
         </div>
         <div class="page-actions">
-            <ThemeSwitch />
             <bkw-button variant="secondary" data-action="show-trash">Papierkorb <span id="trash-count" class="count">0</span></bkw-button>
             <bkw-button variant="secondary" data-action="import-json">Importieren</bkw-button>
-            <bkw-button variant="primary" data-action="new-project">Projekt erstellen</bkw-button>
+            <bkw-button variant="primary" id="new-project-top" data-action="new-project">Projekt erstellen</bkw-button>
+            <!-- Wie im Formular: die Darstellung liegt hinter dem Zahnrad. -->
+            <details class="section-settings">
+                <summary class="icon-button" aria-label="Einstellungen" title="Einstellungen"><bkw-icon-ui name="cog" size="md" decorative></bkw-icon-ui></summary>
+                <div class="settings-panel"><div class="settings-group"><span class="settings-group__label">Darstellung</span><ThemeSwitch /></div></div>
+            </details>
         </div>
     </div>
     <bkw-search-bar id="project-search" class="project-search" label="Projekt suchen" placeholder="Projekt suchen" clear-label="Suche leeren"></bkw-search-bar>

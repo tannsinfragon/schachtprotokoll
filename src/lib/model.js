@@ -1,4 +1,4 @@
-import { BACKUP_REMINDER_DAYS, LEGACY_SCHEMA_MAX, SCHEMA_VERSION, SECTION_DEFAULTS, STATUS, ZUSTAND_GRUPPEN } from './config.js';
+import { BACKUP_REMINDER_DAYS, LEGACY_SCHEMA_MAX, SCHEMA_VERSION, SECTION_DEFAULTS, ZUSTAND_GRUPPEN } from './config.js';
 
 // crypto.randomUUID gibt es nur in sicheren Kontexten (HTTPS, localhost). Über eine LAN-Adresse wie
 // http://192.168.… fehlt es; getRandomValues ist dort verfügbar und liefert eine gleichwertige UUID v4.
@@ -21,12 +21,10 @@ function recordTemplate(projectId = '') {
         id: createId(),
         projectId,
         schemaVersion: SCHEMA_VERSION,
-        status: STATUS.NEW,
         currentStep: 1,
         enabledSections: { ...SECTION_DEFAULTS },
         createdAt: timestamp,
         updatedAt: timestamp,
-        lastExportedAt: null,
         allgemein: {
             gemeinde: '', strasse: '', nummer: '', parzelle: '', aufnahmedatum: today(), visum: '', notiz: ''
         },
@@ -88,13 +86,14 @@ export function newRecord({ projectId, suggestions = {}, enabledSections = SECTI
 export function normaliseRecord(input) {
     const record = clone(input || {});
     const base = recordTemplate(record.projectId || '');
+    // Den Schachtstatus (Neu / In Bearbeitung / Exportiert) gibt es nicht mehr; alte Datensätze verlieren ihn hier.
+    const { status, lastExportedAt, ...current } = record;
     return {
         ...base,
-        ...record,
+        ...current,
         id: record.id || createId(),
         projectId: record.projectId || '',
         schemaVersion: SCHEMA_VERSION,
-        status: [STATUS.NEW, STATUS.EDITING, STATUS.EXPORTED].includes(record.status) ? record.status : STATUS.EDITING,
         currentStep: Math.min(8, Math.max(1, Number(record.currentStep) || 1)),
         enabledSections: { ...SECTION_DEFAULTS, ...(record.enabledSections || {}) },
         allgemein: { ...base.allgemein, ...(record.allgemein || {}) },
@@ -194,7 +193,6 @@ export function migrateLegacyRecord(raw, { projectId = '' } = {}) {
             fotos: true
         }
     });
-    record.status = STATUS.EDITING;
     record.allgemein = {
         gemeinde: legacy.gemeinde || '', strasse: legacy.strasse || '', nummer: legacy.nummer || '',
         parzelle: legacy.parzelle || '', aufnahmedatum: legacy.aufnahmedatum || '', visum: legacy.visum || '', notiz: legacy.notiz || ''

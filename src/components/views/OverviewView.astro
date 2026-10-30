@@ -23,18 +23,15 @@
         <bkw-search-bar id="filter-search" class="search-field" label="Schacht-Nr. suchen" placeholder="Schacht-Nr. suchen" clear-label="Suche leeren"></bkw-search-bar>
         <label><span class="sr-only">Sortierung</span><select id="list-sort"><option value="updatedAt-desc">Letzte Änderung – neueste</option><option value="updatedAt-asc">Letzte Änderung – älteste</option><option value="nummer-asc">Schacht-Nummer – aufsteigend</option><option value="nummer-desc">Schacht-Nummer – absteigend</option><option value="gemeinde-asc">Gemeinde – A–Z</option><option value="strasse-asc">Strasse – A–Z</option></select></label>
         <bkw-button variant="secondary" id="filter-toggle" data-action="toggle-filters">Filter <span id="filter-count" class="count" hidden>0</span></bkw-button>
-        <bkw-filter-tags id="status-chips" class="status-chips" label="Nach Status filtern">
-            {[['', 'Alle'], ['neu', 'Neu'], ['in_bearbeitung', 'In Bearbeitung'], ['exportiert', 'Exportiert']].map(([value, label]) => <bkw-filter-tag data-status-chip={value} active={value === '' || undefined}>{label} <span class="count">0</span></bkw-filter-tag>)}
-        </bkw-filter-tags>
         <div id="filter-panel" class="filter-panel" hidden>
             <label><span>Gemeinde</span><select id="filter-gemeinde"><option value="">Alle Gemeinden</option></select></label>
             <label><span>Strasse</span><select id="filter-strasse"><option value="">Alle Strassen</option></select></label>
         </div>
     </section>
 
-    <section id="selection-bar" class="selection-bar" hidden aria-label="Exportauswahl">
+    <!-- Exportieren oben nimmt die Auswahl mit; hier nur, was es nur für eine Auswahl gibt. -->
+    <section id="selection-bar" class="selection-bar" hidden aria-label="Auswahl">
         <span><strong id="selection-count">0</strong> ausgewählt</span>
-        <bkw-button variant="primary" data-action="open-export">Exportieren</bkw-button>
         <bkw-button variant="secondary" data-action="move-selected">Verschieben</bkw-button>
         <bkw-button variant="ghost" data-action="clear-selection">Auswahl aufheben</bkw-button>
     </section>
@@ -52,7 +49,7 @@
 
     <div id="records-table-wrap" class="table-card view-scroll" hidden>
         <table class="records-table">
-            <thead><tr><th class="select-column"><input id="select-all" type="checkbox" aria-label="Alle sichtbaren Schächte auswählen"></th><th>Schacht</th><th>Gemeinde / Strasse</th><th>Status</th><th>Letzte Änderung</th><th><span class="sr-only">Aktionen</span></th></tr></thead>
+            <thead><tr><th class="select-column"><input id="select-all" type="checkbox" aria-label="Alle sichtbaren Schächte auswählen"></th><th>Schacht</th><th>Gemeinde / Strasse</th><th>Letzte Änderung</th><th><span class="sr-only">Aktionen</span></th></tr></thead>
             <tbody id="records-body"></tbody>
         </table>
     </div>

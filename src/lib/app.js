@@ -86,8 +86,6 @@ function bindEvents() {
         if (action === 'photo-next') return showViewerPhoto(state.viewerIndex + 1);
         if (action === 'close-photo-viewer') return $('#photo-viewer').close();
         if (action === 'persist-storage') return requestPersistentStorage({ announce: true });
-        const statusChip = event.target.closest('[data-status-chip]');
-        if (statusChip) { state.statusFilter = statusChip.dataset.statusChip; return renderOverview(); }
         if (action === 'toggle-filters') { $('#filter-panel').hidden = !$('#filter-panel').hidden; return renderFilterToggle(); }
         if (action === 'move-selected') return openMoveDialog([...state.selected]);
         if (action === 'close-project-dialog') { state.createAfterProjectSave = false; return $('#project-dialog').close(); }
@@ -115,10 +113,8 @@ function bindEvents() {
             return highlightItem(openable);
         }
         const recordButton = event.target.closest('[data-record-action]');
-        if (recordButton?.dataset.recordAction === 'move') return openMoveDialog([recordButton.dataset.id]);
         if (recordButton?.dataset.recordAction === 'delete') return deleteRecord(recordButton.dataset.id);
         const projectButton = event.target.closest('[data-project-action]');
-        if (projectButton?.dataset.projectAction === 'edit') return openProjectDialog(state.projects.find(project => project.id === projectButton.dataset.id), false);
         if (projectButton?.dataset.projectAction === 'delete') return deleteProject(projectButton.dataset.id);
         const trashButton = event.target.closest('[data-trash-action]');
         if (trashButton?.dataset.trashAction === 'restore') return restoreRecord(trashButton.dataset.id);
@@ -163,7 +159,6 @@ function bindEvents() {
         if (event.target.matches('[data-field]') && state.current) {
             setPath(state.current, event.target.dataset.field, event.target.value); renderForm(); markEdited(); return;
         }
-        if (event.target === $('#record-status') && state.current) { state.current.status = event.target.value; state.dirty = true; await saveCurrent(); renderForm(); return; }
         if (event.target.matches('[data-section-toggle]') && state.current) {
             state.current.enabledSections[event.target.dataset.sectionToggle] = event.target.checked;
             if (!activeSteps().some(step => step.number === state.currentStep)) state.currentStep = 1;

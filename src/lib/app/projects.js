@@ -1,5 +1,4 @@
 // Projektübersicht und Projektdialoge.
-import { STATUS, STATUS_ICONS } from '../config.js';
 import { moveProjectToTrash, projectPut, restoreTrashProject } from '../db.js';
 import { backupStatus, createId, newProject, normaliseProject, validationHintsProject } from '../model.js';
 import { state } from './state.js';
@@ -21,17 +20,17 @@ export function renderProjects() {
     // Ein Durchlauf über alle Schächte statt einer Suche pro Projekt – renderProjects läuft bei jedem Tastendruck der Suche.
     const counts = new Map();
     for (const record of state.records) {
-        const count = counts.get(record.projectId) || { total: 0, editing: 0, records: [] };
+        const count = counts.get(record.projectId) || { total: 0, records: [] };
         count.total += 1;
         count.records.push(record);
-        if (record.status === STATUS.EDITING) count.editing += 1;
         counts.set(record.projectId, count);
     }
     $('#projects-empty').hidden = state.projects.length > 0;
+    // Wie im leeren Projekt: ohne Projekte steht «Projekt erstellen» nur gross in der Mitte.
+    $('#new-project-top').hidden = state.projects.length === 0;
     $('#projects-grid').hidden = state.projects.length === 0;
     $('#projects-grid').innerHTML = projects.map(project => {
-        // Die Zeile zeigt bewusst nur Gesamtzahl und «in Bearbeitung»; Neu/Exportiert stehen in der Schachtübersicht.
-        const { total, editing, records = [] } = counts.get(project.id) || { total: 0, editing: 0 };
+        const { total, records = [] } = counts.get(project.id) || { total: 0 };
         const backupDue = backupStatus(records, state.backups[project.id] || null).due;
         const name = escapeHtml(project.name);
         const metaLines = [project.auftraggeber, project.gemeinde].filter(Boolean);
@@ -42,10 +41,9 @@ export function renderProjects() {
                 <span class="project-card__number truncate">${escapeHtml(project.nummer || 'Ohne Projektnummer')}</span>
                 <h2 class="truncate">${name}</h2>
                 <span class="project-card__meta">${metaHtml}</span>
-                <span class="project-card__stats"><span class="project-stat-total">${total} Schächte</span>${editing ? statusTag(`${editing} in Bearbeitung`, STATUS_ICONS[STATUS.EDITING]) : ''}${backupDue ? statusTag('Backup fällig', 'alert') : ''}</span>
+                <span class="project-card__stats"><span class="project-stat-total">${total} Schächte</span>${backupDue ? statusTag('Backup fällig', 'alert') : ''}</span>
             </button>
             <div class="project-card__actions">
-                <bkw-button variant="ghost" data-project-action="edit" data-id="${project.id}" icon="pencil-box" hide-label>Projekt ${name} bearbeiten</bkw-button>
                 <bkw-button variant="ghost" class="button--danger" data-project-action="delete" data-id="${project.id}" icon="trash" hide-label>Projekt ${name} löschen</bkw-button>
             </div>
         </article>`;
@@ -62,7 +60,6 @@ export async function openProject(id) {
     state.selected.clear();
     // Filter gelten pro Besuch: zugeklappt würde ein alter Filter das neue Projekt unbemerkt leer zeigen.
     FILTER_SELECTS.forEach(selector => { $(selector).value = ''; });
-    state.statusFilter = '';
     $('#filter-panel').hidden = true;
     renderOverview();
     view('overview');

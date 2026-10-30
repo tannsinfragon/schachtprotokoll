@@ -1,4 +1,4 @@
-import { APP_VERSION, SCHEMA_VERSION, STATUS_LABELS, ZUSTAND_GRUPPEN, OPTION_LABELS } from './config.js';
+import { APP_VERSION, SCHEMA_VERSION, ZUSTAND_GRUPPEN, OPTION_LABELS } from './config.js';
 
 export function safeFilename(value) {
     return String(value || '')
@@ -171,7 +171,7 @@ function recordRows(project, record) {
     return {
         Projekt: project?.name, Projektnummer: project?.nummer, Auftraggeber: project?.auftraggeber,
         Gemeinde: a.gemeinde, Strasse: a.strasse, 'Schacht-Nummer': a.nummer, Parzelle: a.parzelle,
-        Aufnahmedatum: dateDisplay(a.aufnahmedatum), Visum: a.visum, Status: STATUS_LABELS[record.status] || record.status
+        Aufnahmedatum: dateDisplay(a.aufnahmedatum), Visum: a.visum
     };
 }
 
@@ -398,7 +398,7 @@ function excelRow(project, record) {
     return {
         Projekt: project?.name || '', Projektnummer: project?.nummer || '', Auftraggeber: project?.auftraggeber || '',
         Gemeinde: a.gemeinde, Strasse: a.strasse, 'Schacht-Nummer': a.nummer, Parzelle: a.parzelle,
-        Aufnahmedatum: a.aufnahmedatum, Visum: a.visum, Status: STATUS_LABELS[record.status] || record.status,
+        Aufnahmedatum: a.aufnahmedatum, Visum: a.visum,
         'Letzte Änderung': record.updatedAt, Leitungen: record.leitungen?.length || 0, Fotos: record.fotos?.length || 0,
         Zustand: record.schacht?.zustand || '', Bemerkungen: a.notiz || ''
     };

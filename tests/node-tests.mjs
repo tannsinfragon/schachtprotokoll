@@ -65,9 +65,11 @@ assert(html.includes('data-action="import-json"') && html.includes('data-action=
 assert((html.match(/data-action="import-json"/g) || []).length === 1, 'Es darf nur einen Import-Button geben.');
 assert((html.match(/class="[^"]*\bbrand-mini\b/g) || []).length === 1, 'Das Logo erscheint nur in der Projektübersicht.');
 assert(!/data-export="project-/.test(html) && ids.includes('export-dialog'), 'Exporte laufen über den einen Export-Dialog.');
-assert(app.includes('project-card__actions') && app.includes('data-project-action="edit"') && app.includes('data-project-action="delete"'), 'Die direkt sichtbaren Projekt-Aktionsbuttons fehlen.');
-const sectionSettings = html.match(/<details class="section-settings"[^>]*>([\s\S]*?)<\/details>/)?.[1] || '';
-assert(sectionSettings.includes('class="section-toggle-bar"') && sectionSettings.includes('data-action="set-theme"'), 'Darstellung und Bereiche-Umschalter liegen hinter «Einstellungen».');
+assert(app.includes('project-card__actions') && app.includes('data-project-action="delete"') && !app.includes('data-project-action="edit"'), 'Projektkarten haben nur «Löschen»; bearbeitet wird in der Schachtübersicht.');
+// Zahnrad «Einstellungen» in Projektübersicht (Darstellung) und Formular (Darstellung und Bereiche).
+const settings = [...html.matchAll(/<details class="section-settings"[^>]*>([\s\S]*?)<\/details>/g)].map(match => match[1]);
+assert(settings.length === 2 && settings.every(panel => panel.includes('data-action="set-theme"')) && settings.some(panel => panel.includes('class="section-toggle-bar"')), 'Darstellung und Bereiche-Umschalter liegen hinter «Einstellungen».');
+assert(!/data-status-chip|id="record-status"|id="form-status"|STATUS_LABELS/.test(html + app), 'Den Schachtstatus gibt es nicht mehr.');
 assert(['hell', 'dunkel', 'sonne'].every(theme => (html.match(new RegExp(`data-theme-choice="${theme}"`, 'g')) || []).length === 2), 'Die Darstellung ist in Projektübersicht und Formular wählbar.');
 assert(!/var\(--(ink|line|muted|brand|surface|bg|accent|success|warning|danger)[,)]/.test(read('../src/styles/global.css')), 'Farben nur über die --color-… Tokens.');
 assert(!html.includes('<header'), 'Es darf keine globale Kopfzeile mehr geben.');

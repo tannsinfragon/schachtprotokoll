@@ -1,10 +1,9 @@
-// Schachtübersicht: Suche, Filter, Status-Chips, Auswahl, Verschieben und Löschen.
-import { STATUS_ICONS, STATUS_LABELS } from '../config.js';
+// Schachtübersicht: Suche, Filter, Auswahl, Verschieben und Löschen.
 import { moveRecordsToProject, moveRecordToTrash, restoreTrashRecord } from '../db.js';
 import { backupStatus } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
-import { escapeHtml, formatDateTime, statusTag, $, $$ } from './dom.js';
+import { escapeHtml, formatDateTime, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
 import { projectRecords, refreshData } from './navigation.js';
 
@@ -12,7 +11,7 @@ export const FILTER_SELECTS = ['#filter-gemeinde', '#filter-strasse'];
 
 // Suche, Gemeinde und Strasse gelten für Liste und Status-Chips; der Status nur für die Liste,
 // damit jeder Chip zeigt, wie viele Schächte er bei den übrigen Filtern ergäbe.
-export function recordsWithoutStatusFilter() {
+export function matchingRecords() {
     // Vor dem Laden der Fuse-Komponente ist value noch undefined.
     const search = ($('#filter-search').value || '').trim().toLocaleLowerCase('de-CH');
     const gemeinde = $('#filter-gemeinde').value;
@@ -24,9 +23,8 @@ export function recordsWithoutStatusFilter() {
     });
 }
 
-export function filteredRecords(base = recordsWithoutStatusFilter()) {
+export function filteredRecords(records = matchingRecords()) {
     const sort = $('#list-sort').value;
-    const records = base.filter(record => !state.statusFilter || record.status === state.statusFilter);
     const [field, direction] = sort.split('-');
     records.sort((a, b) => {
         let left = field === 'nummer' ? a.allgemein?.nummer : field === 'gemeinde' ? a.allgemein?.gemeinde : field === 'strasse' ? a.allgemein?.strasse : a.updatedAt;
@@ -63,14 +61,12 @@ export function renderOverview() {
     if (!state.currentProject) return;
     const records = projectRecords();
     fillFilterOptions();
-    const unfiltered = recordsWithoutStatusFilter();
-    state.filteredRecords = filteredRecords(unfiltered);
-    renderStatusChips(unfiltered);
+    state.filteredRecords = filteredRecords();
     state.selected.forEach(id => { if (!records.some(record => record.id === id)) state.selected.delete(id); });
     $('#overview-title').textContent = state.currentProject.name;
     $('#project-context').textContent = [state.currentProject.nummer, state.currentProject.auftraggeber, state.currentProject.gemeinde].filter(Boolean).join(' · ') || 'Projekt';
-    // «x von y» nur bei aktiver Suche, Filter oder Statusauswahl; sonst die blosse Anzahl.
-    const filtered = Boolean(state.statusFilter || ($('#filter-search').value || '').trim() || FILTER_SELECTS.some(selector => $(selector).value));
+    // «x von y» nur bei aktiver Suche oder Filter; sonst die blosse Anzahl.
+    const filtered = Boolean(($('#filter-search').value || '').trim() || FILTER_SELECTS.some(selector => $(selector).value));
     $('#overview-summary').textContent = filtered
         ? `${state.filteredRecords.length} von ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächten'}`
         : `${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'}`;
@@ -84,7 +80,7 @@ export function renderOverview() {
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
         const number = escapeHtml(data.nummer || 'ohne Nummer');
-        return `<tr data-open="record" data-id="${record.id}"><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${number} auswählen"></td><td><button type="button" class="record-open" data-open-trigger aria-label="Schacht ${number} öffnen"><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></button></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td>${statusTag(STATUS_LABELS[record.status], STATUS_ICONS[record.status])}</td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><bkw-button variant="ghost" data-record-action="move" data-id="${record.id}" title="Verschieben" icon="arrow-right" hide-label>Schacht ${number} verschieben</bkw-button><bkw-button variant="ghost" class="button--danger" data-record-action="delete" data-id="${record.id}" title="Löschen" icon="trash" hide-label>Schacht ${number} löschen</bkw-button></div></td></tr>`;
+        return `<tr data-open="record" data-id="${record.id}"><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${number} auswählen"></td><td><button type="button" class="record-open" data-open-trigger aria-label="Schacht ${number} öffnen"><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></button></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><bkw-button variant="ghost" class="button--danger" data-record-action="delete" data-id="${record.id}" title="Löschen" icon="trash" hide-label>Schacht ${number} löschen</bkw-button></div></td></tr>`;
     }).join('');
     $('#select-all').checked = state.filteredRecords.length > 0 && state.filteredRecords.every(record => state.selected.has(record.id));
     renderFilterToggle();
@@ -101,14 +97,6 @@ export function renderBackupHint() {
     hint.text = `${changed} ${changed === 1 ? 'Schacht' : 'Schächte'} seither geändert. Die Daten liegen nur auf diesem Gerät.`;
 }
 
-export function renderStatusChips(records) {
-    $$('[data-status-chip]').forEach(chip => {
-        const status = chip.dataset.statusChip;
-        chip.active = status === state.statusFilter;
-        chip.querySelector('.count').textContent = String(status ? records.filter(record => record.status === status).length : records.length);
-    });
-}
-
 export function renderFilterToggle() {
     const active = FILTER_SELECTS.filter(selector => $(selector).value).length;
     $('#filter-count').textContent = String(active);
@@ -120,7 +108,6 @@ export function renderFilterToggle() {
 export function resetFilters() {
     $('#filter-search').value = '';
     FILTER_SELECTS.forEach(selector => { $(selector).value = ''; });
-    state.statusFilter = '';
     renderOverview();
 }
 

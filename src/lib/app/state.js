@@ -4,5 +4,5 @@ export const state = {
     currentStep: 1, selected: new Set(), moveIds: [], createAfterProjectSave: false,
     autosaveTimer: null, dirty: false, saving: null, sketch: null, photoUrls: [],
     cameraStream: null, cameraShots: [], capturing: false, previewBlob: null, previewUrl: null, previewFilename: '', filteredRecords: [], toastTimer: null,
-    confirmResolve: null, backups: {}, view: null, routing: false, statusFilter: '', toastAction: null, viewerIndex: 0
+    confirmResolve: null, backups: {}, view: null, routing: false, toastAction: null, viewerIndex: 0
 };

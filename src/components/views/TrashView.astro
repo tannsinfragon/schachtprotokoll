@@ -1,9 +1,13 @@
 <section id="trash-view" class="view" hidden aria-labelledby="trash-title">
     <div class="page-heading">
         <div class="page-heading__start">
-            <div><p id="trash-retention" class="eyebrow">30 Tage Aufbewahrung</p><h1 id="trash-title">Papierkorb</h1><p class="page-subtitle">Gelöschte Datensätze werden automatisch endgültig entfernt.</p></div>
+            <div>
+                <bkw-button variant="ghost" class="breadcrumb-button" data-action="show-projects" icon="arrow-left">Projekte</bkw-button>
+                <h1 id="trash-title">Papierkorb</h1>
+                <p id="trash-retention" class="eyebrow">30 Tage Aufbewahrung</p>
+                <p class="page-subtitle">Gelöschte Datensätze werden automatisch endgültig entfernt.</p>
+            </div>
         </div>
-        <bkw-button variant="secondary" data-action="show-projects">Zur Projektübersicht</bkw-button>
     </div>
     <div id="trash-empty" class="empty-state view-scroll"><h2>Papierkorb ist leer</h2></div>
     <div class="view-scroll">

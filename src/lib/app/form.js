@@ -1,10 +1,10 @@
 // Schacht-Formular: Anlegen, Füllen, Schrittnavigation, Autosave, Zustandsprüfung und Zusammenfassung.
-import { OPTION_LABELS, SECTION_DEFAULTS, STATUS, STATUS_ICONS, STATUS_LABELS, STEPS, ZUSTAND_GRUPPEN } from '../config.js';
+import { OPTION_LABELS, SECTION_DEFAULTS, STEPS, ZUSTAND_GRUPPEN } from '../config.js';
 import { recordPut, settingGet, settingSet } from '../db.js';
 import { newRecord, suggestionsFromRecord, validationHints } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
-import { escapeHtml, formatDateTime, getPath, tagContent, $, $$ } from './dom.js';
+import { escapeHtml, formatDateTime, getPath, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
 import { refreshData, scrollToTop, view } from './navigation.js';
 import { openProjectDialog, openRecordProjectDialog } from './projects.js';
@@ -97,7 +97,6 @@ export async function fillForm() {
         const value = getPath(state.current, element.dataset.field);
         element.value = value ?? '';
     });
-    renderRecordStatus();
     $$('[data-section-toggle]').forEach(input => { input.checked = state.current.enabledSections[input.dataset.sectionToggle] !== false; });
     renderConditions();
     renderLines();
@@ -118,16 +117,8 @@ export function renderForm() {
     const location = [general.gemeinde, general.strasse].filter(Boolean).join(' · ');
     $('#form-location').textContent = location;
     $('#form-location').hidden = !location;
-    renderRecordStatus();
     renderStepNavigation();
     if (state.currentStep === 8) renderReview();
-}
-
-// Status als Badge neben dem Titel; die Auswahl zum Ändern steht in Schritt 8.
-export function renderRecordStatus() {
-    const { status } = state.current;
-    $('#record-status').value = status;
-    $('#form-status').innerHTML = tagContent(STATUS_LABELS[status], STATUS_ICONS[status]);
 }
 
 // Ausfüllstand eines Schritts für Schrittliste und Schrittauswahl. Es gibt keine Pflichtfelder:
@@ -201,10 +192,6 @@ export function adjacentStep(direction) {
 
 export function markEdited() {
     if (!state.current) return;
-    if ([STATUS.NEW, STATUS.EXPORTED].includes(state.current.status)) {
-        state.current.status = STATUS.EDITING;
-        renderRecordStatus();
-    }
     state.dirty = true;
     $('#save-status').textContent = 'Speichert …';
     $('#save-status').classList.add('save-status--saving');

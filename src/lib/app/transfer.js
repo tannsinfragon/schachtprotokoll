@@ -1,5 +1,4 @@
 // Import und Export.
-import { STATUS } from '../config.js';
 import { importProjectData, recordsPutMany, settingSet } from '../db.js';
 import {
     createId, dataUrlToBlob, legacyPayloadRecords, migrateLegacyRecord, newProject, normaliseProject, normaliseRecord,
@@ -12,7 +11,7 @@ import { state } from './state.js';
 import { dateStamp, $ } from './dom.js';
 import { clearError, toast } from './feedback.js';
 import { projectRecords, refreshData, view } from './navigation.js';
-import { renderForm, renderRecordStatus, saveCurrent } from './form.js';
+import { renderForm, saveCurrent } from './form.js';
 import { openProject, renderProjects } from './projects.js';
 import { renderOverview } from './overview.js';
 
@@ -20,7 +19,6 @@ export async function importNextRecord(raw, { projectId = raw?.projectId, preser
     const copy = structuredClone(raw);
     copy.id = preserveId && copy.id ? copy.id : createId();
     copy.projectId = projectId;
-    if (!preserveId) { copy.status = STATUS.EDITING; copy.lastExportedAt = null; }
     if (typeof copy.skizze?.image === 'string') copy.skizze.image = dataUrlToBlob(copy.skizze.image);
     copy.fotos = (copy.fotos || []).map((photo, index) => {
         const blob = photo.blob instanceof Blob ? photo.blob : dataUrlToBlob(photo.data);
@@ -86,18 +84,6 @@ export function openExportDialog() {
     $('#export-dialog').showModal();
 }
 
-export async function markExported(records) {
-    const timestamp = new Date().toISOString();
-    const ids = new Set(records.map(record => record.id));
-    const updated = state.records.filter(record => ids.has(record.id)).map(record => ({ ...record, status: STATUS.EXPORTED, lastExportedAt: timestamp, updatedAt: timestamp }));
-    await recordsPutMany(updated);
-    state.records = state.records.map(record => updated.find(item => item.id === record.id) || record);
-    if (state.current && ids.has(state.current.id)) {
-        state.current.status = STATUS.EXPORTED; state.current.lastExportedAt = timestamp; state.current.updatedAt = timestamp;
-        renderRecordStatus();
-    }
-}
-
 export async function previewPdf(records, single = false) {
     const blob = await pdfBlob(state.currentProject, records);
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
@@ -154,7 +140,6 @@ export async function runExport(mode) {
     else if (mode === 'zip' || mode === 'backup-zip') { blob = await completeZipBlob(state.currentProject, records); filename = projectFilename(state.currentProject, `Komplett_${dateStamp()}`, 'zip'); }
     else return;
     downloadBlob(blob, filename);
-    await markExported(records);
     // Nur ein vollständiges Projekt-Backup (ZIP oder JSON, nicht eine Auswahl) setzt die Erinnerung zurück.
     if (['zip', 'backup-zip', 'json'].includes(mode) && records.length === projectRecords().length) {
         state.backups = { ...state.backups, [state.currentProject.id]: new Date().toISOString() };

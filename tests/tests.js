@@ -1,15 +1,15 @@
 import {
-    legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, numberLines,
+    legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, normaliseRecord, numberLines,
     validationHints, validationHintsProject
 } from '../src/lib/model.js';
-import { SECTION_DEFAULTS, STATUS } from '../src/lib/config.js';
+import { SECTION_DEFAULTS } from '../src/lib/config.js';
 import { finish, test } from './harness.js';
 
 function equal(actual, expected) { if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`Erwartet ${JSON.stringify(expected)}, erhalten ${JSON.stringify(actual)}`); }
 
-await test('Neuer Schacht startet mit Status Neu und allen Bereichen', () => {
+await test('Neuer Schacht startet mit allen Bereichen und ohne Status', () => {
     const record = newRecord({ projectId: 'projekt-1' });
-    equal(record.status, STATUS.NEW);
+    if ('status' in record) throw new Error('Neuer Schacht hat noch einen Status.');
     equal(record.enabledSections, SECTION_DEFAULTS);
     equal(record.projectId, 'projekt-1');
 });
@@ -35,9 +35,14 @@ await test('Projektvalidierung prüft Name, Nummer und Datumsbereich', () => {
     if (!hints.some(hint => hint.field === 'name') || !hints.some(hint => hint.field === 'nummer') || !hints.some(hint => hint.field === 'enddatum')) throw new Error('Projektprüfung ist unvollständig.');
 });
 
-await test('Altimport verwirft Lagewerte und setzt In Bearbeitung', () => {
+await test('Gespeicherte Schächte verlieren ihren alten Status', () => {
+    const record = normaliseRecord({ ...newRecord({ projectId: 'projekt-1' }), status: 'exportiert', lastExportedAt: '2026-01-01T00:00:00Z' });
+    if ('status' in record || 'lastExportedAt' in record) throw new Error('Alter Status bleibt erhalten.');
+});
+
+await test('Altimport verwirft Lagewerte', () => {
     const legacy = migrateLegacyRecord({ gemeinde: 'Bern', nummer: '8', koordinaten_e: '2600000', koordinaten_n: '1200000', koordinaten_z: '500' }, { projectId: 'projekt-1' });
-    equal(legacy.status, STATUS.EDITING);
+    if ('status' in legacy) throw new Error('Altimport setzt einen Status.');
     equal(legacy.projectId, 'projekt-1');
     if (JSON.stringify(legacy).includes('2600000') || JSON.stringify(legacy).includes('1200000')) throw new Error('Lagewerte wurden übernommen.');
 });

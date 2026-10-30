@@ -12,7 +12,8 @@ Erscheinungsbild wie in Fuse: weisse Seite, Karten als graue Fläche ohne Rand m
 
 - Aufgaben und Primäraktionen sind pro Ansicht klar erkennbar.
 - Sekundäre Aktionen bleiben verfügbar, konkurrieren aber nicht mit der Hauptaktion.
-- Status, Speichervorgang und Fehler werden immer sichtbar und verständlich kommuniziert.
+- Speichervorgang und Fehler werden immer sichtbar und verständlich kommuniziert. Einen Schachtstatus (Neu / In Bearbeitung / Exportiert) gibt es nicht.
+- Jede Aktion gibt es pro Ansicht nur einmal; Dialoge haben entweder `Abbrechen` oder ein × (nur wo es keinen anderen Ausgang gibt), Zurück geht immer über `← …` oben links.
 - Endgültige Löschungen verlangen eine explizite Bestätigung; alles, was in den Papierkorb geht oder im Schacht bleibt, lässt sich per `Rückgängig` zurückholen.
 - Textbeschriftungen bleiben auch ohne Farbe oder Symbol verständlich.
 - Bedienung mit Tastatur, Touch und reduzierter Bewegung wird unterstützt.
@@ -57,14 +58,14 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 
 ### Flächen und Daten
 
-- `.toolbar`: Suche (`bkw-search-bar`) und Sortierung ohne eigenen Kasten; `bkw-filter-tags` mit `bkw-filter-tag` (Alle · Neu · In Bearbeitung · Exportiert, mit Anzahl, `active`) filtert nach Status mit einem Tap; Gemeinde und Strasse in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt. Ausnahme von der Regel sichtbarer Beschriftungen: Suche und Sortierung tragen ihre Beschriftung als Platzhalter bzw. gewählten Wert, das `label` ist `sr-only`
-- `.selection-bar`: Aktionen für eine aktuelle Auswahl
-- `.project-card`: Projekt als Listenzeile im Stil von `bkw-card-action`; markiert mit der orangen Verlaufslinie der hervorgehobenen Fuse-Karte
+- `.toolbar`: Suche (`bkw-search-bar`) und Sortierung ohne eigenen Kasten; Gemeinde und Strasse in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt. Ausnahme von der Regel sichtbarer Beschriftungen: Suche und Sortierung tragen ihre Beschriftung als Platzhalter bzw. gewählten Wert, das `label` ist `sr-only`
+- `.selection-bar`: was es nur für eine Auswahl gibt (`Verschieben`, `Auswahl aufheben`); `Exportieren` oben nimmt die Auswahl mit. In der Zeile bleibt nur `Löschen`
+- `.project-card`: Projekt als Listenzeile (öffnen, `Löschen`; bearbeitet wird in der Schachtübersicht) im Stil von `bkw-card-action`; markiert mit der orangen Verlaufslinie der hervorgehobenen Fuse-Karte
 - `[data-open]`: Projektkarte, Schacht- und Leitungszeile. Mit der Maus markiert ein Klick (`.is-highlighted`) und ein Doppelklick öffnet; Touch, Stift und Tastatur öffnen direkt. Bedienelemente in der Zeile (Checkbox, Icons) behalten ihre eigene Aktion
 - `.truncate`: einzeilige Kürzung mit Auslassungspunkten
-- `.section-settings`: Zahnrad «Einstellungen» (`details`/`summary`) im Formularkopf; das schwebende `.settings-panel` enthält Darstellung und sichtbare Bereiche und schliesst bei `Esc` oder einem Tipp daneben
+- `.section-settings`: Zahnrad «Einstellungen» (`details`/`summary`) rechts im Kopf der Projektübersicht (Darstellung) und des Formulars (Darstellung und sichtbare Bereiche); das schwebende `.settings-panel` und schliesst bei `Esc` oder einem Tipp daneben
 - `.table-card`: Tabelle im Stil von `bkw-table` (1 px Rahmen, Kopf leicht grau in Extended Medium, nur waagrechte Linien), mit horizontalem Überlauf auf kleinen Bildschirmen. Native Tabelle, weil Markieren, Doppelklick und Tastatur daran hängen
-- Status: `bkw-tag` (Gletscherblau) mit Fuse-Icon, erzeugt über `statusTag()`/`tagContent()` in `dom.js`; die Status unterscheiden sich über Icon und Text (`STATUS_ICONS`: plus, pencil-box, check), nicht über die Farbe
+- Hinweis-Tags wie «Backup fällig»: `bkw-tag` (Gletscherblau) mit Fuse-Icon, erzeugt über `statusTag()`/`tagContent()` in `dom.js`
 - `.empty-state` und `.inline-empty`: leerer Inhalt als graue Karte mit nächster sinnvoller Aktion; im leeren Projekt steht `Schacht erfassen` nur dort, nicht zusätzlich oben rechts
 - `#records-no-results`: Suche oder Filter ohne Treffer, mit `Filter zurücksetzen`; getrennt vom Leerzustand eines Projekts ohne Schächte
 
@@ -81,13 +82,13 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 
 ### Formulardurchlauf
 
-Der Formularkopf zeigt links `← <Projektname>` (zurück zur Schachtübersicht), daneben den Titel mit Status-Tag (`#form-status`, `bkw-tag`) und darunter Gemeinde · Strasse. Den Status setzt die App selbst (Neu, In Bearbeitung, Exportiert); von Hand ändern lässt er sich nur in Schritt 8.
+Der Formularkopf zeigt links `← <Projektname>` (zurück zur Schachtübersicht), daneben den Titel und darunter Gemeinde · Strasse, rechts das Zahnrad «Einstellungen».
 
 `.step-shell` enthält die Schrittübersicht (Schritte als Pillen wie Fuse-Tabs, der aktive dunkler grau) und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Bemerkungsfelder (`data-optional`) zählen nicht mit. Schrittliste und Schrittauswahl zeigen den kurzen Namen (`label` in `STEPS`: Allgemein, Deckel, Schacht …), die Überschrift im Schritt den langen (`title`). Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl, dort zeigen auch Punkte in der Navigation (`#step-position`) die Position. Die Leitungstabelle blendet Spalten ohne Wert aus.
 
 Die Zustandsprüfung steht als Zeilenliste (`.condition-group`: Bezeichnung links, Optionen rechts). Die Skizze füllt den Schritt ohne Scrollen: `SketchPad.fitInto()` passt die Zeichenfläche (3:2) in `.sketch-stage` ein; im flachen Querformat stehen die Werkzeuge links. Der Radiergummi wirkt nur auf der Strich-Ebene, nicht auf dem Raster. Farben sind runde Farbmuster (`.sketch-swatch`). Fotokarten (`.photo-card`): Antippen öffnet das Vollbild (`#photo-viewer`, Wischen zum Blättern), Ziehen am Bild sortiert (Touch nach kurzem Halten, Tastatur mit Pfeiltasten), Löschen sitzt als Symbol oben rechts. `Kamera öffnen` nutzt auf Android und iOS die Kamera-App des Geräts, danach bietet der Toast `Weiteres Foto` an; auf anderen Geräten nimmt die eingebaute Kamera eine Serie auf (`.camera-shots`), die erst `n Fotos einfügen` übernimmt. Umschalten über `CAMERA_MODE` in `src/lib/config.js`.
 
-Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise sind `bkw-banner` (inline, Text in `headline`) und verlinken in ihren Schritt. Gespeichert wird automatisch; unter der Zusammenfassung stehen nur `Fertig` (zur Übersicht) und `PDF-Vorschau`, weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise sind `bkw-banner` (inline, Text in `headline`) und verlinken in ihren Schritt. Gespeichert wird automatisch; unter der Zusammenfassung steht nur `PDF-Vorschau` (zurück zur Übersicht geht es oben über den Projektnamen), weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
 
 ## Navigation
 
@@ -122,7 +123,7 @@ Die Bildschirm-Regeln stehen am Ende von `global.css` in fester Reihenfolge: Tou
 
 ## Darstellung und Tastatur
 
-Die Wahl steht in `data-darstellung` (`hell`, `dunkel`, `sonne`) am `<html>`; `data-theme` trägt nur `light` oder `dark` für Fuse (Sonne baut auf Hell auf). Hell und Dunkel kommen ganz aus Fuse (Dunkel: Fuse-Grautöne, Gletscherblau als Marke). `:root[data-darstellung="sonne"]` setzt Schwarz auf Weiss, schwarze Linien, 2 px Rahmen und fette Labels und überschreibt dafür auch die Fuse-Tokens (`--_bkw-color-*`), den aktiven Chip über `::part(filter-tag)`. Orange (`--color-accent`) erreicht auf Weiss nur 3.5:1 und dient nur als Marker, nie als Text; der Fokusring ist das Pink von Fuse. Die Umschaltung `ThemeSwitch.astro` (`bkw-filter-tags`, «Hell / Dunkel / Sonne») sitzt auf der Projektübersicht und im Formular unter «Einstellungen»; die Wahl liegt pro Gerät in `localStorage` (`schachtprotokoll.darstellung`). Ohne eigene Wahl setzt das Inline-Skript im `<head>` vor dem ersten Zeichnen Hell oder Dunkel nach der Systemeinstellung; der frühere Kontrastschalter wird als Sonne übernommen. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
+Die Wahl steht in `data-darstellung` (`hell`, `dunkel`, `sonne`) am `<html>`; `data-theme` trägt nur `light` oder `dark` für Fuse (Sonne baut auf Hell auf). Hell und Dunkel kommen ganz aus Fuse (Dunkel: Fuse-Grautöne, Gletscherblau als Marke). `:root[data-darstellung="sonne"]` setzt Schwarz auf Weiss, schwarze Linien, 2 px Rahmen und fette Labels und überschreibt dafür auch die Fuse-Tokens (`--_bkw-color-*`), den aktiven Chip über `::part(filter-tag)`. Orange (`--color-accent`) erreicht auf Weiss nur 3.5:1 und dient nur als Marker, nie als Text; der Fokusring ist das Pink von Fuse. Die Umschaltung `ThemeSwitch.astro` (`bkw-filter-tags`, «Hell / Dunkel / Sonne») sitzt in Projektübersicht und Formular unter «Einstellungen»; die Wahl liegt pro Gerät in `localStorage` (`schachtprotokoll.darstellung`). Ohne eigene Wahl setzt das Inline-Skript im `<head>` vor dem ersten Zeichnen Hell oder Dunkel nach der Systemeinstellung; der frühere Kontrastschalter wird als Sonne übernommen. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
 
 ## Accessibility
 
@@ -140,7 +141,7 @@ Die Wahl steht in `data-darstellung` (`hell`, `dunkel`, `sonne`) am `<html>`; `d
 <bkw-button variant="primary" data-action="new-record">Schacht erfassen</bkw-button>
 <bkw-button variant="secondary" class="button--danger">Endgültig löschen</bkw-button>
 <bkw-button variant="ghost" icon="trash" hide-label>Schacht löschen</bkw-button>
-<bkw-tag class="status-tag"><bkw-icon-ui name="pencil-box" size="sm" decorative></bkw-icon-ui>In Bearbeitung</bkw-tag>
+<bkw-tag class="status-tag"><bkw-icon-ui name="alert" size="sm" decorative></bkw-icon-ui>Backup fällig</bkw-tag>
 ```
 
 Neue UI-Elemente verwenden zuerst eine Fuse-Komponente, sonst die Rollen und Muster oben. Das Aussehen einer Fuse-Komponente lässt sich direkt prüfen: `https://fuse.bkw.com/iframe.html?viewMode=story&id=<story-id>` (Liste in `https://fuse.bkw.com/index.json`). Einzelne Inline-Farben, eigene Button-Höhen und neue Schattenwerte werden nicht eingeführt.
