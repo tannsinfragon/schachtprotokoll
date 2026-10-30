@@ -440,7 +440,7 @@ await test('PDF-Schriften werden nur einmal geladen', async () => {
     const originalFetch = fenster.fetch;
     let schriftAufrufe = 0;
     fenster.fetch = (...args) => {
-        if (String(args[0]).includes('KlintforBKW')) schriftAufrufe += 1;
+        if (String(args[0]).includes('BKWFavorit')) schriftAufrufe += 1;
         return originalFetch.apply(fenster, args);
     };
     try {
@@ -454,7 +454,7 @@ await test('PDF-Schriften werden nur einmal geladen', async () => {
             await until(() => !pick('#pdf-dialog').open, `PDF-Vorschau ${durchlauf} schliesst`);
         }
     } finally { fenster.fetch = originalFetch; }
-    if (schriftAufrufe !== 2) throw new Error(`${schriftAufrufe} Schriftabrufe statt 2`);
+    if (schriftAufrufe !== 3) throw new Error(`${schriftAufrufe} Schriftabrufe statt 3 (Book, Bold, Extended)`);
 });
 
 await test('Papierkorb zeigt das gelöschte Projekt mit Anzahl', async () => {

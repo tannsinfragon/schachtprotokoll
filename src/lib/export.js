@@ -62,17 +62,25 @@ export function dateDisplay(value) {
 
 function value(value) { return String(value ?? '').trim(); }
 
+// PDF nach dem BKW-Engineering-Beispiel (docs/design/Beispiel_Corporate_Design.pdf): Logo BKW Engineering links,
+// INFRAGON rechts, Titel in Favorit Extended mit oranger Linie, Felder ohne Rahmen als graues Label in Versalien
+// über dem Wert, Fotos zweispaltig, Fusszeile mit Firma und Seitenzahl. Masse in mm auf A4.
 const PDF_COLORS = Object.freeze({
-    navy: [30, 42, 58],
-    text: [17, 17, 17],
-    label: [109, 116, 128],
-    line: [201, 206, 214],
-    tableLine: [216, 220, 227],
-    stripe: [246, 247, 249],
-    media: [245, 246, 248]
+    text: [9, 8, 8],            // neutral-1000
+    label: [116, 115, 115],     // neutral-600
+    line: [219, 218, 218],      // neutral-200
+    surface: [249, 248, 248],   // neutral-25
+    accent: [255, 65, 0]        // Electric Orange
 });
-const PDF_LOGO_RATIO = 321 / 157;
-const PDF_FONT = 'Klint';
+const PAGE = Object.freeze({ left: 21, right: 189, width: 168, top: 32, bottom: 278 });
+const PDF_FONT = 'Favorit';
+const PDF_FONT_DISPLAY = 'FavoritExtended';
+const PDF_FOOTER = 'Infragon Ingenieure AG · Bernstrasse 14 · 3550 Langnau i.E. · infragon.ch';
+const PDF_FONT_FILES = Object.freeze({
+    regular: './assets/fonts/BKWFavoritBook-Regular.ttf',
+    bold: './assets/fonts/BKWFavoritBook-Bold.ttf',
+    display: './assets/fonts/BKWFavoritExtended-Medium.ttf'
+});
 
 function arrayBufferToBase64(buffer) {
     const bytes = new Uint8Array(buffer);
@@ -92,107 +100,136 @@ function cachedAsset(key, load) {
 }
 
 async function loadPdfFonts() {
-    const responses = await Promise.all([
-        fetch('./assets/fonts/KlintforBKW-Regular.ttf'),
-        fetch('./assets/fonts/KlintforBKW-Bold.ttf')
-    ]);
-    if (responses.some(response => !response.ok)) throw new Error('Klint-Schriften konnten nicht geladen werden.');
-    const [regular, bold] = await Promise.all(responses.map(response => response.arrayBuffer()));
-    return { regular: arrayBufferToBase64(regular), bold: arrayBufferToBase64(bold) };
+    const entries = Object.entries(PDF_FONT_FILES);
+    const responses = await Promise.all(entries.map(([, url]) => fetch(url)));
+    if (responses.some(response => !response.ok)) throw new Error('BKW-Favorit-Schriften konnten nicht geladen werden.');
+    const buffers = await Promise.all(responses.map(response => response.arrayBuffer()));
+    return Object.fromEntries(entries.map(([key], index) => [key, arrayBufferToBase64(buffers[index])]));
 }
 
 async function registerPdfFonts(doc) {
     const fonts = await cachedAsset('pdf-fonts', loadPdfFonts);
-    doc.addFileToVFS('Klint-Regular.ttf', fonts.regular);
-    doc.addFileToVFS('Klint-Bold.ttf', fonts.bold);
-    doc.addFont('Klint-Regular.ttf', PDF_FONT, 'normal');
-    doc.addFont('Klint-Bold.ttf', PDF_FONT, 'bold');
+    doc.addFileToVFS('Favorit-Regular.ttf', fonts.regular);
+    doc.addFileToVFS('Favorit-Bold.ttf', fonts.bold);
+    doc.addFileToVFS('FavoritExtended-Medium.ttf', fonts.display);
+    doc.addFont('Favorit-Regular.ttf', PDF_FONT, 'normal');
+    doc.addFont('Favorit-Bold.ttf', PDF_FONT, 'bold');
+    doc.addFont('FavoritExtended-Medium.ttf', PDF_FONT_DISPLAY, 'normal');
 }
 
+// Ohne die BKW-Schriften (Datei fehlt) bleibt jsPDF bei Helvetica; Titel dann fett statt Extended.
 function setPdfFont(doc, style) {
-    doc.setFont(doc.__pdfFontFamily || 'helvetica', style);
+    if (style === 'display') doc.setFont(doc.__pdfFonts ? PDF_FONT_DISPLAY : 'helvetica', doc.__pdfFonts ? 'normal' : 'bold');
+    else doc.setFont(doc.__pdfFonts ? PDF_FONT : 'helvetica', style);
 }
 
-function recordRows(record) {
+// Die Logos bleiben die offiziellen SVGs; jsPDF braucht ein Rasterbild, deshalb einmal als PNG gezeichnet.
+async function svgAsPng(url, height = 360) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    const objectUrl = URL.createObjectURL(new Blob([await response.text()], { type: 'image/svg+xml' }));
+    try {
+        const image = new Image();
+        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = objectUrl; });
+        const canvas = document.createElement('canvas');
+        canvas.height = height;
+        canvas.width = Math.round(height * image.naturalWidth / image.naturalHeight);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        return { data: canvas.toDataURL('image/png'), ratio: canvas.width / canvas.height };
+    } finally { URL.revokeObjectURL(objectUrl); }
+}
+
+async function loadPdfLogos() {
+    const [engineering, infragon] = await Promise.all([
+        svgAsPng('./assets/logo/BEN.svg').catch(() => null),
+        svgAsPng('./assets/logo/Infragon_OHNE_BEN.svg').catch(() => null)
+    ]);
+    return { engineering, infragon };
+}
+
+function drawPageChrome(doc, logos) {
+    if (logos?.engineering) doc.addImage(logos.engineering.data, 'PNG', PAGE.left, 10, 13 * logos.engineering.ratio, 13);
+    if (logos?.infragon) {
+        const height = 4.6;
+        const width = height * logos.infragon.ratio;
+        doc.addImage(logos.infragon.data, 'PNG', PAGE.right - width, 11, width, height);
+    }
+}
+
+function newPage(doc, logos) {
+    doc.addPage();
+    drawPageChrome(doc, logos);
+    return PAGE.top;
+}
+
+function ensureSpace(doc, logos, y, needed) {
+    return y + needed <= PAGE.bottom ? y : newPage(doc, logos);
+}
+
+function recordRows(project, record) {
     const a = record.allgemein || {};
     return {
-        'Gemeinde': a.gemeinde, 'Strasse': a.strasse, 'Schacht-Nummer': a.nummer, 'Parzelle': a.parzelle,
-        'Aufnahmedatum': dateDisplay(a.aufnahmedatum), 'Visum': a.visum, 'Status': STATUS_LABELS[record.status] || record.status
+        Projekt: project?.name, Projektnummer: project?.nummer, Auftraggeber: project?.auftraggeber,
+        Gemeinde: a.gemeinde, Strasse: a.strasse, 'Schacht-Nummer': a.nummer, Parzelle: a.parzelle,
+        Aufnahmedatum: dateDisplay(a.aufnahmedatum), Visum: a.visum, Status: STATUS_LABELS[record.status] || record.status
     };
 }
 
-async function logoDataUrl() {
-    const response = await fetch('./assets/logo.png');
-    if (!response.ok) return null;
-    return blobToDataUrl(await response.blob());
+function addSectionTitle(doc, logos, title, y) {
+    y = ensureSpace(doc, logos, y, 16);
+    setPdfFont(doc, 'display');
+    doc.setFontSize(10.5);
+    doc.setTextColor(...PDF_COLORS.text);
+    doc.text(title, PAGE.left, y + 4);
+    return y + 9;
 }
 
-function ensurePage(doc, y, needed = 20) {
-    if (y + needed <= 280) return y;
-    doc.addPage();
-    return 18;
-}
-
-function sectionFrame(doc, title, x, top, width, height) {
-    doc.setDrawColor(...PDF_COLORS.line);
-    doc.setLineWidth(0.55);
-    doc.rect(x, top, width, height);
-    doc.setDrawColor(...PDF_COLORS.navy);
-    doc.setLineWidth(1.8);
-    doc.line(x, top, x + width, top);
-    setPdfFont(doc, 'bold');
-    doc.setFontSize(6.8);
-    doc.setTextColor(...PDF_COLORS.navy);
-    if (title) doc.text(String(title).toUpperCase(), x + 4, top + 4.5);
-    doc.setLineWidth(0.45);
-    doc.line(x + 4, top + 7, x + width - 4, top + 7);
-}
-
-function addHeading(doc, title, y) {
-    y = ensurePage(doc, y, 18);
-    sectionFrame(doc, title, 14, y - 4, 182, 12);
-    return y + 10;
-}
-
-function addKeyValues(doc, rows, y, columns = 3, title = '') {
+// Felder wie im Beispiel: Label 6 pt grau in Versalien, darunter der Wert; Zeilen dürfen auf die nächste Seite.
+function addFields(doc, logos, rows, y, columns = 3) {
     const items = Object.entries(rows).filter(([, item]) => value(item));
     if (!items.length) return y;
-
     const gap = 6;
-    const contentWidth = 174;
-    const columnWidth = (contentWidth - gap * (columns - 1)) / columns;
+    const columnWidth = (PAGE.width - gap * (columns - 1)) / columns;
     setPdfFont(doc, 'normal');
-    doc.setFontSize(7.4);
-    const prepared = items.map(([label, item]) => ({
-        label,
-        lines: doc.splitTextToSize(value(item), columnWidth)
-    }));
-    const rowHeights = [];
+    doc.setFontSize(8.4);
+    const prepared = items.map(([label, item]) => ({ label, lines: doc.splitTextToSize(value(item), columnWidth) }));
     for (let index = 0; index < prepared.length; index += columns) {
         const row = prepared.slice(index, index + columns);
-        rowHeights.push(Math.max(...row.map(item => Math.max(8, 4.2 + item.lines.length * 3.5))));
+        const height = 3.2 + Math.max(...row.map(item => item.lines.length)) * 3.7 + 2.6;
+        y = ensureSpace(doc, logos, y, height);
+        row.forEach((item, column) => {
+            const x = PAGE.left + column * (columnWidth + gap);
+            setPdfFont(doc, 'normal');
+            doc.setFontSize(6);
+            doc.setTextColor(...PDF_COLORS.label);
+            doc.text(item.label.toUpperCase(), x, y + 2.2);
+            doc.setFontSize(8.4);
+            doc.setTextColor(...PDF_COLORS.text);
+            doc.text(item.lines, x, y + 5.8);
+        });
+        y += height;
     }
-    const totalHeight = 10 + rowHeights.reduce((sum, height) => sum + height, 0) + 4;
-    y = ensurePage(doc, y, totalHeight);
-    const top = y - 4;
-    sectionFrame(doc, title, 14, top, 182, totalHeight);
+    return y + 3;
+}
 
-    let rowY = y + 5;
-    prepared.forEach((item, index) => {
-        const rowIndex = Math.floor(index / columns);
-        const columnIndex = index % columns;
-        const x = 18 + columnIndex * (columnWidth + gap);
-        setPdfFont(doc, 'bold');
-        doc.setFontSize(5.3);
-        doc.setTextColor(...PDF_COLORS.label);
-        doc.text(item.label.toUpperCase(), x, rowY);
-        setPdfFont(doc, 'normal');
-        doc.setFontSize(7.4);
-        doc.setTextColor(...PDF_COLORS.text);
-        doc.text(item.lines, x, rowY + 3.5);
-        if (columnIndex === columns - 1 || index === prepared.length - 1) rowY += rowHeights[rowIndex];
-    });
-    return top + totalHeight + 4;
+function addSection(doc, logos, title, rows, y, columns = 3) {
+    if (!Object.values(rows).some(item => value(item))) return y;
+    return addFields(doc, logos, rows, addSectionTitle(doc, logos, title, y), columns);
+}
+
+// Ein einzelner Text (Bemerkungen, Skizzenbeschreibung) ohne zusätzliches Label; der Titel sagt schon, was es ist.
+function addParagraph(doc, logos, title, text, y) {
+    if (!value(text)) return y;
+    y = addSectionTitle(doc, logos, title, y);
+    setPdfFont(doc, 'normal');
+    doc.setFontSize(8.4);
+    doc.setTextColor(...PDF_COLORS.text);
+    for (const line of doc.splitTextToSize(value(text), PAGE.width)) {
+        y = ensureSpace(doc, logos, y, 3.7);
+        doc.text(line, PAGE.left, y + 2.6);
+        y += 3.7;
+    }
+    return y + 5;
 }
 
 function deckelRows(record) {
@@ -244,147 +281,115 @@ async function imageForPdf(blob) {
     } finally { URL.revokeObjectURL(url); }
 }
 
-async function addMedia(doc, record, y) {
-    const sketch = record.enabledSections?.skizze !== false && record.skizze?.image
-        ? await imageForPdf(record.skizze.image) : null;
-    const photos = record.enabledSections?.fotos !== false
-        ? await Promise.all((record.fotos || []).map(photo => imageForPdf(photo.blob))) : [];
-    const validPhotos = photos.filter(Boolean);
-    if (!sketch && !validPhotos.length) return y;
-
-    y = addHeading(doc, 'Fotos und Skizzen', y);
-    const photoBoxWidth = 22;
-    const photoBoxHeight = 17;
-    const photoGap = 3;
-    const photosPerPage = 12;
-    let remainingPhotos = validPhotos.slice();
-    let sketchForPage = sketch;
-    let pageY = y;
-
-    while (sketchForPage || remainingPhotos.length) {
-        const pagePhotos = remainingPhotos.splice(0, photosPerPage);
-        const rows = Math.max(1, Math.ceil(pagePhotos.length / 4));
-        const mediaHeight = Math.max(sketchForPage ? 66 : 0, rows * 23) + 8;
-        if (pageY + mediaHeight > 280) {
-            doc.addPage();
-            pageY = 18;
-            pageY = addHeading(doc, 'Fotos und Skizzen', pageY);
-        }
-
-        const top = pageY - 4;
-        sectionFrame(doc, '', 14, top, 182, mediaHeight);
-        if (sketchForPage) {
-            const sketchWidth = 74;
-            const sketchHeight = 60;
-            setPdfFont(doc, 'bold');
-            doc.setFontSize(5.3);
-            doc.setTextColor(...PDF_COLORS.label);
-            doc.text('SKIZZE', 18, pageY + 4);
-            doc.setDrawColor(...PDF_COLORS.tableLine);
-            doc.setLineWidth(0.45);
-            doc.setFillColor(...PDF_COLORS.media);
-            doc.rect(18, pageY + 7, sketchWidth, sketchHeight, 'FD');
-            const ratio = Math.min((sketchWidth - 2) / sketchForPage.width, (sketchHeight - 2) / sketchForPage.height);
-            const width = sketchForPage.width * ratio;
-            const height = sketchForPage.height * ratio;
-            doc.addImage(sketchForPage.data, 'JPEG', 18 + (sketchWidth - width) / 2, pageY + 7 + (sketchHeight - height) / 2, width, height);
-        }
-
-        pagePhotos.forEach((image, index) => {
-            const column = index % 4;
-            const row = Math.floor(index / 4);
-            const x = 98 + column * (photoBoxWidth + photoGap);
-            const boxY = pageY + 7 + row * 23;
-            setPdfFont(doc, 'bold');
-            doc.setFontSize(5.3);
-            doc.setTextColor(...PDF_COLORS.label);
-            doc.text(`FOTO ${validPhotos.indexOf(image) + 1}`, x, pageY + 4 + row * 23);
-            doc.setDrawColor(...PDF_COLORS.tableLine);
-            doc.setLineWidth(0.45);
-            doc.setFillColor(...PDF_COLORS.media);
-            doc.rect(x, boxY, photoBoxWidth, photoBoxHeight, 'FD');
-            const ratio = Math.min((photoBoxWidth - 1) / image.width, (photoBoxHeight - 1) / image.height);
-            const width = image.width * ratio;
-            const height = image.height * ratio;
-            doc.addImage(image.data, 'JPEG', x + (photoBoxWidth - width) / 2, boxY + (photoBoxHeight - height) / 2, width, height);
-        });
-
-        pageY = top + mediaHeight + 4;
-        sketchForPage = null;
+// Leitungen wie bkw-table: Kopf leicht grau in Extended, nur waagrechte Linien.
+function addLines(doc, logos, record, y) {
+    const columns = lineColumns(record);
+    if (!record.leitungen?.length || !columns.length) return y;
+    y = addSectionTitle(doc, logos, 'Leitungen', y);
+    const body = lineRows(record, columns);
+    if (typeof doc.autoTable !== 'function') {
+        return addFields(doc, logos, Object.fromEntries(body.map((row, index) => [`Leitung ${index + 1}`, row.filter(Boolean).join(' · ')])), y, 1);
     }
-    return pageY;
+    doc.autoTable({
+        startY: y,
+        head: [columns.map(([, label]) => label)],
+        body,
+        margin: { left: PAGE.left, right: 210 - PAGE.right, top: PAGE.top, bottom: 297 - PAGE.bottom },
+        theme: 'plain',
+        styles: { font: doc.__pdfFonts ? PDF_FONT : 'helvetica', fontSize: 7.4, cellPadding: { top: 1.8, right: 2, bottom: 1.8, left: 2 }, textColor: PDF_COLORS.text, lineColor: PDF_COLORS.line, lineWidth: { bottom: 0.2 }, overflow: 'linebreak' },
+        headStyles: { font: doc.__pdfFonts ? PDF_FONT_DISPLAY : 'helvetica', fontStyle: doc.__pdfFonts ? 'normal' : 'bold', fillColor: PDF_COLORS.surface, fontSize: 7 },
+        // Folgeseiten der Tabelle bekommen dieselben Logos wie jede andere Seite.
+        didDrawPage: data => { if (data.pageNumber > 1) drawPageChrome(doc, logos); }
+    });
+    return doc.lastAutoTable.finalY + 7;
 }
 
-async function renderRecord(doc, project, record, first, logo) {
-    if (!first) doc.addPage();
+// Fotos und Skizze zweispaltig im Format 4:3 wie im Beispiel, darüber eine kleine Bezeichnung.
+async function addMedia(doc, logos, record, y) {
+    const sketch = record.enabledSections?.skizze !== false && record.skizze?.image ? await imageForPdf(record.skizze.image) : null;
+    const photos = record.enabledSections?.fotos !== false ? (await Promise.all((record.fotos || []).map(photo => imageForPdf(photo.blob)))).filter(Boolean) : [];
+    const items = [...(sketch ? [{ label: 'Skizze', image: sketch }] : []), ...photos.map((image, index) => ({ label: `Foto ${index + 1}`, image }))];
+    if (!items.length) return y;
+    const gap = 6;
+    const cellWidth = (PAGE.width - gap) / 2;
+    const cellHeight = cellWidth * 3 / 4;
+    // Der Titel bleibt bei der ersten Bildreihe, statt allein unten auf der Seite zu stehen.
+    y = addSectionTitle(doc, logos, 'Fotos und Skizzen', ensureSpace(doc, logos, y, 9 + cellHeight + 6));
+    for (let index = 0; index < items.length; index += 2) {
+        y = ensureSpace(doc, logos, y, cellHeight + 6);
+        items.slice(index, index + 2).forEach((item, column) => {
+            const x = PAGE.left + column * (cellWidth + gap);
+            setPdfFont(doc, 'normal');
+            doc.setFontSize(6);
+            doc.setTextColor(...PDF_COLORS.label);
+            doc.text(item.label.toUpperCase(), x, y + 2.2);
+            doc.setFillColor(...PDF_COLORS.surface);
+            doc.rect(x, y + 3.5, cellWidth, cellHeight, 'F');
+            const ratio = Math.min(cellWidth / item.image.width, cellHeight / item.image.height);
+            const width = item.image.width * ratio;
+            const height = item.image.height * ratio;
+            doc.addImage(item.image.data, 'JPEG', x + (cellWidth - width) / 2, y + 3.5 + (cellHeight - height) / 2, width, height);
+        });
+        y += cellHeight + 9;
+    }
+    return y;
+}
+
+function renderRecord(doc, project, record, first, logos) {
+    if (first) drawPageChrome(doc, logos); else newPage(doc, logos);
     const general = record.allgemein || {};
-    const logoHeight = 12;
-    const logoWidth = logoHeight * PDF_LOGO_RATIO;
-    const titleX = 14 + logoWidth + 7;
-    if (logo) doc.addImage(logo, 'PNG', 14, 10, logoWidth, logoHeight);
-    doc.setTextColor(...PDF_COLORS.navy);
-    doc.setFontSize(10);
-    setPdfFont(doc, 'bold');
-    doc.text('SCHACHTPROTOKOLL ABWASSER', titleX, 17);
-    doc.setFontSize(7);
+    setPdfFont(doc, 'display');
+    doc.setFontSize(15);
+    doc.setTextColor(...PDF_COLORS.text);
+    doc.text(general.nummer ? `Schacht ${general.nummer}` : 'Schacht ohne Nummer', PAGE.left, 32);
     setPdfFont(doc, 'normal');
+    doc.setFontSize(6);
     doc.setTextColor(...PDF_COLORS.label);
-    doc.text([project?.nummer, project?.name].filter(Boolean).join(' · ') || 'Ohne Projektbezeichnung', titleX, 23);
-    doc.text([general.gemeinde, general.strasse, general.nummer].filter(Boolean).join(' · ') || 'Ohne Schachtbezeichnung', titleX, 27);
-    doc.text(dateDisplay(general.aufnahmedatum) || '', 196, 15, { align: 'right' });
-    if (general.visum) doc.text(`Visum ${general.visum}`, 196, 22, { align: 'right' });
-    doc.setDrawColor(...PDF_COLORS.navy);
-    doc.setLineWidth(0.7);
-    doc.line(14, 32, 196, 32);
+    doc.text('SCHACHTPROTOKOLL ABWASSER', PAGE.right, 32, { align: 'right' });
+    doc.setDrawColor(...PDF_COLORS.accent);
+    doc.setLineWidth(0.45);
+    doc.line(PAGE.left, 35.5, PAGE.right, 35.5);
 
     let y = 40;
-    y = addKeyValues(doc, {
-        Projekt: project?.name, Projektnummer: project?.nummer, Auftraggeber: project?.auftraggeber,
-        Projektgemeinde: project?.gemeinde
-    }, y, 3, 'Projekt');
-    y = addKeyValues(doc, recordRows(record), y, 3, 'Allgemeine Angaben');
-    if (record.enabledSections?.deckel !== false) y = addKeyValues(doc, deckelRows(record), y, 3, 'Deckel und Zugänglichkeit');
-    if (record.enabledSections?.schacht !== false) y = addKeyValues(doc, schachtRows(record), y, 3, 'Schacht und Sohle');
-    if (record.enabledSections?.leitungen !== false && record.leitungen?.length && lineColumns(record).length) {
-        const columns = lineColumns(record);
-        y = addHeading(doc, 'Leitungen', y);
-        const headers = columns.map(([, label]) => label);
-        if (typeof doc.autoTable === 'function') {
-            doc.autoTable({
-                startY: y,
-                head: [headers],
-                body: lineRows(record, columns),
-                margin: { left: 14, right: 14 },
-                theme: 'grid',
-                styles: { font: doc.__pdfFontFamily || 'helvetica', fontSize: 6, cellPadding: 1.3, textColor: PDF_COLORS.text, lineColor: PDF_COLORS.tableLine, lineWidth: 0.35, overflow: 'linebreak' },
-                headStyles: { fillColor: PDF_COLORS.navy, textColor: [255, 255, 255], fontSize: 5.9, fontStyle: 'bold' },
-                alternateRowStyles: { fillColor: PDF_COLORS.stripe }
-            });
-            y = doc.lastAutoTable.finalY + 7;
-        } else {
-            y = addKeyValues(doc, Object.fromEntries(record.leitungen.map((line, index) => [`Leitung ${index + 1}`, lineRows({ leitungen: [line] }, columns)[0].filter(Boolean).join(' · ')])), y, 1, 'Leitungen');
-        }
+    y = addFields(doc, logos, recordRows(project, record), y);
+    if (record.enabledSections?.deckel !== false) y = addSection(doc, logos, 'Deckel und Zugänglichkeit', deckelRows(record), y);
+    if (record.enabledSections?.schacht !== false) y = addSection(doc, logos, 'Schacht und Sohle', schachtRows(record), y);
+    if (record.enabledSections?.leitungen !== false) y = addLines(doc, logos, record, y);
+    if (record.enabledSections?.zustand !== false) y = addSection(doc, logos, 'Zustandsprüfung', conditionRows(record), y);
+    y = addParagraph(doc, logos, 'Bemerkungen', general.notiz, y);
+    y = addParagraph(doc, logos, 'Skizzenbeschreibung', record.skizze?.description, y);
+    return addMedia(doc, logos, record, y);
+}
+
+// Fusszeile erst am Schluss, damit die Gesamtzahl der Seiten feststeht.
+function addFooters(doc) {
+    const pages = doc.getNumberOfPages();
+    for (let page = 1; page <= pages; page++) {
+        doc.setPage(page);
+        doc.setDrawColor(...PDF_COLORS.line);
+        doc.setLineWidth(0.2);
+        doc.line(PAGE.left, 285, PAGE.right, 285);
+        setPdfFont(doc, 'normal');
+        doc.setFontSize(6.2);
+        doc.setTextColor(...PDF_COLORS.label);
+        doc.text(PDF_FOOTER, PAGE.left, 289);
+        doc.text(`${page}/${pages}`, PAGE.right, 289, { align: 'right' });
     }
-    if (record.enabledSections?.zustand !== false) { const rows = conditionRows(record); if (Object.keys(rows).length) y = addKeyValues(doc, rows, y, 3, 'Zustandsprüfung'); }
-    if (value(general.notiz)) y = addKeyValues(doc, { Notiz: general.notiz }, y, 1, 'Notiz');
-    if (value(record.skizze?.description)) y = addKeyValues(doc, { Beschreibung: record.skizze.description }, y, 1, 'Skizzenbeschreibung');
-    y = await addMedia(doc, record, y);
-    setPdfFont(doc, 'normal');
-    doc.setFontSize(7); doc.setTextColor(...PDF_COLORS.label);
-    doc.text(`Erstellt mit Schachtprotokoll Next ${APP_VERSION}`, 14, 291);
 }
 
 export async function pdfBlob(project, records) {
     if (!window.jspdf?.jsPDF) throw new Error('PDF-Bibliothek ist nicht geladen.');
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    doc.setProperties({ title: 'Schachtprotokoll Abwasser', creator: `Schachtprotokoll Next ${APP_VERSION}` });
     try {
         await registerPdfFonts(doc);
-        doc.__pdfFontFamily = PDF_FONT;
+        doc.__pdfFonts = true;
     } catch (error) {
-        console.warn('Klint-Schriften für PDF nicht verfügbar, verwende Standardschrift.', error);
+        console.warn('BKW-Favorit-Schriften für PDF nicht verfügbar, verwende Standardschrift.', error);
     }
-    const logo = await cachedAsset('pdf-logo', logoDataUrl).catch(() => null);
-    for (let index = 0; index < records.length; index++) await renderRecord(doc, project, records[index], index === 0, logo);
+    const logos = await cachedAsset('pdf-logos', loadPdfLogos).catch(() => null);
+    for (let index = 0; index < records.length; index++) await renderRecord(doc, project, records[index], index === 0, logos);
+    addFooters(doc);
     return doc.output('blob');
 }
 
