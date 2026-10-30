@@ -2,31 +2,31 @@
     <div class="page-heading">
         <div class="page-heading__start">
             <div>
-                <button type="button" class="button button--ghost breadcrumb-button" data-action="show-projects">← Projekte</button>
+                <bkw-button variant="ghost" class="breadcrumb-button" data-action="show-projects" icon="arrow-left">Projekte</bkw-button>
                 <h1 id="overview-title">Schachtübersicht</h1>
                 <p id="project-context" class="eyebrow"></p>
                 <p id="overview-summary" class="page-subtitle">0 Schächte</p>
             </div>
         </div>
         <div class="page-actions">
-            <button type="button" class="button button--quiet" data-action="edit-current-project">Projekt bearbeiten</button>
-            <button id="export-open" type="button" class="button button--quiet" data-action="open-export">Exportieren</button>
-            <button id="new-record-top" type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
+            <bkw-button variant="secondary" data-action="edit-current-project">Projekt bearbeiten</bkw-button>
+            <bkw-button variant="secondary" id="export-open" data-action="open-export">Exportieren</bkw-button>
+            <bkw-button variant="primary" size="lg" id="new-record-top" data-action="new-record">Schacht erfassen</bkw-button>
         </div>
     </div>
 
     <section id="backup-hint" class="backup-hint" role="status" hidden>
         <span id="backup-hint-text"></span>
-        <button type="button" class="button button--primary" data-export="backup-zip">Jetzt sichern (ZIP)</button>
+        <bkw-button variant="primary" data-export="backup-zip">Jetzt sichern (ZIP)</bkw-button>
     </section>
 
     <section class="toolbar" aria-label="Suche und Filter">
         <label class="search-field"><span class="sr-only">Schacht-Nr. suchen</span><input id="filter-search" type="search" placeholder="Schacht-Nr. suchen" autocomplete="off"></label>
         <label><span class="sr-only">Sortierung</span><select id="list-sort"><option value="updatedAt-desc">Letzte Änderung – neueste</option><option value="updatedAt-asc">Letzte Änderung – älteste</option><option value="nummer-asc">Schacht-Nummer – aufsteigend</option><option value="nummer-desc">Schacht-Nummer – absteigend</option><option value="gemeinde-asc">Gemeinde – A–Z</option><option value="strasse-asc">Strasse – A–Z</option></select></label>
-        <button id="filter-toggle" type="button" class="button button--quiet" data-action="toggle-filters" aria-expanded="false" aria-controls="filter-panel">Filter <span id="filter-count" class="count" hidden>0</span></button>
-        <div id="status-chips" class="status-chips" role="group" aria-label="Nach Status filtern">
-            {[['', 'Alle'], ['neu', 'Neu'], ['in_bearbeitung', 'In Bearbeitung'], ['exportiert', 'Exportiert']].map(([value, label]) => <button type="button" class="status-chip" data-status-chip={value} aria-pressed={value === '' ? 'true' : 'false'}>{label} <span class="count">0</span></button>)}
-        </div>
+        <bkw-button variant="secondary" id="filter-toggle" data-action="toggle-filters">Filter <span id="filter-count" class="count" hidden>0</span></bkw-button>
+        <bkw-filter-tags id="status-chips" class="status-chips" label="Nach Status filtern">
+            {[['', 'Alle'], ['neu', 'Neu'], ['in_bearbeitung', 'In Bearbeitung'], ['exportiert', 'Exportiert']].map(([value, label]) => <bkw-filter-tag data-status-chip={value} active={value === ''}>{label} <span class="count">0</span></bkw-filter-tag>)}
+        </bkw-filter-tags>
         <div id="filter-panel" class="filter-panel" hidden>
             <label><span>Gemeinde</span><select id="filter-gemeinde"><option value="">Alle Gemeinden</option></select></label>
             <label><span>Strasse</span><select id="filter-strasse"><option value="">Alle Strassen</option></select></label>
@@ -35,20 +35,20 @@
 
     <section id="selection-bar" class="selection-bar" hidden aria-label="Exportauswahl">
         <span><strong id="selection-count">0</strong> ausgewählt</span>
-        <button type="button" class="button button--primary" data-action="open-export">Exportieren</button>
-        <button type="button" class="button button--quiet" data-action="move-selected">Verschieben</button>
-        <button type="button" class="button button--ghost" data-action="clear-selection">Auswahl aufheben</button>
+        <bkw-button variant="primary" data-action="open-export">Exportieren</bkw-button>
+        <bkw-button variant="secondary" data-action="move-selected">Verschieben</bkw-button>
+        <bkw-button variant="ghost" data-action="clear-selection">Auswahl aufheben</bkw-button>
     </section>
 
     <div id="records-empty" class="empty-state view-scroll">
         <h2>Noch keine Schächte erfasst</h2>
-        <button type="button" class="button button--primary button--large" data-action="new-record">Schacht erfassen</button>
+        <bkw-button variant="primary" size="lg" data-action="new-record">Schacht erfassen</bkw-button>
     </div>
 
     <div id="records-no-results" class="empty-state view-scroll" hidden>
         <h2>Keine Treffer</h2>
         <p>Kein Schacht entspricht der Suche und den aktiven Filtern.</p>
-        <button type="button" class="button button--primary" data-action="reset-filters">Filter zurücksetzen</button>
+        <bkw-button variant="primary" data-action="reset-filters">Filter zurücksetzen</bkw-button>
     </div>
 
     <div id="records-table-wrap" class="table-card view-scroll" hidden>

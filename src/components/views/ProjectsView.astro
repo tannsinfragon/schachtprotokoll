@@ -5,19 +5,19 @@ import ThemeSwitch from '../ThemeSwitch.astro';
     <div class="page-heading">
         <div class="page-heading__start">
             <img class="brand-mini" src="./assets/logo.png" alt="" width="80" height="40">
-            <div><h1 id="projects-title">Projektübersicht</h1><p id="storage-status" class="storage-status" hidden><span id="storage-text"></span><button id="storage-persist" type="button" class="button button--ghost storage-status__action" data-action="persist-storage" title="Ohne dauerhaften Speicher darf der Browser die Daten bei Speichermangel löschen." hidden>Dauerhaft speichern</button></p></div>
+            <div><h1 id="projects-title">Projektübersicht</h1><p id="storage-status" class="storage-status" hidden><span id="storage-text"></span><bkw-button variant="ghost" size="sm" id="storage-persist" class="storage-status__action" data-action="persist-storage" title="Ohne dauerhaften Speicher darf der Browser die Daten bei Speichermangel löschen." hidden>Dauerhaft speichern</bkw-button></p></div>
         </div>
         <div class="page-actions">
             <ThemeSwitch />
-            <button type="button" class="button button--quiet" data-action="show-trash">Papierkorb <span id="trash-count" class="count">0</span></button>
-            <button type="button" class="button button--quiet" data-action="import-json">Importieren</button>
-            <button type="button" class="button button--primary" data-action="new-project">Projekt erstellen</button>
+            <bkw-button variant="secondary" data-action="show-trash">Papierkorb <span id="trash-count" class="count">0</span></bkw-button>
+            <bkw-button variant="secondary" data-action="import-json">Importieren</bkw-button>
+            <bkw-button variant="primary" data-action="new-project">Projekt erstellen</bkw-button>
         </div>
     </div>
     <label class="project-search"><span class="sr-only">Projekt suchen</span><input id="project-search" type="search" placeholder="Projekt suchen" autocomplete="off"></label>
     <div id="projects-empty" class="empty-state view-scroll">
         <h2>Noch keine Projekte vorhanden</h2>
-        <button type="button" class="button button--primary button--large" data-action="new-project">Projekt erstellen</button>
+        <bkw-button variant="primary" size="lg" data-action="new-project">Projekt erstellen</bkw-button>
     </div>
     <div id="projects-grid" class="projects-grid view-scroll"></div>
 </section>

@@ -121,7 +121,7 @@ await test('Eingaben sind nach dem Neuladen persistent', async () => {
 await test('Filter liegen hinter «Filter» und zeigen aktive Filter an', async () => {
     if (!pick('#filter-panel').hidden) throw new Error('Filterfelder sind ohne Klick sichtbar');
     pick('#filter-toggle').click();
-    if (pick('#filter-panel').hidden || pick('#filter-toggle').getAttribute('aria-expanded') !== 'true') throw new Error('Filter öffnen nicht');
+    if (pick('#filter-panel').hidden || pick('#filter-toggle').aria?.['aria-expanded'] !== 'true') throw new Error('Filter öffnen nicht');
     const gemeinde = pick('#filter-gemeinde');
     gemeinde.value = 'Zollikofen';
     gemeinde.dispatchEvent(ereignis('change', { bubbles: true }));
@@ -138,9 +138,9 @@ await test('Status-Chips filtern mit einem Tap und zählen je Status', async () 
     const zeilen = () => pick('#records-body').children.length;
     if (zahl('') !== '2' || zahl('in_bearbeitung') !== '2' || zahl('exportiert') !== '0') throw new Error(`Zählung Alle ${zahl('')}, In Bearbeitung ${zahl('in_bearbeitung')}, Exportiert ${zahl('exportiert')}`);
     chip('exportiert').click();
-    if (chip('exportiert').getAttribute('aria-pressed') !== 'true' || zeilen() !== 0 || pick('#records-no-results').hidden) throw new Error('Chip «Exportiert» filtert nicht');
+    if (!chip('exportiert').active || zeilen() !== 0 || pick('#records-no-results').hidden) throw new Error('Chip «Exportiert» filtert nicht');
     pick('[data-action="reset-filters"]').click();
-    if (chip('').getAttribute('aria-pressed') !== 'true' || zeilen() !== 2) throw new Error('«Filter zurücksetzen» setzt den Status-Chip nicht zurück');
+    if (!chip('').active || zeilen() !== 2) throw new Error('«Filter zurücksetzen» setzt den Status-Chip nicht zurück');
     chip('in_bearbeitung').click();
     if (zeilen() !== 2) throw new Error(`«In Bearbeitung» zeigt ${zeilen()} statt 2 Schächte`);
     chip('').click();

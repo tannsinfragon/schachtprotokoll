@@ -312,7 +312,7 @@ export function renderReview() {
     $('#review-meta').textContent = `Zuletzt gespeichert ${formatDateTime(state.current.updatedAt)} · ${steps.length - 1} von 6 Bereichen aktiv`;
     $('#review-hints').innerHTML = hints.length ? hints.map(hint => {
         const step = stepForField(hint.field);
-        return `<div class="review-hint"><span>${escapeHtml(hint.text)}</span>${step ? `<button type="button" class="button button--ghost" data-go-step="${step.number}">Zu «${escapeHtml(step.title)}»</button>` : ''}</div>`;
+        return `<div class="review-hint"><span>${escapeHtml(hint.text)}</span>${step ? `<bkw-button variant="ghost" data-go-step="${step.number}">Zu «${escapeHtml(step.title)}»</bkw-button>` : ''}</div>`;
     }).join('') : '<div class="review-hint review-hint--ok">Keine Prüfhinweise.</div>';
-    $('#review-content').innerHTML = steps.map(step => `<section class="review-card" aria-label="${escapeHtml(step.title)}"><div class="review-card__head"><h3>${escapeHtml(step.title)}</h3><button type="button" class="button button--ghost" data-go-step="${step.number}">Bearbeiten</button></div>${reviewStepBody(step)}</section>`).join('');
+    $('#review-content').innerHTML = steps.map(step => `<section class="review-card" aria-label="${escapeHtml(step.title)}"><div class="review-card__head"><h3>${escapeHtml(step.title)}</h3><bkw-button variant="ghost" data-go-step="${step.number}">Bearbeiten</bkw-button></div>${reviewStepBody(step)}</section>`).join('');
 }

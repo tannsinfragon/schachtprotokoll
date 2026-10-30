@@ -16,7 +16,7 @@ export let lastPointerType = '';
 export function openTarget(target) {
     const item = target.closest('[data-open]');
     if (!item) return null;
-    const control = target.closest('input, select, textarea, label, button, a');
+    const control = target.closest('input, select, textarea, label, button, bkw-button, a');
     if (control && control !== item && item.contains(control) && !control.matches('[data-open-trigger]')) return null;
     return item;
 }

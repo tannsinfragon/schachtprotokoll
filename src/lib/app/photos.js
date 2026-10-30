@@ -17,7 +17,7 @@ export function renderPhotos() {
     $('#photos-grid').innerHTML = photos.map((photo, index) => {
         const url = URL.createObjectURL(photo.blob); state.photoUrls.push(url);
         const label = `Foto ${index + 1}`;
-        return `<figure class="photo-card" data-id="${photo.id}"><button type="button" class="photo-card__view" data-photo-view="${index}" data-id="${photo.id}" aria-label="${label} im Vollbild öffnen, mit Pfeiltasten sortieren"><img src="${url}" alt="${label}"></button><button type="button" class="icon-button photo-card__delete" data-photo-action="delete" data-id="${photo.id}" aria-label="${label} löschen" title="Löschen">${ICON_DELETE}</button></figure>`;
+        return `<figure class="photo-card" data-id="${photo.id}"><button type="button" class="photo-card__view" data-photo-view="${index}" data-id="${photo.id}" aria-label="${label} im Vollbild öffnen, mit Pfeiltasten sortieren"><img src="${url}" alt="${label}"></button><bkw-button variant="secondary" class="photo-card__delete button--danger" data-photo-action="delete" data-id="${photo.id}" title="Löschen" icon="trash" hide-label>${label} löschen</bkw-button></figure>`;
     }).join('');
     if ($('#photo-viewer').open) showViewerPhoto(Math.min(state.viewerIndex, photos.length - 1));
 }
@@ -42,7 +42,7 @@ export function showViewerPhoto(index) {
 export function bindPhotoViewer() {
     const stage = $('.photo-viewer__stage');
     let start = null;
-    stage.addEventListener('pointerdown', event => { start = event.target.closest('button') ? null : { x: event.clientX, y: event.clientY }; });
+    stage.addEventListener('pointerdown', event => { start = event.target.closest('button, bkw-button') ? null : { x: event.clientX, y: event.clientY }; });
     stage.addEventListener('pointercancel', () => { start = null; });
     stage.addEventListener('pointerup', event => {
         if (!start) return;

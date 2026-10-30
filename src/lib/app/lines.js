@@ -17,7 +17,7 @@ export function renderLines() {
     // Die ganze Zeile öffnet den Leitungsdialog (Tippen bzw. Doppelklick); die Icons bleiben als feste Spalte rechts sichtbar.
     $('#lines-body').innerHTML = lines.map(line => {
         const label = `Leitung ${escapeHtml(line.nr || 'ohne Richtung')}`;
-        return `<tr data-open="line" data-id="${line.id}"><td><strong>${escapeHtml(line.nr || '–')}</strong></td>${columns.map(([key]) => `<td>${escapeHtml(line[key])}</td>`).join('')}<td class="lines-actions"><div class="record-actions"><button type="button" class="icon-button" data-line-action="edit" data-id="${line.id}" aria-label="${label} bearbeiten" title="Bearbeiten">${ICON_EDIT}</button><button type="button" class="icon-button button--danger" data-line-action="delete" data-id="${line.id}" aria-label="${label} löschen" title="Löschen">${ICON_DELETE}</button></div></td></tr>`;
+        return `<tr data-open="line" data-id="${line.id}"><td><strong>${escapeHtml(line.nr || '–')}</strong></td>${columns.map(([key]) => `<td>${escapeHtml(line[key])}</td>`).join('')}<td class="lines-actions"><div class="record-actions"><bkw-button variant="ghost" data-line-action="edit" data-id="${line.id}" title="Bearbeiten" icon="pencil-box" hide-label>${label} bearbeiten</bkw-button><bkw-button variant="ghost" class="button--danger" data-line-action="delete" data-id="${line.id}" title="Löschen" icon="trash" hide-label>${label} löschen</bkw-button></div></td></tr>`;
     }).join('');
 }
 

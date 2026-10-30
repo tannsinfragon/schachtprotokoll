@@ -4,9 +4,9 @@
         <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
         <div id="camera-shots" class="camera-shots" aria-label="Aufgenommene Fotos" hidden></div>
         <div class="camera-controls">
-            <button type="button" class="button button--quiet" data-action="close-camera">Abbrechen</button>
+            <bkw-button variant="secondary" data-action="close-camera">Abbrechen</bkw-button>
             <button id="camera-shutter" type="button" class="camera-shutter" data-action="capture-photo" aria-label="Foto aufnehmen"></button>
-            <button id="camera-done" type="button" class="button button--primary" data-action="camera-done" disabled>Einfügen</button>
+            <bkw-button variant="primary" id="camera-done" data-action="camera-done" disabled>Einfügen</bkw-button>
         </div>
     </div>
 </dialog>
@@ -19,12 +19,12 @@
     </div>
     <div class="photo-viewer__bar">
         <span id="photo-viewer-count" class="photo-viewer__count">Foto 1 von 1</span>
-        <button type="button" class="button button--quiet" data-action="close-photo-viewer">Schliessen</button>
+        <bkw-button variant="secondary" data-action="close-photo-viewer">Schliessen</bkw-button>
     </div>
 </dialog>
 
 <dialog id="pdf-dialog" class="pdf-modal">
-    <div class="pdf-modal__header"><h2>PDF-Vorschau</h2><button type="button" class="icon-button" data-action="close-pdf-preview" aria-label="Schliessen">×</button></div>
+    <div class="pdf-modal__header"><h2>PDF-Vorschau</h2><bkw-button variant="ghost" data-action="close-pdf-preview" icon="close" hide-label>Schliessen</bkw-button></div>
     <iframe id="pdf-frame" title="PDF-Vorschau"></iframe>
-    <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-pdf-preview">Schliessen</button><button type="button" class="button button--primary" data-action="download-preview-pdf">PDF herunterladen</button></div>
+    <div class="modal-actions"><bkw-button variant="secondary" data-action="close-pdf-preview">Schliessen</bkw-button><bkw-button variant="primary" data-action="download-preview-pdf">PDF herunterladen</bkw-button></div>
 </dialog>

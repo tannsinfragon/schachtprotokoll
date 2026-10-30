@@ -45,8 +45,8 @@ export function renderProjects() {
                 <span class="project-card__stats"><span class="project-stat-total">${total} Schächte</span>${editing ? `<span class="status-badge status-badge--${STATUS.EDITING}">${editing} in Bearbeitung</span>` : ''}${backupDue ? '<span class="status-badge status-badge--warning">Backup fällig</span>' : ''}</span>
             </button>
             <div class="project-card__actions">
-                <button class="icon-button" data-project-action="edit" data-id="${project.id}" type="button" aria-label="Projekt ${name} bearbeiten">${ICON_EDIT}</button>
-                <button class="icon-button button--danger" data-project-action="delete" data-id="${project.id}" type="button" aria-label="Projekt ${name} löschen">${ICON_DELETE}</button>
+                <bkw-button variant="ghost" data-project-action="edit" data-id="${project.id}" icon="pencil-box" hide-label>Projekt ${name} bearbeiten</bkw-button>
+                <bkw-button variant="ghost" class="button--danger" data-project-action="delete" data-id="${project.id}" icon="trash" hide-label>Projekt ${name} löschen</bkw-button>
             </div>
         </article>`;
     }).join('');

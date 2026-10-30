@@ -33,10 +33,20 @@ import {
 function bindEvents() {
     document.addEventListener('keydown', handleShortcut);
     bindOpenGestures();
+    // bkw-button sendet ohne submitter ab; die Wahl kommt deshalb über data-action (confirm-ok/-cancel).
     $('#confirm-form').addEventListener('submit', event => {
         event.preventDefault();
-        resolveConfirmation(event.submitter?.value === 'confirm');
+        resolveConfirmation(false);
     });
+    // Enter in einem Feld sendet ab: bkw-button zählt nicht als Standardbutton für das implizite Absenden.
+    for (const form of $$('#line-form, #project-form, #move-form, #record-project-form')) {
+        form.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && event.target.matches('input:not([type="checkbox"], [type="radio"], [type="button"])')) {
+                event.preventDefault();
+                form.requestSubmit();
+            }
+        });
+    }
     $('#confirm-dialog').addEventListener('cancel', event => {
         event.preventDefault();
         resolveConfirmation(false);
@@ -68,6 +78,8 @@ function bindEvents() {
         if (action === 'reset-filters') return resetFilters();
         if (action === 'dismiss-error') return clearError();
         if (action === 'toast-action') return runToastAction();
+        if (action === 'confirm-ok') return resolveConfirmation(true);
+        if (action === 'confirm-cancel') return resolveConfirmation(false);
         if (action === 'set-theme') return setTheme(event.target.closest('[data-action]').dataset.themeChoice);
         if (action === 'close-shortcuts') return $('#shortcuts-dialog').close();
         if (action === 'photo-prev') return showViewerPhoto(state.viewerIndex - 1);

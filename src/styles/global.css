@@ -131,18 +131,40 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
 .page-heading__start { display: flex; align-items: center; gap: 16px; }
 .storage-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .storage-status--warning { color: var(--color-warning); font-weight: 600; }
-.storage-status__action { min-height: 32px; padding: 2px 8px; }
 
 .button, .icon-button, .tool-button { min-height: var(--control-height); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-weight: 600; transition: background .15s, border-color .15s; }
 .button { padding: 9px 15px; }
 .button:hover, .tool-button:hover { border-color: var(--color-brand); }
-.button--primary { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
-.button--primary:hover { border-color: var(--color-brand-hover); background: var(--color-brand-hover); }
 .button--quiet { background: var(--color-surface-subtle); }
-.button--ghost { border-color: transparent; background: transparent; color: var(--color-brand); }
-.button--large { min-height: 48px; padding-inline: 22px; }
-.button--danger { border-color: color-mix(in srgb, var(--color-danger) 55%, var(--color-border)); color: var(--color-danger); }
-.button--danger:hover { background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface)); }
+/* Buttons sind bkw-button aus Fuse (primary, secondary, ghost); .button bleibt nur für die Umschaltung der
+   Darstellung. Fuse kennt kein «danger»: die Klasse färbt secondary und ghost über die Button-Variablen rot. */
+/* Ohne size so hoch wie Eingabefelder (44 px Touch-Ziel); Fuse setzt sonst 48 px. */
+bkw-button { flex-shrink: 0; }
+bkw-button:not([size]) { --_button-height: var(--control-height); }
+bkw-button.button--danger {
+    --_button-secondary-color: var(--color-danger);
+    --_button-secondary-border: var(--color-danger);
+    --_button-secondary-hover: var(--color-danger-surface);
+    --_button-secondary-hover-color: var(--color-danger);
+    --_button-secondary-active: var(--color-danger-surface);
+    --_button-secondary-active-color: var(--color-danger);
+    --_button-ghost-color: var(--color-danger);
+    --_button-ghost-hover: var(--color-danger-surface);
+    --_button-ghost-hover-color: var(--color-danger);
+    --_button-ghost-active-color: var(--color-danger);
+}
+/* Sonne: Schwarz statt Petrol, damit auch die Fuse-Buttons ohne Halbtöne auskommen. */
+:root[data-darstellung="sonne"] bkw-button {
+    --_button-primary-bg: var(--color-brand);
+    --_button-primary-border: var(--color-brand);
+    --_button-primary-color: var(--color-on-brand);
+    --_button-primary-hover: #000000;
+    --_button-secondary-color: #000000;
+    --_button-secondary-border: #000000;
+    --_button-secondary-hover-color: #000000;
+    --_button-ghost-color: #000000;
+    --_button-ghost-hover-color: #000000;
+}
 .icon-button { display: inline-grid; width: var(--control-height); padding: 0; place-items: center; font-size: var(--text-lg); }
 /* Kein Doppeltipp-Zoom auf Bedienelementen: Android wartet sonst auf ein zweites Tippen, und Doppelklick zum Öffnen löst Zoom aus. */
 button, summary, label, .project-card, .records-table tr, .lines-table tr { touch-action: manipulation; }
@@ -151,8 +173,7 @@ button, summary, label, .project-card, .records-table tr, .lines-table tr { touc
 
 .system-banner { position: sticky; z-index: 25; top: 0; padding: 8px 24px; background: var(--color-warning-surface); color: var(--color-on-warning-surface); text-align: center; font-size: var(--text-sm); font-weight: 600; }
 .system-banner--error { display: flex; align-items: center; justify-content: center; gap: 12px; padding-block: 4px; background: var(--color-danger-surface); color: var(--color-on-danger-surface); }
-.system-banner__close { flex-shrink: 0; border-color: transparent; background: transparent; color: inherit; }
-.system-banner__close:hover { border-color: currentColor; }
+.system-banner__close { --_button-ghost-color: currentColor; --_button-ghost-hover-color: currentColor; }
 
 /* Festes Layout: main und .view füllen die Höhe und klemmen; nur .view-scroll scrollt (view() setzt sie beim Wechsel zurück). */
 main, .view { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -171,12 +192,10 @@ h2 { letter-spacing: -.01em; }
 .page-subtitle { margin: 0; color: var(--color-text-muted); }
 
 .toolbar { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(180px, 1fr) auto; align-items: end; gap: 10px; padding: 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); }
-/* Status-Chips: ein Tap filtert, die Zahl zeigt das Statusbild des Projekts bei den übrigen Filtern. */
-.status-chips { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 6px; }
-.status-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-.status-chip:hover { border-color: var(--color-brand); }
-.status-chip[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
-.status-chip[aria-pressed="true"] .count { background: color-mix(in srgb, var(--color-on-brand) 22%, transparent); color: inherit; }
+/* Status-Chips sind bkw-filter-tag aus Fuse; die Zahl zeigt das Statusbild des Projekts bei den übrigen Filtern. */
+.status-chips { grid-column: 1 / -1; }
+.status-chips::part(filter-tags) { gap: var(--space-2); }
+bkw-filter-tag .count { background: var(--color-surface); }
 .filter-panel { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 label { display: grid; gap: 4px; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
 input, select, textarea { width: 100%; min-height: var(--control-height); padding: 10px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
@@ -210,8 +229,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--color-brand) 4%, var(--
 .record-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface)); }
 .project-card__open.is-highlighted { background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface)); box-shadow: inset 3px 0 0 var(--color-brand); }
-.record-actions .button { min-height: var(--control-height); padding: 6px 10px; font-size: var(--text-sm); }
-.breadcrumb-button { min-height: var(--control-height); margin: 0 0 2px -10px; padding: 4px 10px; }
+.breadcrumb-button { margin: 0 0 2px -12px; }
 .project-search { display: block; }
 .projects-grid { display: grid; align-content: start; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; }
 .project-card { display: flex; align-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
@@ -225,8 +243,6 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .project-card__stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; justify-self: end; gap: 4px 8px; }
 .project-stat-total { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
 .project-card__actions { display: flex; flex-shrink: 0; gap: 4px; margin-right: 10px; }
-.project-card__actions .icon-button { width: 26px; min-height: 26px; }
-.project-card__actions .icon-button svg { width: 15px; height: 15px; }
 .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-left: 4px solid var(--color-text-muted); border-radius: var(--radius-sm); background: var(--color-surface-muted); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
 .status-badge--neu { border-left-color: var(--color-accent); }
 .status-badge--in_bearbeitung { border-left-color: var(--color-brand); }
@@ -242,7 +258,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .trash-item p { margin: 0; color: var(--color-text-muted); }
 .trash-item__actions { display: flex; gap: 8px; }
 .form-view { padding-bottom: 20px; }
-.form-back { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: min(280px, 30vw); }
+.form-back { min-width: 0; max-width: min(280px, 30vw); }
 .record-heading { min-width: 0; flex: 1; }
 .record-heading__title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .record-heading h1 { margin: 0; font-size: var(--text-xl); }
@@ -314,7 +330,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .step-navigation { display: grid; grid-template-columns: auto 1fr auto; gap: 15px; align-items: center; flex-shrink: 0; padding: 8px var(--step-inline); border-top: 1px solid var(--color-border); }
 /* Die Punkte wiederholen Schrittliste und Fortschrittsbalken; sie bleiben nur am Telefon ohne Schrittliste. */
 #step-position { display: none; justify-content: center; gap: 5px; }
-.step-navigation > .button--primary { grid-column: 3; }
+.step-navigation > bkw-button[variant="primary"] { grid-column: 3; }
 #step-position span { width: 6px; height: 6px; border-radius: 50%; background: var(--color-border-strong); }
 #step-position span.is-active { width: 18px; border-radius: 4px; background: var(--color-brand); }
 
@@ -366,7 +382,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .photo-card { position: relative; margin: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-subtle); }
 .photo-card__view { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; }
 .photo-card__view img { pointer-events: none; -webkit-user-drag: none; }
-.photo-card__delete { position: absolute; top: 8px; right: 8px; border-color: transparent; background: color-mix(in srgb, var(--color-surface) 90%, transparent); color: var(--color-danger); box-shadow: var(--shadow-sm); }
+.photo-card__delete { position: absolute; top: 8px; right: 8px; --_button-secondary-bg: var(--color-surface); }
 .photo-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .photo-card.is-dragging { opacity: .55; outline: 3px dashed var(--color-brand); outline-offset: -3px; }
 .photo-card.is-dragging .photo-card__view { cursor: grabbing; }
@@ -381,7 +397,7 @@ tbody tr.is-highlighted td { background: color-mix(in srgb, var(--color-brand) 1
 .review-card { min-width: 0; padding: 4px 12px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-subtle); }
 .review-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .review-card h3 { margin: 0; font-size: var(--text-md); }
-.review-card__head .button { margin-right: -8px; }
+.review-card__head bkw-button { margin-right: -8px; }
 .review-list { display: grid; grid-template-columns: minmax(90px, auto) 1fr; gap: 2px 12px; margin: 0; font-size: var(--text-sm); }
 .review-list dt { color: var(--color-text-muted); }
 .review-list dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
@@ -401,7 +417,7 @@ dialog::backdrop { background: rgba(7, 31, 36, .72); }
 .modal-heading h2, .pdf-modal__header h2 { margin: 0; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 .export-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.export-options .button--primary { grid-column: 1 / -1; }
+.export-options bkw-button[variant="primary"] { grid-column: 1 / -1; }
 /* Foto-Vollbild: Bild so gross wie möglich, Blättern per Wischen oder Pfeil, Unterschrift in der Leiste unten. */
 .photo-viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: #050708; color: #fff; }
 .photo-viewer[open] { display: flex; flex-direction: column; }
@@ -419,7 +435,7 @@ dialog::backdrop { background: rgba(7, 31, 36, .72); }
 .camera-controls { position: absolute; right: 0; bottom: max(24px, env(safe-area-inset-bottom)); left: 0; display: flex; align-items: center; justify-content: center; gap: 32px; }
 .camera-shutter { width: 74px; height: 74px; border: 6px solid #fff; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
 .camera-shutter:disabled { opacity: .55; }
-.camera-controls .button { min-width: 150px; }
+.camera-controls bkw-button { min-width: 150px; }
 .camera-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .camera-flash.is-flashing { animation: camera-flash .25s ease-out; }
 @keyframes camera-flash { from { opacity: .7; } to { opacity: 0; } }
@@ -446,12 +462,10 @@ dialog::backdrop { background: rgba(7, 31, 36, .72); }
    kompakte Zustandsliste im flachen Querformat) die Touch-Grössen gezielt überschreiben können. */
 @media (pointer: coarse) {
     :root { --control-height: 48px; }
-    .status-chip { min-height: 44px; padding-inline: 16px; }
     .button { padding: 11px 18px; }
     .icon-button svg { width: 20px; height: 20px; }
     .page-actions, .modal-actions, .selection-bar, .trash-item__actions { gap: 12px; }
     .sketch-toolbar, .record-actions { gap: 10px; }
-    .record-actions .button { padding: 8px 12px; font-size: var(--text-sm); }
 
     .projects-grid { gap: 10px; }
     .project-card__open { padding: 12px 16px; }
@@ -461,8 +475,6 @@ dialog::backdrop { background: rgba(7, 31, 36, .72); }
     .project-card__meta { font-size: var(--text-sm); }
     .project-stat-total { font-size: var(--text-sm); }
     .project-card__actions { gap: 8px; }
-    .project-card__actions .icon-button { width: 44px; min-height: 44px; }
-    .project-card__actions .icon-button svg { width: 17px; height: 17px; }
     .section-toggle-bar { gap: 10px 18px; }
     .section-toggle-bar label, .condition-options label, .tool-toggle { min-height: 40px; }
     .section-toggle-bar input { width: 24px; height: 24px; }
@@ -537,8 +549,8 @@ dialog::backdrop { background: rgba(7, 31, 36, .72); }
     .toolbar { grid-template-columns: 1fr auto; }
     .search-field { grid-column: 1 / -1; }
     .filter-panel { grid-template-columns: 1fr; }
-    .status-chips { flex-wrap: nowrap; overflow-x: auto; }
-    .status-chip { flex-shrink: 0; }
+    .status-chips { overflow-x: auto; }
+    .status-chips::part(filter-tags) { flex-wrap: nowrap; }
     .export-options { grid-template-columns: 1fr; }
     .records-table thead { display: none; }
     .records-table, .records-table tbody, .records-table tr, .records-table td { display: block; width: 100%; }

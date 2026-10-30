@@ -3,7 +3,7 @@ import SegmentedField from '../SegmentedField.astro';
 ---
 <dialog id="line-dialog" class="modal">
     <form method="dialog" id="line-form" class="modal-card">
-        <div class="modal-heading"><div><p class="eyebrow">Leitungsdaten</p><h2 id="line-dialog-title">Leitung erfassen</h2></div><button type="button" class="icon-button" data-action="close-line-dialog" aria-label="Schliessen">×</button></div>
+        <div class="modal-heading"><div><p class="eyebrow">Leitungsdaten</p><h2 id="line-dialog-title">Leitung erfassen</h2></div><bkw-button variant="ghost" data-action="close-line-dialog" icon="close" hide-label>Schliessen</bkw-button></div>
         <input id="line-id" type="hidden">
         <div class="form-grid form-grid--compact">
             <SegmentedField label="Richtung" id="line-richtung" options={['Einlauf', 'Auslauf', 'Überlauf']} />
@@ -17,6 +17,6 @@ import SegmentedField from '../SegmentedField.astro';
             <SegmentedField label="Hydraulik" id="line-hydraulik" options={['Trocken', 'Teilgefüllt', 'Vollgefüllt']} />
             <label class="span-2"><span>Notiz</span><textarea id="line-notiz" rows="3" maxlength="500"></textarea></label>
         </div>
-        <div class="modal-actions"><button type="button" class="button button--quiet" data-action="close-line-dialog">Abbrechen</button><button type="submit" class="button button--primary" value="default">Leitung speichern</button></div>
+        <div class="modal-actions"><bkw-button variant="secondary" data-action="close-line-dialog">Abbrechen</bkw-button><bkw-button variant="primary" type="submit" value="default">Leitung speichern</bkw-button></div>
     </form>
 </dialog>

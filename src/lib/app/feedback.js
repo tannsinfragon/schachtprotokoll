@@ -110,7 +110,7 @@ export function askConfirmation({ title, message, confirmLabel = 'Bestätigen', 
     const submit = $('#confirm-dialog-submit');
     submit.textContent = confirmLabel;
     submit.classList.toggle('button--danger', danger);
-    submit.classList.toggle('button--primary', !danger);
+    submit.variant = danger ? 'secondary' : 'primary';
     return new Promise(resolve => {
         state.confirmResolve = resolve;
         dialog.showModal();
