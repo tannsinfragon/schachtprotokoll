@@ -154,7 +154,9 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
 /* Buttons sind bkw-button aus Fuse (primary, secondary, ghost); .button bleibt nur für den Fehlerbanner,
    der ohne Fuse auskommen muss. Fuse kennt kein «danger»: die Klasse färbt secondary und ghost über die Button-Variablen rot. */
 /* Ohne size so hoch wie Eingabefelder (44 px Touch-Ziel) und mit 16 px Schrift; Fuse setzt sonst 48 px und mehr. */
-bkw-button { flex-shrink: 0; }
+/* Fuse rollt die Beschriftung beim Hover nach oben weg und eine Kopie nach; ohne Übergangszeit steht die
+   Kopie sofort deckungsgleich da, die Beschriftung bleibt also ruhig. */
+bkw-button { flex-shrink: 0; --_button-transition-enter: 0s; --_button-transition-leave: 0s; }
 bkw-button:not([size]) { --_button-height: var(--control-height); --_button-font-size: var(--text-md); }
 bkw-button.button--danger {
     --_button-secondary-color: var(--color-danger);
