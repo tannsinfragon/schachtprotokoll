@@ -45,7 +45,8 @@ export function highlightItem(item) {
 // Datenbank; das Inline-Skript im <head> setzt sie vor dem ersten Zeichnen. Ohne eigene Wahl folgt sie dem System.
 export const THEME_KEY = 'schachtprotokoll.darstellung';
 const THEMES = ['hell', 'dunkel', 'sonne'];
-const THEME_COLORS = { hell: '#155c6b', dunkel: '#171616', sonne: '#000000' };
+// Statusleiste wie die Seite: weiss, im Dunkeln Fuse-Grau, in der Sonne schwarz.
+const THEME_COLORS = { hell: '#ffffff', dunkel: '#171616', sonne: '#000000' };
 const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
 
 function storedTheme() {

@@ -140,7 +140,8 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.brand-mini { display: block; flex-shrink: 0; width: 80px; height: 40px; object-fit: contain; }
+/* Offizielles Logo «BKW Engineering / Infragon» unverändert (Logo-Regeln), nur skaliert. */
+.brand-mini { display: block; flex-shrink: 0; width: auto; height: 64px; }
 .page-heading__start { display: flex; align-items: center; gap: 16px; }
 .storage-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .storage-status--warning { color: var(--color-warning); font-weight: var(--weight-bold); }
@@ -572,7 +573,7 @@ dialog::backdrop { background: color-mix(in srgb, var(--bkw-color-neutral-1000) 
 @media (max-width: 760px) {
     html, body { height: auto; overflow: visible; overscroll-behavior: auto; }
     body { display: block; }
-    .brand-mini { width: 54px; height: 26px; }
+    .brand-mini { height: 32px; }
     main { padding: 18px 12px; }
     .page-heading { align-items: flex-start; flex-direction: column; }
     .toolbar { grid-template-columns: 1fr auto; }
