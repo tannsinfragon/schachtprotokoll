@@ -483,7 +483,7 @@ await test('Service Worker registriert sich und hält die Schriften offline bere
     // Die gebündelten Dateien tragen einen Hash im Namen: geprüft wird, was das Dokument tatsächlich lädt.
     const geladen = [...frame.contentDocument.querySelectorAll('script[src], link[rel="stylesheet"]')].map(element => element.src || element.href);
     if (!geladen.some(url => url.includes('/_astro/'))) throw new Error('Kein gebündeltes Skript oder Stylesheet gefunden');
-    for (const pflicht of [...geladen, 'vendor/fuse/design-system.esm.js', 'vendor/fuse/assets/fonts/BKW XFavorit/BKWXFavorit-Book.woff2', 'assets/fonts/BKWFavoritBook-Regular.ttf', 'assets/fonts/KlintforBKW-Regular.ttf']) {
+    for (const pflicht of [...geladen, 'vendor/fuse/design-system.esm.js', 'vendor/fuse/assets/fonts/BKW XFavorit/BKWXFavorit-Book.woff2', 'assets/fonts/BKWFavoritBook-Regular.ttf', 'assets/fonts/BKWFavoritExtended-Medium.ttf', 'assets/logo/BEN.svg']) {
         if (!await fenster.caches.match(new URL(pflicht, fenster.location.href))) throw new Error(`${pflicht} fehlt im Cache`);
     }
 });

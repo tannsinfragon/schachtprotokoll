@@ -4,7 +4,9 @@
 
 Das UI/UX-System hält die Bedienung von Schachtprotokoll Next über alle Ansichten hinweg konsistent. Es gilt für die Projektübersicht, Schachtübersicht, Formulare, Tabellen, Medienansichten und Dialoge.
 
-Die Oberfläche folgt dem Erscheinungsbild von BKW Engineering (Petrol `#155c6b`, Orange `#ff4100` als sparsames Signal, neutrale Grautöne, kantige Formen ohne weiche Schatten), ist touch-tauglich, offlinefähig und ohne zusätzliche Laufzeitabhängigkeiten. Es gibt drei Darstellungen: Hell, Dunkel und Sonne.
+Die Oberfläche baut auf dem BKW-Designsystem **Fuse** auf (https://fuse.bkw.com, Brief in `docs/design/Design_System.md`). Fuse liefert Web Components (`bkw-*`), Tokens (`--bkw-*`) und die Schrift BKW XFavorit; der Build liegt lokal unter `public/vendor/fuse/` (aktualisieren mit `node scripts/fuse-holen.mjs`), damit die App offline läuft. Wo Fuse eine Komponente hat, wird sie verwendet; eigene Elemente folgen den Fuse-Mustern und -Tokens. Es gibt drei Darstellungen: Hell, Dunkel und Sonne.
+
+Erscheinungsbild wie in Fuse: weisse Seite, Karten als graue Fläche ohne Rand mit 4-px-Balken oben (`bkw-card-action`), Titel schwarz in XFavorit Extended, Labels und Metadaten in Extended Medium, Fliesstext und Feldinhalte in XFavorit Book. Petrol `#155c6b` nur für Aktionen und Links, Orange `#ff4100` nur als Marker (Fortschritt, Overline, markierte Karte), weiche Fuse-Schatten nur für schwebende Flächen.
 
 ## Gestaltungsprinzipien
 
@@ -17,72 +19,75 @@ Die Oberfläche folgt dem Erscheinungsbild von BKW Engineering (Petrol `#155c6b`
 
 ## Tokens
 
-Die Tokens liegen in `src/styles/global.css` unter `:root`. Farben gibt es nur als `--color-…`; die früheren Kurzformen (`--ink`, `--line`, `--brand` …) sind entfernt.
+Die Tokens liegen in `src/styles/global.css` unter `:root` und zeigen auf Fuse. Farben über die themenabhängigen `--_bkw-color-*` (nur sie wechseln mit `data-theme`), Grössen, Abstände, Radien und Gewichte über `--bkw-*`. Die App selbst spricht nur `--color-…`, `--text-…`, `--space-…`, `--radius-…` und `--weight-…` an. Eigen sind die Warnfarbe (Fuse kennt als «warning» nur Rot, das hier «danger» ist), der kräftigere Feldrand (3:1 für draussen) und die Darstellung Sonne.
 
 | Bereich | Tokens |
 | --- | --- |
 | Farbrollen | `--color-bg`, `--color-surface`, `--color-text`, `--color-text-muted`, `--color-border`, `--color-brand`, `--color-accent`, `--color-success`, `--color-warning`, `--color-danger` |
 | Bannerflächen | `--color-warning-surface`, `--color-on-warning-surface`, `--color-danger-surface`, `--color-on-danger-surface` |
-| Typografie | `--font-body`, `--font-display`, `--text-xs` bis `--text-xl` |
+| Typografie | `--font-body` (XFavorit), `--font-display` (XFavorit Extended), `--text-xs` bis `--text-xl` (Fuse-Skala 12–32 px), `--weight-book` (350), `--weight-medium` (500, nur Extended), `--weight-bold` (740) |
 | Abstand | `--space-1` bis `--space-10` |
-| Form | `--radius-sm` (2 px), `--radius-md`, `--radius-lg` (je 3 px), `--control-height` |
-| Tiefe | `--shadow-sm`, `--shadow-md` (beide `none`; Flächen trennen sich über Linien), `--shadow-overlay` nur für Dialoge |
+| Form | `--radius-sm` (2 px), `--radius-md`, `--radius-lg` (je 4 px), `--radius-full` (Pillen), `--border-width` (1.2 px), `--control-height` |
+| Tiefe | `--shadow-sm`, `--shadow-md` (beide `none`), `--shadow-overlay` (`bkw-shadow-strong`) für Dialoge, Einstellungen und Toast |
 | Layout | `--content-max` |
 
 ## Komponenten
 
 ### Buttons
 
-- `.button.button--primary`: wichtigste Aktion der Ansicht
-- `.button.button--quiet`: sekundäre Aktion mit ruhiger Fläche
-- `.button.button--ghost`: Navigation oder unaufdringliche Aktion
-- `.button.button--danger`: Löschen oder endgültige Entfernung
-- `.icon-button`: kompakte Aktion mit verpflichtendem `aria-label`
-- `.tool-button`: Werkzeug in einer Toolbar; aktive Werkzeuge erhalten `.is-active`
+Buttons sind `bkw-button`:
 
-Jeder Button hat mindestens 44 px Höhe. Der sichtbare Text beschreibt die Aktion direkt.
+- `variant="primary"`: wichtigste Aktion der Ansicht
+- `variant="secondary"`: sekundäre Aktion
+- `variant="ghost"`: Navigation oder unaufdringliche Aktion
+- `class="button--danger"` auf secondary oder ghost: Löschen; färbt über die Fuse-Button-Variablen rot, weil Fuse kein «danger» kennt
+- Icon-Buttons: `icon="trash"` (Fuse-Icon) mit `hide-label` und der Beschriftung als Inhalt
+
+Ohne `size` sind Fuse-Buttons 44 px hoch (bei Touch 48 px) mit 16 px Schrift. Eigene Buttons gibt es nur, wo Fuse keine passende Komponente hat: `.tool-button` (Skizzen-Werkzeuge, Pille wie Filter-Tags, aktiv `.is-active`), die Foto-Kacheln, der Kamera-Auslöser, der Button im Toast und der Fehlerbanner (`.button`, `.icon-button`), der bewusst ohne Fuse funktioniert, weil `boot.js` ihn auch zeigt, wenn die App samt Fuse nicht startet.
+
+Fuse-Eigenheiten: `bkw-button` sendet Formulare ohne `submitter` ab (die Bestätigung läuft deshalb über `data-action`) und zählt nicht für das Absenden mit Enter (die Dialogformulare tun das selbst). ARIA-Zustände gehen über die Eigenschaft `aria`, nicht über Attribute am Host. Tastaturkürzel prüfen das Feld im Shadow DOM (`composedPath()[0]`). In Astro boolesche Attribute als `active={bedingung || undefined}` schreiben, sonst steht `active="false"` im HTML.
 
 ### Formulare
 
-Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut.
+Formularfelder werden als `label` mit sichtbarer Beschriftung aufgebaut. Fuse hat keine Formularfelder; Eingaben, Auswahllisten und Segmente folgen dem Fuse-Suchfeld (4 px Ecken, 1.2 px Rand, Hover-Fläche), der Rand bleibt mit 3:1 Kontrast kräftiger. Labels stehen in XFavorit Extended Medium, die Feldinhalte ausdrücklich in Book.
 
-Auswahlfelder mit bis zu vier kurzen Optionen sind Segment-Buttons: Die Komponente `SegmentedField.astro` rendert beim Build eine `.segmented-field` mit `.segmented`/`.segmented__option` und einem versteckten `select[data-segmented]`, das die Datenquelle bleibt; `syncSegmented()` überträgt dessen Wert in die Buttons. Lange Optionen erhalten einen Kurztext für den Button (z. B. `MW`) und einen Langtext (`MW – Mischwasser`), der im `select`, in der Kontrolle und nach dem Antippen unter den Buttons (`.segmented__hint`) steht. Ein Tap wählt, ein zweiter Tap auf dasselbe Segment hebt die Auswahl auf. Längere Listen bleiben `select`. Die Schadenstufe ist keine Segmentgruppe, sondern eine Zeile `.damage-level` im Stil der Zustandsliste; Stufe 4–5 sind rot beschriftet (`.damage-level__severe`).
+Auswahlfelder mit bis zu vier kurzen Optionen sind Segment-Buttons: Die Komponente `SegmentedField.astro` rendert beim Build eine `.segmented-field` mit `.segmented`/`.segmented__option` und einem versteckten `select[data-segmented]`, das die Datenquelle bleibt; `syncSegmented()` überträgt dessen Wert in die Buttons. Lange Optionen erhalten einen Kurztext für den Button (z. B. `MW`) und einen Langtext (`MW – Mischwasser`), der im `select`, in der Kontrolle und nach dem Antippen unter den Buttons (`.segmented__hint`) steht. Segmente sind Pillen; das gewählte ist gefüllt wie ein Primary-Button (bewusst kräftiger als die grauen Fuse-Tabs, damit die Wahl draussen erkennbar bleibt). Ein Tap wählt, ein zweiter Tap auf dasselbe Segment hebt die Auswahl auf. Längere Listen bleiben `select`. Die Schadenstufe ist keine Segmentgruppe, sondern eine Zeile `.damage-level` im Stil der Zustandsliste; Stufe 4–5 sind rot beschriftet (`.damage-level__severe`).
 
 Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten Werte vor. Hinweise stehen in `.field-hint`. Fehlerfelder erhalten `aria-invalid="true"` und eine verständliche Fehlermeldung.
 
 ### Flächen und Daten
 
-- `.toolbar`: Suche und Sortierung; `.status-chip` (Alle · Neu · In Bearbeitung · Exportiert, mit Anzahl, `aria-pressed`) filtert nach Status mit einem Tap; Gemeinde und Strasse in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt. Ausnahme von der Regel sichtbarer Beschriftungen: Suche und Sortierung tragen ihre Beschriftung als Platzhalter bzw. gewählten Wert, das `label` ist `sr-only`
+- `.toolbar`: Suche (`bkw-search-bar`) und Sortierung ohne eigenen Kasten; `bkw-filter-tags` mit `bkw-filter-tag` (Alle · Neu · In Bearbeitung · Exportiert, mit Anzahl, `active`) filtert nach Status mit einem Tap; Gemeinde und Strasse in `#filter-panel` hinter dem Button `Filter`, der aktive Filter zählt. Ausnahme von der Regel sichtbarer Beschriftungen: Suche und Sortierung tragen ihre Beschriftung als Platzhalter bzw. gewählten Wert, das `label` ist `sr-only`
 - `.selection-bar`: Aktionen für eine aktuelle Auswahl
-- `.project-card`: Projekt als Listenzeile
+- `.project-card`: Projekt als Listenzeile im Stil von `bkw-card-action`; markiert mit der orangen Verlaufslinie der hervorgehobenen Fuse-Karte
 - `[data-open]`: Projektkarte, Schacht- und Leitungszeile. Mit der Maus markiert ein Klick (`.is-highlighted`) und ein Doppelklick öffnet; Touch, Stift und Tastatur öffnen direkt. Bedienelemente in der Zeile (Checkbox, Icons) behalten ihre eigene Aktion
 - `.truncate`: einzeilige Kürzung mit Auslassungspunkten
 - `.section-settings`: Zahnrad «Einstellungen» (`details`/`summary`) im Formularkopf; das schwebende `.settings-panel` enthält Darstellung und sichtbare Bereiche und schliesst bei `Esc` oder einem Tipp daneben
-- `.table-card`: Tabellen mit horizontalem Überlauf auf kleinen Bildschirmen
-- `.status-badge`: Statusdarstellung mit Text und zusätzlichem Farbindikator
-- `.empty-state` und `.inline-empty`: leerer Inhalt mit nächster sinnvoller Aktion; im leeren Projekt steht `Schacht erfassen` nur dort, nicht zusätzlich oben rechts
+- `.table-card`: Tabelle im Stil von `bkw-table` (1 px Rahmen, Kopf leicht grau in Extended Medium, nur waagrechte Linien), mit horizontalem Überlauf auf kleinen Bildschirmen. Native Tabelle, weil Markieren, Doppelklick und Tastatur daran hängen
+- Status: `bkw-tag` (Gletscherblau) mit Fuse-Icon, erzeugt über `statusTag()`/`tagContent()` in `dom.js`; die Status unterscheiden sich über Icon und Text (`STATUS_ICONS`: plus, pencil-box, check), nicht über die Farbe
+- `.empty-state` und `.inline-empty`: leerer Inhalt als graue Karte mit nächster sinnvoller Aktion; im leeren Projekt steht `Schacht erfassen` nur dort, nicht zusätzlich oben rechts
 - `#records-no-results`: Suche oder Filter ohne Treffer, mit `Filter zurücksetzen`; getrennt vom Leerzustand eines Projekts ohne Schächte
 
 ### Dialoge und Rückmeldungen
 
-- `.modal` und `.modal-card`: Formular- und Bestätigungsdialoge
+- `.modal` und `.modal-card`: Formular- und Bestätigungsdialoge; über dem Titel `bkw-overline`
 - `#confirm-dialog`: einheitliche Bestätigung für endgültiges Löschen im Papierkorb
 - `.toast--action`: Toast mit Aktion (7 Sekunden): `Rückgängig` statt Bestätigung beim Löschen von Schächten, Projekten, Fotos und Leitungen (Fotos und Leitungen nur im selben Schacht), `Weiteres Foto` nach der Kamera-App, `Öffnen` für ein geteiltes PDF
 - `#export-dialog`: alle Exportformate; exportiert die Auswahl, ohne Auswahl das ganze Projekt
 - `#storage-status`: Belegung des lokalen Speichers und ob er dauerhaft gesichert ist (`navigator.storage`), auf der Projektübersicht; ohne Schutz in Warnfarbe mit `Dauerhaft speichern`. Die Anfrage läuft nur nach einer Benutzeraktion (Button oder neues Projekt), weil Firefox dafür einen Dialog zeigt
-- `#backup-hint` und `.status-badge--warning` («Backup fällig»): Erinnerung, wenn seit mindestens `BACKUP_REMINDER_DAYS` (7) Tagen kein vollständiges Projekt-Backup (ZIP oder JSON ohne Auswahl) erstellt wurde und sich seither Schächte geändert haben; `Jetzt sichern (ZIP)` sichert immer das ganze Projekt
-- `.system-banner`: globale Offline- oder Fehlermeldung; die Fehlermeldung lässt sich über `.system-banner__close` schliessen und übersetzt bekannte Browserfehler (z. B. voller Speicher) in eine Handlungsanweisung
+- `#backup-hint` (`bkw-banner`, inline) und der Tag «Backup fällig»: Erinnerung, wenn seit mindestens `BACKUP_REMINDER_DAYS` (7) Tagen kein vollständiges Projekt-Backup (ZIP oder JSON ohne Auswahl) erstellt wurde und sich seither Schächte geändert haben; `Jetzt sichern (ZIP)` sichert immer das ganze Projekt
+- `.system-banner`: Hinweise «Offline» und «Unsichere Verbindung» als `bkw-banner`; der Fehlerbanner bleibt ohne Fuse (siehe Buttons); die Fehlermeldung lässt sich über `.system-banner__close` schliessen und übersetzt bekannte Browserfehler (z. B. voller Speicher) in eine Handlungsanweisung
 - `#toast.is-visible`: kurzlebige Erfolgsmeldung oben mittig, ohne Unterbrechung des Arbeitsablaufs und ohne Aktionen zu verdecken
 
 ### Formulardurchlauf
 
-Der Formularkopf zeigt links `← <Projektname>` (zurück zur Schachtübersicht), daneben den Titel mit Status-Badge (`#form-status`) und darunter Gemeinde · Strasse. Den Status setzt die App selbst (Neu, In Bearbeitung, Exportiert); von Hand ändern lässt er sich nur in Schritt 8.
+Der Formularkopf zeigt links `← <Projektname>` (zurück zur Schachtübersicht), daneben den Titel mit Status-Tag (`#form-status`, `bkw-tag`) und darunter Gemeinde · Strasse. Den Status setzt die App selbst (Neu, In Bearbeitung, Exportiert); von Hand ändern lässt er sich nur in Schritt 8.
 
-`.step-shell` enthält die Schrittübersicht und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Bemerkungsfelder (`data-optional`) zählen nicht mit. Schrittliste und Schrittauswahl zeigen den kurzen Namen (`label` in `STEPS`: Allgemein, Deckel, Schacht …), die Überschrift im Schritt den langen (`title`). Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl, dort zeigen auch Punkte in der Navigation (`#step-position`) die Position. Die Leitungstabelle blendet Spalten ohne Wert aus.
+`.step-shell` enthält die Schrittübersicht (Schritte als Pillen wie Fuse-Tabs, der aktive dunkler grau) und den aktuellen Formularschritt. Der Fortschritt wird über `#progress-bar` (`role="progressbar"`), `#step-counter` und den aktuellen Schritt im `#step-list` (`aria-current="step"`) sichtbar gemacht. Position und Gesamtzahl zählen nur die aktiven Bereiche. Jeder Schritt zeigt in `.step-status` seinen Ausfüllstand (z. B. `3/7`, Anzahl Leitungen oder Fotos); vollständige Schritte erhalten `.step-number.is-complete`. Bemerkungsfelder (`data-optional`) zählen nicht mit. Schrittliste und Schrittauswahl zeigen den kurzen Namen (`label` in `STEPS`: Allgemein, Deckel, Schacht …), die Überschrift im Schritt den langen (`title`). Ohne Schrittliste (Telefon) übernimmt `#step-picker` die direkte Schrittwahl, dort zeigen auch Punkte in der Navigation (`#step-position`) die Position. Die Leitungstabelle blendet Spalten ohne Wert aus.
 
 Die Zustandsprüfung steht als Zeilenliste (`.condition-group`: Bezeichnung links, Optionen rechts). Die Skizze füllt den Schritt ohne Scrollen: `SketchPad.fitInto()` passt die Zeichenfläche (3:2) in `.sketch-stage` ein; im flachen Querformat stehen die Werkzeuge links. Der Radiergummi wirkt nur auf der Strich-Ebene, nicht auf dem Raster. Farben sind runde Farbmuster (`.sketch-swatch`). Fotokarten (`.photo-card`): Antippen öffnet das Vollbild (`#photo-viewer`, Wischen zum Blättern), Ziehen am Bild sortiert (Touch nach kurzem Halten, Tastatur mit Pfeiltasten), Löschen sitzt als Symbol oben rechts. `Kamera öffnen` nutzt auf Android und iOS die Kamera-App des Geräts, danach bietet der Toast `Weiteres Foto` an; auf anderen Geräten nimmt die eingebaute Kamera eine Serie auf (`.camera-shots`), die erst `n Fotos einfügen` übernimmt. Umschalten über `CAMERA_MODE` in `src/lib/config.js`.
 
-Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise verlinken in ihren Schritt. Gespeichert wird automatisch; unter der Zusammenfassung stehen nur `Fertig` (zur Übersicht) und `PDF-Vorschau`, weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise sind `bkw-banner` (inline, Text in `headline`) und verlinken in ihren Schritt. Gespeichert wird automatisch; unter der Zusammenfassung stehen nur `Fertig` (zur Übersicht) und `PDF-Vorschau`, weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
 
 ## Navigation
 
@@ -96,7 +101,7 @@ Jede Ansicht hat eine Adresse (`#/`, `#/projekt/<id>`, `#/projekt/<id>/schacht/<
 - Deaktiviert: native `disabled`-Attribute; reduzierte Opazität und keine Interaktion
 - Speichern: `#save-status.save-status--saving`
 - Gespeichert: neutraler Status mit Erfolgston
-- Fehler: `.system-banner--error`, `.review-hint` oder `.save-status--error`
+- Fehler: `.system-banner--error`, `bkw-banner` (`.review-hint`) oder `.save-status--error`
 - Destruktiv: `Rückgängig` im Toast; Bestätigungsdialog nur vor endgültigem Löschen
 
 ## Dichte
@@ -117,7 +122,7 @@ Die Bildschirm-Regeln stehen am Ende von `global.css` in fester Reihenfolge: Tou
 
 ## Darstellung und Tastatur
 
-`:root[data-theme="dunkel"]` und `:root[data-theme="sonne"]` überschreiben die Farbrollen; ohne Überschreibung gilt Hell. Dunkel nutzt Petrol-900 als Grund und helles Petrol als Marke (`--color-on-brand` wird dunkel). Sonne setzt Schwarz auf Weiss, schwarze Linien, 2 px Rahmen und kräftigere Schrift. Orange (`--color-accent`, `--color-focus`) erreicht auf Weiss nur 3.5:1 und dient nur als Marker, Balken und Fokusring, nie als Text. Die Umschaltung `ThemeSwitch.astro` (`.theme-switch`, «Hell / Dunkel / Sonne») sitzt auf der Projektübersicht und im Formular unter «Einstellungen»; die Wahl liegt pro Gerät in `localStorage` (`schachtprotokoll.darstellung`). Ohne eigene Wahl setzt das Inline-Skript im `<head>` vor dem ersten Zeichnen Hell oder Dunkel nach der Systemeinstellung; der frühere Kontrastschalter wird als Sonne übernommen. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
+Die Wahl steht in `data-darstellung` (`hell`, `dunkel`, `sonne`) am `<html>`; `data-theme` trägt nur `light` oder `dark` für Fuse (Sonne baut auf Hell auf). Hell und Dunkel kommen ganz aus Fuse (Dunkel: Fuse-Grautöne, Gletscherblau als Marke). `:root[data-darstellung="sonne"]` setzt Schwarz auf Weiss, schwarze Linien, 2 px Rahmen und fette Labels und überschreibt dafür auch die Fuse-Tokens (`--_bkw-color-*`), den aktiven Chip über `::part(filter-tag)`. Orange (`--color-accent`) erreicht auf Weiss nur 3.5:1 und dient nur als Marker, nie als Text; der Fokusring ist das Pink von Fuse. Die Umschaltung `ThemeSwitch.astro` (`bkw-filter-tags`, «Hell / Dunkel / Sonne») sitzt auf der Projektübersicht und im Formular unter «Einstellungen»; die Wahl liegt pro Gerät in `localStorage` (`schachtprotokoll.darstellung`). Ohne eigene Wahl setzt das Inline-Skript im `<head>` vor dem ersten Zeichnen Hell oder Dunkel nach der Systemeinstellung; der frühere Kontrastschalter wird als Sonne übernommen. Tastaturkürzel (`#shortcuts-dialog`, Taste `?`) gelten ausserhalb von Eingabefeldern und Dialogen; `Strg`/`⌘`+`S` überall.
 
 ## Accessibility
 
@@ -132,9 +137,14 @@ Die Bildschirm-Regeln stehen am Ende von `global.css` in fester Reihenfolge: Tou
 ## Verwendung
 
 ```html
-<button type="button" class="button button--primary">Schacht erfassen</button>
-<button type="button" class="button button--danger">Löschen</button>
-<span class="status-badge status-badge--in_bearbeitung">In Bearbeitung</span>
+<bkw-button variant="primary" data-action="new-record">Schacht erfassen</bkw-button>
+<bkw-button variant="secondary" class="button--danger">Endgültig löschen</bkw-button>
+<bkw-button variant="ghost" icon="trash" hide-label>Schacht löschen</bkw-button>
+<bkw-tag class="status-tag"><bkw-icon-ui name="pencil-box" size="sm" decorative></bkw-icon-ui>In Bearbeitung</bkw-tag>
 ```
 
-Neue UI-Elemente verwenden zuerst diese Rollen und Komponenten. Einzelne Inline-Farben, eigene Button-Höhen und neue Schattenwerte werden nicht eingeführt.
+Neue UI-Elemente verwenden zuerst eine Fuse-Komponente, sonst die Rollen und Muster oben. Das Aussehen einer Fuse-Komponente lässt sich direkt prüfen: `https://fuse.bkw.com/iframe.html?viewMode=story&id=<story-id>` (Liste in `https://fuse.bkw.com/index.json`). Einzelne Inline-Farben, eigene Button-Höhen und neue Schattenwerte werden nicht eingeführt.
+
+## PDF
+
+Das PDF folgt dem Beispiel `docs/design/Beispiel_Corporate_Design.pdf` (nur lokal, nicht im Repo): Logo BKW Engineering links und INFRAGON rechts auf jeder Seite, Titel in BKW Favorit Extended mit oranger Linie, Felder ohne Rahmen als graues Label in Versalien über dem Wert, Leitungen als Tabelle im Stil von `bkw-table`, Fotos und Skizze zweispaltig in 4:3, Fusszeile mit Firma und Seitenzahl. jsPDF braucht TTF; die Schriften liegen deshalb als `public/assets/fonts/BKWFavorit*.ttf` neben den WOFF2 von Fuse.
