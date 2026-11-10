@@ -1,47 +1,98 @@
 ---
-import '../styles/global.css';
+import "../styles/global.css";
 ---
+
 <!doctype html>
 <html lang="de-CH">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-    <meta name="theme-color" content="#ffffff">
-    <meta name="description" content="Schachtprotokoll">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
-    <link rel="apple-touch-icon" href="./assets/icons/icon-192x192.png">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Schachtprotokoll" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192x192.png" />
     <!-- BKW-Designsystem Fuse (Web Components bkw-*, Tokens --bkw-*, Schrift BKW XFavorit), lokal unter
          vendor/fuse/ statt von fuse.bkw.com, damit die App offline läuft. Aktualisieren: scripts/fuse-holen.mjs.
          Das PDF nimmt die TTF-Fassungen unter assets/fonts/, weil jsPDF kein WOFF2 liest. -->
-    <link rel="stylesheet" href="./vendor/fuse/design-system.css">
-    <script is:inline type="module" src="./vendor/fuse/design-system.esm.js"></script>
+    <link rel="stylesheet" href="./vendor/fuse/design-system.css" />
+    <script is:inline type="module" src="./vendor/fuse/design-system.esm.js"
+    ></script>
     <!-- Darstellung vor dem ersten Zeichnen setzen, sonst blitzt die helle kurz auf. Ohne eigene Wahl gilt die
          Systemeinstellung. data-theme (light/dark) steuert Fuse; der frühere Kontrastschalter («kontrast» = «hoch») wird als «sonne» übernommen. -->
-    <script is:inline>(() => {
+    <script is:inline>
+      (() => {
         let theme = null;
-        try { theme = localStorage.getItem('schachtprotokoll.darstellung') || (localStorage.getItem('schachtprotokoll.kontrast') === 'hoch' ? 'sonne' : null); } catch { /* ohne Speicher: Systemeinstellung */ }
-        if (!['hell', 'dunkel', 'sonne'].includes(theme)) theme = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell';
+        try {
+          theme =
+            localStorage.getItem("schachtprotokoll.darstellung") ||
+            (localStorage.getItem("schachtprotokoll.kontrast") === "hoch"
+              ? "sonne"
+              : null);
+        } catch {
+          /* ohne Speicher: Systemeinstellung */
+        }
+        if (!["hell", "dunkel", "sonne"].includes(theme))
+          theme = window.matchMedia?.("(prefers-color-scheme: dark)").matches
+            ? "dunkel"
+            : "hell";
         document.documentElement.dataset.darstellung = theme;
-        document.documentElement.dataset.theme = theme === 'dunkel' ? 'dark' : 'light';
-    })();</script>
+        document.documentElement.dataset.theme =
+          theme === "dunkel" ? "dark" : "light";
+      })();
+    </script>
     <title>Schachtprotokoll</title>
-</head>
-<body>
-    <bkw-banner id="offline-banner" class="system-banner" variant="inline" semantic="info" headline="Offline" text="Lokale Speicherung ist aktiv." hidden></bkw-banner>
-    <bkw-banner id="insecure-banner" class="system-banner" variant="inline" semantic="warning" headline="Unsichere Verbindung (http)" text="Offline-Betrieb, Kamera und dauerhafter Speicher sind nicht verfügbar. Die App über https oder localhost öffnen." hidden></bkw-banner>
+  </head>
+  <body>
+    <button
+      type="button"
+      id="app-update"
+      class="button app-update"
+      data-action="apply-update"
+      hidden>Update installieren</button
+    >
+    <bkw-banner
+      id="insecure-banner"
+      class="system-banner"
+      variant="inline"
+      semantic="warning"
+      headline="Unsichere Verbindung (http)"
+      text="Offline-Betrieb, Kamera und dauerhafter Speicher sind nicht verfügbar. Die App über https oder localhost öffnen."
+      hidden></bkw-banner>
     <!-- Bewusst ohne Fuse: boot.js zeigt den Banner auch, wenn die App samt Fuse nicht startet. -->
-    <div id="error-banner" class="system-banner system-banner--error" role="alert" hidden><span id="error-message"></span><button type="button" class="button button--quiet" id="error-repair" hidden>Zwischenspeicher leeren und neu laden</button><button type="button" class="icon-button system-banner__close" data-action="dismiss-error" aria-label="Fehlermeldung schliessen">×</button></div>
+    <div
+      id="error-banner"
+      class="system-banner system-banner--error"
+      role="alert"
+      hidden
+    >
+      <span id="error-message"></span><button
+        type="button"
+        class="button button--quiet"
+        id="error-repair"
+        hidden>Zwischenspeicher leeren und neu laden</button
+      ><button
+        type="button"
+        class="icon-button system-banner__close"
+        data-action="dismiss-error"
+        aria-label="Fehlermeldung schliessen">×</button>
+    </div>
 
     <slot />
 
     <script is:inline src="./boot.js"></script>
     <script is:inline src="./assets/vendor/zip-writer.js"></script>
     <script is:inline src="./assets/vendor/jspdf.umd.min.js"></script>
-    <script is:inline src="./assets/vendor/jspdf.plugin.autotable.min.js"></script>
+    <script is:inline src="./assets/vendor/jspdf.plugin.autotable.min.js"
+    ></script>
     <script is:inline src="./assets/vendor/xlsx.full.min.js"></script>
-    <script>import '../lib/app.js';</script>
-</body>
+    <script>
+      import "../lib/app.js";
+    </script>
+  </body>
 </html>

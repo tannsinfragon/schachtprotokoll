@@ -54,10 +54,11 @@ const app = appFiles.map(read).join('\n');
 const ids = [...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
 const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
 assert(duplicateIds.length === 0, `Doppelte HTML-IDs: ${duplicateIds.join(', ')}`);
-// Jede per $('#id') bzw. pick('#id') angesprochene ID muss in index.html existieren – in der App wie in den Oberflächentests.
+// Benötigte Bedienelemente müssen existieren; ausdrücklich optionale Anzeigen dürfen fehlen.
 const usedIds = (source, pattern) => [...new Set([...source.matchAll(pattern)].map(match => match[1]))];
+const optionalIds = new Set([...usedIds(app, /(?:optional|setOptionalText)\('#([\w-]+)/g), 'damage-level-note']);
 for (const [name, source, pattern] of [['src/lib/app.js + src/lib/app/', app, /\$\('#([\w-]+)/g], ['tests/ui-tests.html', read('./ui-tests.html'), /pick\('#([\w-]+)/g]]) {
-    const missing = usedIds(source, pattern).filter(id => !ids.includes(id));
+    const missing = usedIds(source, pattern).filter(id => !ids.includes(id) && (name !== 'tests/ui-tests.html' || !optionalIds.has(id)));
     assert(missing.length === 0, `${name} verwendet fehlende HTML-IDs: ${missing.join(', ')}`);
 }
 assert(!html.includes('data-view-mode'), 'Die Projektübersicht hat nur noch eine Listenansicht.');

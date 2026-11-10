@@ -1,6 +1,6 @@
 <dialog id="project-dialog" class="modal">
     <form method="dialog" id="project-form" class="modal-card">
-        <div class="modal-heading"><div><bkw-overline>Projektdaten</bkw-overline><h2 id="project-dialog-title">Projekt erstellen</h2></div></div>
+        <div class="modal-heading"><div><h2 id="project-dialog-title">Projekt erstellen</h2></div></div>
         <input id="project-id" type="hidden">
         <div class="form-grid form-grid--compact">
             <label><span>Projektname *</span><input id="project-name" type="text" maxlength="160" required></label>
@@ -9,7 +9,7 @@
             <label><span>Gemeinde</span><input id="project-gemeinde" type="text" maxlength="120"></label>
             <label><span>Startdatum</span><input id="project-startdatum" type="date"></label>
             <label><span>Enddatum</span><input id="project-enddatum" type="date"></label>
-            <label class="span-2"><span>Beschreibung</span><textarea id="project-beschreibung" rows="4" maxlength="2000"></textarea></label>
+            <label class="span-2"><span>Beschreibung</span><textarea id="project-beschreibung" rows="1" maxlength="2000"></textarea></label>
         </div>
         <div id="project-form-errors" class="review-hints" hidden></div>
         <div class="modal-actions"><bkw-button variant="secondary" data-action="close-project-dialog">Abbrechen</bkw-button><bkw-button variant="primary" type="submit">Projekt speichern</bkw-button></div>

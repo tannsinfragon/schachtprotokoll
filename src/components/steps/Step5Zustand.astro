@@ -1,17 +1,60 @@
 ---
-import { OPTION_LABELS, ZUSTAND_GRUPPEN } from '../../lib/config.js';
-const levels = [['', 'keine'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']];
+import { OPTION_LABELS, ZUSTAND_GRUPPEN } from "../../lib/config.js";
+const levels = [
+  ["", "keine"],
+  ["1", "1"],
+  ["2", "2"],
+  ["3", "3"],
+  ["4", "4"],
+  ["5", "5"],
+];
 ---
+
 <section class="form-step" data-step="5" hidden aria-labelledby="step-title-5">
-    <div class="step-heading"><div><h2 id="step-title-5">Zustandsprüfung</h2><p>Mängel und Schadenstufe</p></div></div>
-    <div id="condition-groups" class="condition-groups">
-        {ZUSTAND_GRUPPEN.map(([key, label, options]) => (
-            <section class="condition-group"><h3>{label}</h3><div class="condition-options">{options.map(option => <label><input type="checkbox" data-condition-group={key} value={option}> {OPTION_LABELS[option] || option}</label>)}</div></section>
-        ))}
+  <div class="step-heading">
+    <div>
+      <h2 id="step-title-5">Zustandsprüfung</h2>
     </div>
-    <fieldset class="condition-group damage-level" aria-describedby="damage-level-note">
-        <legend class="sr-only">Schadenstufe</legend>
-        <h3 aria-hidden="true">Schadenstufe</h3>
-        <div class="condition-options">{levels.map(([value, text]) => <label class:list={{ 'damage-level__severe': Number(value) >= 4 }}><input type="radio" name="damage-level" value={value}> {text}</label>)}<p id="damage-level-note" class="damage-level__note">Wird durch GeP Ing. ausgefüllt</p></div>
-    </fieldset>
+  </div>
+  <div id="condition-groups" class="condition-groups">
+    {
+      ZUSTAND_GRUPPEN.map(([key, label, options]) => (
+        <section class="condition-group">
+          <>
+            <h3>{label}</h3>
+            <div class="condition-options">
+              {options.map((option) => (
+                <label>
+                  <input
+                    type="checkbox"
+                    data-condition-group={key}
+                    value={option}
+                  />{" "}
+                  {OPTION_LABELS[option] || option}
+                </label>
+              ))}
+            </div>
+          </>
+        </section>
+      ))
+    }
+  </div>
+  <fieldset
+    class="condition-group damage-level"
+    aria-describedby="damage-level-note"
+  >
+    <legend class="sr-only">Schadenstufe</legend>
+    <h3 aria-hidden="true">Schadenstufe</h3>
+    <div class="condition-options">
+      {
+        levels.map(([value, text]) => (
+          <label class:list={{ "damage-level__severe": Number(value) >= 4 }}>
+            <input type="radio" name="damage-level" value={value} /> {text}
+          </label>
+        ))
+      }<p id="damage-level-note" class="damage-level__note">
+        Wird durch GeP Ing. ausgefüllt
+      </p>
+    </div>
+  </fieldset>
 </section>

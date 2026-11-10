@@ -3,12 +3,12 @@ import { cleanupTrash, openDatabase, settingGet, settingSet } from './db.js';
 import { SketchPad } from './sketch.js';
 import { downloadBlob } from './export.js';
 import { state } from './app/state.js';
-import { dateStamp, setPath, $, $$ } from './app/dom.js';
+import { dateStamp, optional, setPath, $, $$ } from './app/dom.js';
 import {
     askConfirmation, clearError, renderStorageStatus, requestPersistentStorage, resolveConfirmation, runToastAction,
     showError, toast
 } from './app/feedback.js';
-import { applyRoute, navigateUp, refreshData, routeFor, showOverview, showProjects, showTrash } from './app/navigation.js';
+import { applyRoute, navigateUp, routeFor, showOverview, showProjects, showTrash } from './app/navigation.js';
 import {
     activeSteps, adjacentStep, createNextRecord, createRecord, goToStep, markEdited, renderForm, renderStepNavigation,
     saveCurrent, segmentedSelect, setSegmentedValue, updateNumberHint
@@ -29,6 +29,37 @@ import {
     bindOpenGestures, handleShortcut, highlightItem, lastPointerType, openItem, openTarget, renderTheme,
     setTheme
 } from './app/interaction.js';
+
+let updateRegistration = null;
+let updateActivated = false;
+let updateRequested = false;
+
+async function applyAppUpdate() {
+    const button = $('#app-update');
+    if (button.disabled) return;
+    if (document.querySelector('dialog[open]')) { toast('Dialog zuerst abschliessen.'); return; }
+    button.disabled = true;
+    try {
+        await saveCurrent();
+        if (state.dirty) { toast('Änderungen konnten nicht gespeichert werden.'); return; }
+        if (document.querySelector('dialog[open]')) { toast('Dialog zuerst abschliessen.'); return; }
+        if (updateRegistration?.waiting) {
+            updateRequested = true;
+            updateRegistration.waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
+            setTimeout(() => {
+                if (!updateRequested) return;
+                updateRequested = false;
+                button.disabled = false;
+                toast('Update konnte nicht aktiviert werden.');
+            }, 20000);
+            return;
+        }
+        if (updateActivated) { location.reload(); return; }
+        button.hidden = true;
+        toast('Kein Update verfügbar.');
+    } catch (error) { showError(error); }
+    finally { if (!updateRequested) button.disabled = false; }
+}
 
 function bindEvents() {
     document.addEventListener('keydown', handleShortcut);
@@ -65,6 +96,7 @@ function bindEvents() {
             return;
         }
         const action = event.target.closest('[data-action]')?.dataset.action;
+        if (action === 'apply-update') return applyAppUpdate();
         if (action === 'new-record') return createRecord();
         if (action === 'next-record') return createNextRecord();
         if (action === 'new-project') return openProjectDialog(null, false);
@@ -230,7 +262,14 @@ function bindEvents() {
     window.addEventListener('unhandledrejection', event => { event.preventDefault(); showError(event.reason); });
 }
 
-function updateOnlineStatus() { $('#offline-banner').hidden = navigator.onLine; }
+function updateOnlineStatus() {
+    const offline = !navigator.onLine;
+    const indicator = optional('#offline-status');
+    if (indicator) indicator.hidden = !offline;
+    // Auch ohne verfügbare Speicherinformationen soll der Offline-Status sichtbar sein.
+    const status = optional('#storage-status');
+    if (status) status.hidden = !offline && !optional('#storage-text')?.textContent;
+}
 
 // iPad/iOS Safari verschiebt bei eingeblendeter Bildschirmtastatur das Fenster, um ein Feld
 // freizulegen – auch wenn html/body nicht scrollen. Nach dem Schliessen der Tastatur kann die
@@ -267,20 +306,87 @@ async function registerServiceWorker() {
             await Promise.all(registrations.map(registration => registration.unregister()));
             return;
         }
-        // hadController: bei der Erstinstallation löst clients.claim() ebenfalls controllerchange aus – kein Reload.
-        const hadController = Boolean(navigator.serviceWorker.controller);
+        // Bei der Erstinstallation entsteht ebenfalls ein controllerchange; erst ein späterer Wechsel ist ein Update.
+        let hadController = Boolean(navigator.serviceWorker.controller);
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (hadController && !state.dirty && !state.current) location.reload();
+            const wasControlled = hadController;
+            hadController = Boolean(navigator.serviceWorker.controller);
+            if (!wasControlled) return;
+            updateActivated = true;
+            if (updateRequested) {
+                updateRequested = false;
+                if (state.dirty || document.querySelector('dialog[open]')) {
+                    $('#app-update').disabled = false;
+                    toast('Änderungen vor dem Update abschliessen.');
+                    return;
+                }
+                location.reload();
+            } else $('#app-update').hidden = false;
         });
-        await navigator.serviceWorker.register('./service-worker.js');
-    } catch (error) { console.warn('Service Worker konnte nicht registriert werden:', error); }
+        const registration = await navigator.serviceWorker.register('./service-worker.js');
+        updateRegistration = registration;
+        const showWaitingUpdate = () => {
+            if (registration.waiting && navigator.serviceWorker.controller) $('#app-update').hidden = false;
+        };
+        const watchInstalling = () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+                if (worker.state === 'installed' && navigator.serviceWorker.controller) $('#app-update').hidden = false;
+            });
+        };
+        registration.addEventListener('updatefound', watchInstalling);
+        watchInstalling();
+        showWaitingUpdate();
+        let checkingUpdate = false;
+        const checkUpdate = () => {
+            if (!navigator.onLine || !registration.active || registration.waiting || checkingUpdate) return;
+            checkingUpdate = true;
+            registration.update().catch(error => console.warn('Updateprüfung fehlgeschlagen:', error)).finally(() => { checkingUpdate = false; });
+        };
+        window.addEventListener('online', checkUpdate);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+        setInterval(checkUpdate, 60000);
+        checkUpdate();
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+            await new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error('Die Seite wird nicht vom Service Worker kontrolliert.')), 15000);
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (navigator.serviceWorker.controller) { clearTimeout(timer); resolve(); }
+                }, { once: true });
+            });
+        }
+        // Nicht nur die Aktivierung prüfen: Die Startadresse und die tatsächlich eingebundenen
+        // Skripte und Stylesheets müssen im Cache des kontrollierenden Workers vorhanden sein.
+        const urls = [...new Set([
+            registration.scope,
+            new URL('index.html', registration.scope).href,
+            ...[...document.querySelectorAll('script[src], link[rel="stylesheet"]')].map(element => element.src || element.href)
+        ].filter(url => new URL(url).origin === location.origin))];
+        const result = await new Promise((resolve, reject) => {
+            const channel = new MessageChannel();
+            const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Offline-Cache antwortet nicht.')); }, 15000);
+            channel.port1.onmessage = event => { clearTimeout(timer); channel.port1.close(); resolve(event.data); };
+            navigator.serviceWorker.controller.postMessage({ type: 'CHECK_OFFLINE_READY', urls }, [channel.port2]);
+        });
+        if (!Array.isArray(result?.missing) || result.missing.length) throw new Error(result?.error || `Offline-Cache unvollständig: ${(result?.missing || []).join(', ')}`);
+        document.documentElement.dataset.offlineReady = 'true';
+        toast('Offline-Kopie ist bereit.');
+    } catch (error) {
+        document.documentElement.dataset.offlineReady = 'false';
+        console.warn('Offline-Kopie nicht verfügbar:', error);
+        toast('Offline-Kopie nicht verfügbar. Verbindung prüfen und Seite neu laden.');
+    }
 }
 
 async function init() {
     try {
+        document.documentElement.dataset.appStage = 'Lokale Datenbank öffnen';
         await openDatabase();
+        document.documentElement.dataset.appStage = 'Papierkorb bereinigen';
         const removed = await cleanupTrash();
-        await refreshData();
+        document.documentElement.dataset.appStage = 'Einstellungen laden';
         $('#list-sort').value = await settingGet('listSort', 'updatedAt-desc');
         state.backups = await settingGet('backups', {});
         state.sketch = new SketchPad($('#sketch-canvas'), markEdited);
@@ -288,8 +394,10 @@ async function init() {
         bindEvents();
         updateOnlineStatus();
         renderTheme();
-        $('#insecure-banner').hidden = window.isSecureContext !== false;
+        const insecureBanner = optional('#insecure-banner');
+        if (insecureBanner) insecureBanner.hidden = window.isSecureContext !== false;
         renderProjects();
+        document.documentElement.dataset.appStage = 'Startansicht und gespeicherte Daten laden';
         await applyRoute();
         window.addEventListener('popstate', () => applyRoute());
         renderStorageStatus();
@@ -298,7 +406,10 @@ async function init() {
         console.info(`Schachtprotokoll Next ${APP_VERSION} bereit.`);
     } catch (error) { showError(error); }
     // Signal für Tests und Werkzeuge: init ist durch – Oberfläche bedienbar oder Fehlerbanner sichtbar.
-    finally { document.documentElement.dataset.appReady = 'true'; }
+    finally {
+        document.documentElement.dataset.appStage = 'abgeschlossen';
+        document.documentElement.dataset.appReady = 'true';
+    }
 }
 
 init();

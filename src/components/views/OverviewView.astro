@@ -1,56 +1,125 @@
-<section id="overview-view" class="view" hidden aria-labelledby="overview-title">
-    <div class="page-heading">
-        <div class="page-heading__start">
-            <div>
-                <bkw-button variant="ghost" class="breadcrumb-button" data-action="show-projects" icon="arrow-left">Projekte</bkw-button>
-                <h1 id="overview-title">Schachtübersicht</h1>
-                <p id="project-context" class="eyebrow"></p>
-                <p id="overview-summary" class="page-subtitle">0 Schächte</p>
-            </div>
-        </div>
-        <div class="page-actions">
-            <bkw-button variant="secondary" data-action="edit-current-project">Projekt bearbeiten</bkw-button>
-            <bkw-button variant="secondary" id="export-open" data-action="open-export">Exportieren</bkw-button>
-            <bkw-button variant="primary" size="lg" id="new-record-top" data-action="new-record">Schacht erfassen</bkw-button>
-        </div>
+<section id="overview-view" class="view" hidden aria-label="Schachtübersicht">
+  <div class="page-heading">
+    <div class="page-heading__start">
+      <div>
+        <bkw-button
+          variant="ghost"
+          class="breadcrumb-button"
+          data-action="show-projects"
+          icon="arrow-left">Projekte</bkw-button
+        >
+        <p id="project-context" class="eyebrow"></p>
+        <p id="overview-summary" class="page-subtitle">0 Schächte</p>
+      </div>
     </div>
-
-    <bkw-banner id="backup-hint" class="backup-hint" variant="inline" semantic="info" headline="Sicherung fällig" role="status" hidden>
-        <bkw-button slot="link" variant="primary" size="sm" data-export="backup-zip">Jetzt sichern (ZIP)</bkw-button>
-    </bkw-banner>
-
-    <section class="toolbar" aria-label="Suche und Filter">
-        <bkw-search-bar id="filter-search" class="search-field" label="Schacht-Nr. suchen" placeholder="Schacht-Nr. suchen" clear-label="Suche leeren"></bkw-search-bar>
-        <label><span class="sr-only">Sortierung</span><select id="list-sort"><option value="updatedAt-desc">Letzte Änderung – neueste</option><option value="updatedAt-asc">Letzte Änderung – älteste</option><option value="nummer-asc">Schacht-Nummer – aufsteigend</option><option value="nummer-desc">Schacht-Nummer – absteigend</option><option value="gemeinde-asc">Gemeinde – A–Z</option><option value="strasse-asc">Strasse – A–Z</option></select></label>
-        <bkw-button variant="secondary" id="filter-toggle" data-action="toggle-filters">Filter <span id="filter-count" class="count" hidden>0</span></bkw-button>
-        <div id="filter-panel" class="filter-panel" hidden>
-            <label><span>Gemeinde</span><select id="filter-gemeinde"><option value="">Alle Gemeinden</option></select></label>
-            <label><span>Strasse</span><select id="filter-strasse"><option value="">Alle Strassen</option></select></label>
-        </div>
-    </section>
-
-    <!-- Exportieren oben nimmt die Auswahl mit; hier nur, was es nur für eine Auswahl gibt. -->
-    <section id="selection-bar" class="selection-bar" hidden aria-label="Auswahl">
-        <span><strong id="selection-count">0</strong> ausgewählt</span>
-        <bkw-button variant="secondary" data-action="move-selected">Verschieben</bkw-button>
-        <bkw-button variant="ghost" data-action="clear-selection">Auswahl aufheben</bkw-button>
-    </section>
-
-    <div id="records-empty" class="empty-state view-scroll">
-        <h2>Noch keine Schächte erfasst</h2>
-        <bkw-button variant="primary" size="lg" data-action="new-record">Schacht erfassen</bkw-button>
+    <div class="page-actions">
+      <bkw-button variant="secondary" data-action="edit-current-project"
+        >Projekt bearbeiten</bkw-button
+      >
+      <bkw-button variant="secondary" id="export-open" data-action="open-export"
+        >Exportieren</bkw-button
+      >
+      <bkw-button
+        variant="primary"
+        size="lg"
+        id="new-record-top"
+        data-action="new-record">Schacht erfassen</bkw-button
+      >
     </div>
+  </div>
 
-    <div id="records-no-results" class="empty-state view-scroll" hidden>
-        <h2>Keine Treffer</h2>
-        <p>Kein Schacht entspricht der Suche und den aktiven Filtern.</p>
-        <bkw-button variant="primary" data-action="reset-filters">Filter zurücksetzen</bkw-button>
-    </div>
+  <bkw-banner
+    id="backup-hint"
+    class="backup-hint"
+    variant="inline"
+    semantic="info"
+    headline="Sicherung fällig"
+    role="status"
+    hidden
+  >
+    <bkw-button slot="link" variant="primary" size="sm" data-export="backup-zip"
+      >Jetzt sichern (ZIP)</bkw-button
+    >
+  </bkw-banner>
 
-    <div id="records-table-wrap" class="table-card view-scroll" hidden>
-        <table class="records-table">
-            <thead><tr><th class="select-column"><input id="select-all" type="checkbox" aria-label="Alle sichtbaren Schächte auswählen"></th><th>Schacht</th><th>Gemeinde / Strasse</th><th>Letzte Änderung</th><th><span class="sr-only">Aktionen</span></th></tr></thead>
-            <tbody id="records-body"></tbody>
-        </table>
+  <section class="toolbar" aria-label="Suche und Filter">
+    <bkw-search-bar
+      id="filter-search"
+      class="search-field"
+      label="Schacht-Nr. suchen"
+      placeholder="Schacht-Nr. suchen"
+      clear-label="Suche leeren"></bkw-search-bar>
+    <label
+      ><span class="sr-only">Sortierung</span><select id="list-sort"
+        ><option value="updatedAt-desc">Letzte Änderung – neueste</option
+        ><option value="updatedAt-asc">Letzte Änderung – älteste</option><option
+          value="nummer-asc">Schacht-Nummer – aufsteigend</option
+        ><option value="nummer-desc">Schacht-Nummer – absteigend</option><option
+          value="gemeinde-asc">Gemeinde – A–Z</option
+        ><option value="strasse-asc">Strasse – A–Z</option></select
+      ></label
+    >
+    <bkw-button
+      variant="secondary"
+      id="filter-toggle"
+      data-action="toggle-filters"
+      >Filter <span id="filter-count" class="count" hidden>0</span></bkw-button
+    >
+    <div id="filter-panel" class="filter-panel" hidden>
+      <label
+        ><span>Gemeinde</span><select id="filter-gemeinde"
+          ><option value="">Alle Gemeinden</option></select
+        ></label
+      >
+      <label
+        ><span>Strasse</span><select id="filter-strasse"
+          ><option value="">Alle Strassen</option></select
+        ></label
+      >
     </div>
+  </section>
+
+  <!-- Exportieren oben nimmt die Auswahl mit; hier nur, was es nur für eine Auswahl gibt. -->
+  <section id="selection-bar" class="selection-bar" hidden aria-label="Auswahl">
+    <span><strong id="selection-count">0</strong> ausgewählt</span>
+    <bkw-button variant="secondary" data-action="move-selected"
+      >Verschieben</bkw-button
+    >
+    <bkw-button variant="ghost" data-action="clear-selection"
+      >Auswahl aufheben</bkw-button
+    >
+  </section>
+
+  <div id="records-empty" class="empty-state view-scroll">
+    <h2>Noch keine Schächte erfasst</h2>
+    <bkw-button variant="primary" size="lg" data-action="new-record"
+      >Schacht erfassen</bkw-button
+    >
+  </div>
+
+  <div id="records-no-results" class="empty-state view-scroll" hidden>
+    <h2>Keine Treffer</h2>
+    <p>Kein Schacht entspricht der Suche und den aktiven Filtern.</p>
+    <bkw-button variant="primary" data-action="reset-filters"
+      >Filter zurücksetzen</bkw-button
+    >
+  </div>
+
+  <div id="records-table-wrap" class="table-card view-scroll" hidden>
+    <table class="records-table">
+      <thead
+        ><tr
+          ><th class="select-column"
+            ><input
+              id="select-all"
+              type="checkbox"
+              aria-label="Alle sichtbaren Schächte auswählen"
+            /></th
+          ><th>Schacht</th><th>Gemeinde / Strasse</th><th>Letzte Änderung</th
+          ><th><span class="sr-only">Aktionen</span></th></tr
+        ></thead
+      >
+      <tbody id="records-body"></tbody>
+    </table>
+  </div>
 </section>

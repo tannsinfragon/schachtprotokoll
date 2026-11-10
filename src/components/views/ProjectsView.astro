@@ -1,29 +1,75 @@
 ---
-import ThemeSwitch from '../ThemeSwitch.astro';
+import ThemeSwitch from "../ThemeSwitch.astro";
 ---
+
 <section id="projects-view" class="view" aria-labelledby="projects-title">
-    <div class="page-heading">
-        <div class="page-heading__start">
-            <img class="brand-mini" src="./assets/logo/BEN_Infragon_qur.svg" alt="BKW Engineering Infragon" width="114" height="64">
-            <h1 id="projects-title">Projektübersicht</h1>
-        </div>
-        <div class="page-actions">
-            <bkw-button variant="secondary" data-action="show-trash">Papierkorb <span id="trash-count" class="count">0</span></bkw-button>
-            <bkw-button variant="secondary" data-action="import-json">Importieren</bkw-button>
-            <bkw-button variant="primary" id="new-project-top" data-action="new-project">Projekt erstellen</bkw-button>
-            <!-- Wie im Formular: die Darstellung liegt hinter dem Zahnrad. -->
-            <details class="section-settings">
-                <summary class="icon-button" aria-label="Einstellungen" title="Einstellungen"><bkw-icon-ui name="cog" size="md" decorative></bkw-icon-ui></summary>
-                <div class="settings-panel"><div class="settings-group"><span class="settings-group__label">Darstellung</span><ThemeSwitch /></div></div>
-            </details>
-        </div>
+  <div class="page-heading">
+    <div class="page-heading__start">
+      <img
+        class="brand-mini"
+        src="./assets/logo/BEN_Infragon_qur.svg"
+        alt="BKW Engineering Infragon"
+        width="114"
+        height="64"
+      />
+      <h1 id="projects-title">Projektübersicht</h1>
     </div>
-    <bkw-search-bar id="project-search" class="project-search" label="Projekt suchen" placeholder="Projekt suchen" clear-label="Suche leeren"></bkw-search-bar>
-    <div id="projects-empty" class="empty-state view-scroll">
-        <h2>Noch keine Projekte vorhanden</h2>
-        <bkw-button variant="primary" size="lg" data-action="new-project">Projekt erstellen</bkw-button>
+    <div class="page-actions">
+      <bkw-button variant="secondary" data-action="show-trash"
+        >Papierkorb <span id="trash-count" class="count">0</span></bkw-button
+      >
+      <bkw-button variant="secondary" data-action="import-json"
+        >Importieren</bkw-button
+      >
+      <bkw-button
+        variant="primary"
+        id="new-project-top"
+        data-action="new-project">Projekt erstellen</bkw-button
+      >
+      <!-- Wie im Formular: die Darstellung liegt hinter dem Zahnrad. -->
+      <details class="section-settings">
+        <summary
+          class="icon-button"
+          aria-label="Einstellungen"
+          title="Einstellungen"
+          ><bkw-icon-ui name="cog" size="md" decorative></bkw-icon-ui></summary
+        >
+        <div class="settings-panel">
+          <div class="settings-group">
+            <span class="settings-group__label">Darstellung</span><ThemeSwitch
+            />
+          </div>
+        </div>
+      </details>
     </div>
-    <div id="projects-grid" class="projects-grid view-scroll"></div>
-    <!-- Speicherstand unten in der Mitte, damit der Kopf nur Titel und Aktionen trägt. -->
-    <p id="storage-status" class="storage-status" hidden><span id="storage-text"></span><bkw-button variant="ghost" size="sm" id="storage-persist" class="storage-status__action" data-action="persist-storage" title="Ohne dauerhaften Speicher darf der Browser die Daten bei Speichermangel löschen." hidden>Dauerhaft speichern</bkw-button></p>
+  </div>
+  <bkw-search-bar
+    id="project-search"
+    class="project-search"
+    label="Projekt suchen"
+    placeholder="Projekt suchen"
+    clear-label="Suche leeren"></bkw-search-bar>
+  <div id="projects-empty" class="empty-state view-scroll">
+    <h2>Noch keine Projekte vorhanden</h2>
+    <bkw-button variant="primary" size="lg" data-action="new-project"
+      >Projekt erstellen</bkw-button
+    >
+  </div>
+  <div id="projects-grid" class="projects-grid view-scroll"></div>
+  <!-- Speicherstand unten in der Mitte, damit der Kopf nur Titel und Aktionen trägt. -->
+  <p id="storage-status" class="storage-status" hidden>
+    <span id="storage-text"></span><span
+      id="offline-status"
+      class="offline-status"
+      role="status"
+      hidden>Offline</span
+    ><bkw-button
+      variant="ghost"
+      size="sm"
+      id="storage-persist"
+      class="storage-status__action"
+      data-action="persist-storage"
+      title="Ohne dauerhaften Speicher darf der Browser die Daten bei Speichermangel löschen."
+      hidden>Dauerhaft speichern</bkw-button>
+  </p>
 </section>

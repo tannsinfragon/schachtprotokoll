@@ -139,7 +139,7 @@ export function validationHints(record, records = [], projectId = record?.projec
     record.leitungen?.forEach((line, index) => {
         if (!line.richtung) add(`leitungen.${index}.richtung`, `Leitung ${index + 1}: Richtung ist leer.`);
         const depth = Number(String(line.tiefe || '').replace(',', '.'));
-        if (line.tiefe && (!Number.isFinite(depth) || depth < 0 || depth > 30)) add(`leitungen.${index}.tiefe`, `Leitung ${index + 1}: Tiefe ist ausserhalb des erwarteten Bereichs.`);
+        if (line.tiefe && (!Number.isFinite(depth) || depth < 0 || depth > 3000)) add(`leitungen.${index}.tiefe`, `Leitung ${index + 1}: Tiefe ist ausserhalb des erwarteten Bereichs.`);
     });
     // Ausgeblendete Bereiche werden nicht erfasst und erzeugen deshalb auch keinen Hinweis.
     const enabled = section => record.enabledSections?.[section] !== false;

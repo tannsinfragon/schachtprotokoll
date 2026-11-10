@@ -2,7 +2,7 @@
 import { CAMERA_MODE } from '../config.js';
 import { createId } from '../model.js';
 import { state } from './state.js';
-import { $, $$ } from './dom.js';
+import { setOptionalText, $, $$ } from './dom.js';
 import { askConfirmation, removeWithUndo, toast } from './feedback.js';
 import { markEdited } from './form.js';
 
@@ -35,7 +35,11 @@ export function showViewerPhoto(index) {
     state.viewerIndex = (index + photos.length) % photos.length;
     $('#photo-viewer-image').src = state.photoUrls[state.viewerIndex];
     $('#photo-viewer-image').alt = `Foto ${state.viewerIndex + 1}`;
-    $('#photo-viewer-count').textContent = `Foto ${state.viewerIndex + 1} von ${photos.length}`;
+    const label = `Foto ${state.viewerIndex + 1} von ${photos.length}`;
+    if (!setOptionalText('#photo-viewer-count', label)) {
+        $('#photo-viewer').removeAttribute('aria-labelledby');
+        $('#photo-viewer').setAttribute('aria-label', label);
+    }
     $$('.photo-viewer__nav').forEach(button => { button.hidden = photos.length < 2; });
 }
 

@@ -2,8 +2,8 @@
 import { moveProjectToTrash, projectPut, restoreTrashProject } from '../db.js';
 import { backupStatus, createId, newProject, normaliseProject, validationHintsProject } from '../model.js';
 import { state } from './state.js';
-import { escapeHtml, statusTag, $ } from './dom.js';
-import { requestPersistentStorage, toast } from './feedback.js';
+import { escapeHtml, optional, setOptionalText, statusTag, $ } from './dom.js';
+import { requestPersistentStorage, showError, toast } from './feedback.js';
 import { refreshData, view } from './navigation.js';
 import { createRecord, saveCurrent } from './form.js';
 import { FILTER_SELECTS, renderOverview } from './overview.js';
@@ -68,11 +68,11 @@ export async function openProject(id) {
 export function openProjectDialog(project = null, createRecordAfter = false) {
     state.createAfterProjectSave = createRecordAfter;
     const item = project || newProject();
-    $('#project-dialog-title').textContent = project ? 'Projekt bearbeiten' : 'Projekt erstellen';
+    setOptionalText('#project-dialog-title', project ? 'Projekt bearbeiten' : 'Projekt erstellen');
     $('#project-id').value = item.id;
     ['name', 'nummer', 'auftraggeber', 'gemeinde', 'beschreibung', 'startdatum', 'enddatum'].forEach(key => { $(`#project-${key}`).value = item[key] || ''; });
-    $('#project-form-errors').hidden = true;
-    $('#project-form-errors').innerHTML = '';
+    const errors = optional('#project-form-errors');
+    if (errors) { errors.hidden = true; errors.innerHTML = ''; }
     ['name', 'nummer', 'auftraggeber', 'gemeinde', 'beschreibung', 'startdatum', 'enddatum'].forEach(key => $(`#project-${key}`).removeAttribute('aria-invalid'));
     $('#project-dialog').showModal();
 }
@@ -89,8 +89,11 @@ export async function saveProjectForm() {
     });
     const hints = validationHintsProject(project, state.projects, state.projectTrash);
     if (hints.length) {
-        $('#project-form-errors').hidden = false;
-        $('#project-form-errors').innerHTML = hints.map(hint => `<bkw-banner class="review-hint" variant="inline" semantic="warning" headline="${escapeHtml(hint.text)}"></bkw-banner>`).join('');
+        const errors = optional('#project-form-errors');
+        if (errors) {
+            errors.hidden = false;
+            errors.innerHTML = hints.map(hint => `<bkw-banner class="review-hint" variant="inline" semantic="warning" headline="${escapeHtml(hint.text)}"></bkw-banner>`).join('');
+        } else showError(new Error(hints.map(hint => hint.text).join(' ')));
         hints.forEach(hint => $(`#project-${hint.field}`)?.setAttribute('aria-invalid', 'true'));
         return;
     }

@@ -107,6 +107,14 @@
             return new ZipWriter(this.prefix + name, this.files);
         }
 
+        directory(path) {
+            const name = normalizePath(this.prefix + path).replace(/\/+$/, '');
+            if (name && !this.files.some(file => file.name === `${name}/`)) {
+                this.files.push({ name: `${name}/`, data: new Uint8Array(), directory: true });
+            }
+            return this;
+        }
+
         file(path, data) {
             const name = normalizePath(this.prefix + path);
             if (!name || name.endsWith('/')) return this;
@@ -152,6 +160,7 @@
                 writeU32(central, 20, dataBytes.length);
                 writeU32(central, 24, dataBytes.length);
                 writeU16(central, 28, nameBytes.length);
+                if (file.directory) writeU32(central, 38, 0x10);
                 writeU32(central, 42, offset);
                 central.set(nameBytes, 46);
                 centralParts.push(central);

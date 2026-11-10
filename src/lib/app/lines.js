@@ -1,7 +1,7 @@
 // Leitungen: Tabelle und Leitungsdialog.
 import { createId, numberLines } from '../model.js';
 import { state } from './state.js';
-import { escapeHtml, $ } from './dom.js';
+import { escapeHtml, setOptionalText, $ } from './dom.js';
 import { removeWithUndo } from './feedback.js';
 import { markEdited, syncSegmented } from './form.js';
 
@@ -22,8 +22,19 @@ export function renderLines() {
 }
 
 export function openLineDialog(line = null) {
-    $('#line-dialog-title').textContent = line ? 'Leitung bearbeiten' : 'Leitung erfassen';
+    setOptionalText('#line-dialog-title', line ? 'Leitung bearbeiten' : 'Leitung erfassen');
     $('#line-id').value = line?.id || '';
+    const material = $('#line-material');
+    material.querySelector('option[data-previous-material]')?.remove();
+    const previousMaterial = String(line?.material ?? '');
+    if (previousMaterial && ![...material.options].some(option => option.value === previousMaterial)) {
+        // Werte aus älteren Importen dürfen beim Bearbeiten nicht verloren gehen.
+        const option = document.createElement('option');
+        option.value = previousMaterial;
+        option.textContent = previousMaterial;
+        option.dataset.previousMaterial = 'true';
+        material.append(option);
+    }
     ['richtung', 'tiefe', 'profil', 'material', 'nennweite', 'funktion', 'art', 'betrieb', 'hydraulik', 'notiz'].forEach(key => { $(`#line-${key}`).value = line?.[key] || ''; });
     syncSegmented();
     $('#line-dialog').showModal();

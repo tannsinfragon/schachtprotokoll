@@ -8,7 +8,7 @@ import {
     completeZipBlob, downloadBlob, jsonBlob, pdfBlob, projectFilename, recordFilename, separatePdfZipBlob, xlsxBlob
 } from '../export.js';
 import { state } from './state.js';
-import { dateStamp, $ } from './dom.js';
+import { dateStamp, setOptionalText, $ } from './dom.js';
 import { clearError, toast } from './feedback.js';
 import { projectRecords, refreshData, view } from './navigation.js';
 import { renderForm, saveCurrent } from './form.js';
@@ -80,7 +80,7 @@ export function exportRecords(mode) {
 
 export function openExportDialog() {
     const count = exportRecords('').length;
-    $('#export-scope').textContent = `${state.selected.size ? 'Auswahl' : 'Ganzes Projekt'} · ${count} ${count === 1 ? 'Schacht' : 'Schächte'}`;
+    if (!setOptionalText('#export-scope', `${state.selected.size ? 'Auswahl' : 'Ganzes Projekt'} · ${count} ${count === 1 ? 'Schacht' : 'Schächte'}`)) $('#export-dialog').removeAttribute('aria-describedby');
     $('#export-dialog').showModal();
 }
 

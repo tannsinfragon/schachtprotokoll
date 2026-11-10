@@ -5,6 +5,14 @@ export const $ = selector => document.querySelector(selector);
 
 export const $$ = selector => Array.from(document.querySelectorAll(selector));
 
+// Reine Anzeigen dürfen im Markup fehlen; benötigte Bedienelemente bleiben über $ prüfbar.
+export const optional = selector => document.querySelector(selector);
+export function setOptionalText(selector, value) {
+    const element = optional(selector);
+    if (element) element.textContent = value;
+    return element;
+}
+
 export function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
 }

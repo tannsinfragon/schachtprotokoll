@@ -2,7 +2,7 @@
 import { TRASH_RETENTION_DAYS } from '../config.js';
 import { purgeTrashProject, restoreTrashProject, restoreTrashRecord, trashDelete } from '../db.js';
 import { state } from './state.js';
-import { escapeHtml, $ } from './dom.js';
+import { escapeHtml, setOptionalText, $ } from './dom.js';
 import { askConfirmation, showError, toast } from './feedback.js';
 import { refreshData } from './navigation.js';
 
@@ -10,7 +10,7 @@ export function renderTrash() {
     const trashedProjectIds = new Set(state.projectTrash.map(project => project.id));
     const standaloneRecords = state.trash.filter(record => !trashedProjectIds.has(record.projectId));
     const empty = state.trash.length === 0 && state.projectTrash.length === 0;
-    $('#trash-retention').textContent = `${TRASH_RETENTION_DAYS} Tage Aufbewahrung`;
+    setOptionalText('#trash-retention', `${TRASH_RETENTION_DAYS} Tage Aufbewahrung`);
     $('#trash-empty').hidden = !empty;
     $('#trash-projects-section').hidden = state.projectTrash.length === 0;
     $('#trash-records-section').hidden = standaloneRecords.length === 0;

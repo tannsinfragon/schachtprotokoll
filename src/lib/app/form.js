@@ -4,7 +4,7 @@ import { recordPut, settingGet, settingSet } from '../db.js';
 import { newRecord, suggestionsFromRecord, validationHints } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
-import { escapeHtml, formatDateTime, getPath, $, $$ } from './dom.js';
+import { escapeHtml, formatDateTime, getPath, optional, setOptionalText, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
 import { refreshData, scrollToTop, view } from './navigation.js';
 import { openProjectDialog, openRecordProjectDialog } from './projects.js';
@@ -111,12 +111,16 @@ export async function fillForm() {
 export function renderForm() {
     if (!state.current) return;
     const general = state.current.allgemein;
-    $('#form-title').textContent = general.nummer ? `Schacht ${general.nummer}` : 'Schacht ohne Nummer';
+    const title = general.nummer ? `Schacht ${general.nummer}` : 'Schacht ohne Nummer';
+    if (!setOptionalText('#form-title', title)) {
+        $('#form-view').removeAttribute('aria-labelledby');
+        $('#form-view').setAttribute('aria-label', title);
+    }
     // Das Projekt steht im Zurück-Button, darunter nur der Ort des Schachts.
-    $('#form-back-label').textContent = state.currentProject?.name || 'Übersicht';
+    setOptionalText('#form-back-label', state.currentProject?.name || 'Übersicht');
     const location = [general.gemeinde, general.strasse].filter(Boolean).join(' · ');
-    $('#form-location').textContent = location;
-    $('#form-location').hidden = !location;
+    const locationLabel = setOptionalText('#form-location', location);
+    if (locationLabel) locationLabel.hidden = !location;
     renderStepNavigation();
     if (state.currentStep === 8) renderReview();
 }
@@ -148,12 +152,15 @@ export function renderStepNavigation() {
     // Zählung über die aktiven Schritte: Ausgeblendete Bereiche zählen weder für die Position noch für den Fortschritt.
     const index = steps.findIndex(step => step.number === state.currentStep);
     const position = index + 1;
-    $('#step-counter').textContent = `Schritt ${position} von ${steps.length}`;
-    $('#progress-bar').style.width = `${position / steps.length * 100}%`;
-    const track = $('#progress-track');
-    track.setAttribute('aria-valuemax', String(steps.length));
-    track.setAttribute('aria-valuenow', String(position));
-    track.setAttribute('aria-valuetext', `Schritt ${position} von ${steps.length}: ${steps[index].title}`);
+    setOptionalText('#step-counter', `Schritt ${position} von ${steps.length}`);
+    const bar = optional('#progress-bar');
+    if (bar) bar.style.width = `${position / steps.length * 100}%`;
+    const track = optional('#progress-track');
+    if (track) {
+        track.setAttribute('aria-valuemax', String(steps.length));
+        track.setAttribute('aria-valuenow', String(position));
+        track.setAttribute('aria-valuetext', `Schritt ${position} von ${steps.length}: ${steps[index].title}`);
+    }
     const progress = new Map(steps.map(step => [step.number, stepProgress(step)]));
     $('#step-list').innerHTML = steps.map(step => {
         const { text, complete } = progress.get(step.number);
@@ -163,7 +170,8 @@ export function renderStepNavigation() {
         const { text } = progress.get(step.number);
         return `<option value="${step.number}"${step.number === state.currentStep ? ' selected' : ''}>${stepIndex + 1}. ${escapeHtml(step.label)}${text ? ` (${escapeHtml(text)})` : ''}</option>`;
     }).join('');
-    $('#step-position').innerHTML = steps.map(step => `<span class="${step.number === state.currentStep ? 'is-active' : ''}"></span>`).join('');
+    const dots = optional('#step-position');
+    if (dots) dots.innerHTML = steps.map(step => `<span class="${step.number === state.currentStep ? 'is-active' : ''}"></span>`).join('');
     $('#previous-step').disabled = index <= 0;
     // Im letzten Schritt steht die Hauptaktion des Feldablaufs fest in der Navigation statt unter der Zusammenfassung.
     $('#next-step').hidden = index >= steps.length - 1;
@@ -190,12 +198,17 @@ export function adjacentStep(direction) {
     if (target) goToStep(target.number);
 }
 
+function updateSaveStatus(message, status) {
+    const element = setOptionalText('#save-status', message);
+    if (!element) return;
+    element.classList.toggle('save-status--saving', status === 'saving');
+    element.classList.toggle('save-status--error', status === 'error');
+}
+
 export function markEdited() {
     if (!state.current) return;
     state.dirty = true;
-    $('#save-status').textContent = 'Speichert …';
-    $('#save-status').classList.add('save-status--saving');
-    $('#save-status').classList.remove('save-status--error');
+    updateSaveStatus('Speichert …', 'saving');
     clearTimeout(state.autosaveTimer);
     state.autosaveTimer = setTimeout(() => saveCurrent(), 500);
     // Leitungen, Fotos, Zustand und Skizze ändern den Ausfüllstand, ohne über renderForm zu laufen.
@@ -228,13 +241,10 @@ export async function persistCurrent() {
         ]);
         const index = state.records.findIndex(item => item.id === record.id);
         if (index >= 0) state.records[index] = structuredClone(record);
-        $('#save-status').textContent = `Gespeichert ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`;
-        $('#save-status').classList.remove('save-status--saving', 'save-status--error');
+        updateSaveStatus(`Gespeichert ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`, 'saved');
     } catch (error) {
         state.dirty = true;
-        $('#save-status').textContent = 'Nicht gespeichert';
-        $('#save-status').classList.remove('save-status--saving');
-        $('#save-status').classList.add('save-status--error');
+        updateSaveStatus('Nicht gespeichert', 'error');
         showError(error);
     }
 }
@@ -242,8 +252,10 @@ export async function persistCurrent() {
 export function updateNumberHint() {
     if (!state.current) return;
     const hints = validationHints(state.current, state.records).filter(hint => hint.field === 'allgemein.nummer');
-    $('#nummer-hint').textContent = hints.map(hint => hint.text).join(' ');
-    $('#allgemein-nummer')?.setAttribute('aria-invalid', String(hints.length > 0));
+    const hint = setOptionalText('#nummer-hint', hints.map(item => item.text).join(' '));
+    const field = $('#allgemein-nummer');
+    field?.setAttribute('aria-invalid', String(hints.length > 0));
+    if (field && !hint) field.removeAttribute('aria-describedby');
 }
 
 export function renderConditions() {
@@ -272,7 +284,7 @@ export function reviewStepBody(step) {
     const fields = stepFieldValues(step.number);
     const parts = [];
     if (step.id === 'leitungen' && record.leitungen.length) {
-        parts.push(`<ul class="review-lines">${record.leitungen.map(line => `<li><strong>${escapeHtml(line.nr || '–')}</strong> ${escapeHtml([line.richtung, line.tiefe && `${line.tiefe} m`, line.profil, line.material, line.nennweite && `NW ${line.nennweite}`, line.funktion].filter(Boolean).join(' · ') || 'Ohne Angaben')}</li>`).join('')}</ul>`);
+        parts.push(`<ul class="review-lines">${record.leitungen.map(line => `<li><strong>${escapeHtml(line.nr || '–')}</strong> ${escapeHtml([line.richtung, line.tiefe && `${line.tiefe} cm`, line.profil, line.material, line.nennweite && `NW ${line.nennweite}`, line.funktion].filter(Boolean).join(' · ') || 'Ohne Angaben')}</li>`).join('')}</ul>`);
     }
     if (step.id === 'zustand') {
         const groups = record.zustandspruefung?.gruppen || {};
@@ -294,8 +306,10 @@ export function renderReview() {
     if (!state.current) return;
     const steps = activeSteps().filter(step => step.id !== 'kontrolle');
     const hints = validationHints(state.current, state.records);
-    $('#review-meta').textContent = `Zuletzt gespeichert ${formatDateTime(state.current.updatedAt)} · ${steps.length - 1} von 6 Bereichen aktiv`;
+    setOptionalText('#review-meta', `Zuletzt gespeichert ${formatDateTime(state.current.updatedAt)} · ${steps.length - 1} von 6 Bereichen aktiv`);
     // Hinweise ohne Sprung-Button: in den Schritt geht es über die Schrittliste oder «Bearbeiten» in der Karte.
-    $('#review-hints').innerHTML = hints.length ? hints.map(hint => `<bkw-banner class="review-hint" variant="inline" semantic="info" headline="${escapeHtml(hint.text)}"></bkw-banner>`).join('') : '<bkw-banner class="review-hint" variant="inline" semantic="success" headline="Keine Prüfhinweise."></bkw-banner>';
-    $('#review-content').innerHTML = steps.map(step => `<section class="review-card" aria-label="${escapeHtml(step.title)}"><div class="review-card__head"><h3>${escapeHtml(step.title)}</h3><bkw-button variant="ghost" data-go-step="${step.number}">Bearbeiten</bkw-button></div>${reviewStepBody(step)}</section>`).join('');
+    const hintArea = optional('#review-hints');
+    if (hintArea) hintArea.innerHTML = hints.length ? hints.map(hint => `<bkw-banner class="review-hint" variant="inline" semantic="info" headline="${escapeHtml(hint.text)}"></bkw-banner>`).join('') : '<bkw-banner class="review-hint" variant="inline" semantic="success" headline="Keine Prüfhinweise."></bkw-banner>';
+    const content = optional('#review-content');
+    if (content) content.innerHTML = steps.map(step => `<section class="review-card" aria-label="${escapeHtml(step.title)}"><div class="review-card__head"><h3>${escapeHtml(step.title)}</h3><bkw-button variant="ghost" data-go-step="${step.number}">Bearbeiten</bkw-button></div>${reviewStepBody(step)}</section>`).join('');
 }

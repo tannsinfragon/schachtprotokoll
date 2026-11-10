@@ -3,7 +3,7 @@ import { moveRecordsToProject, moveRecordToTrash, restoreTrashRecord } from '../
 import { backupStatus } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
-import { escapeHtml, formatDateTime, $, $$ } from './dom.js';
+import { escapeHtml, formatDateTime, optional, setOptionalText, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
 import { projectRecords, refreshData } from './navigation.js';
 
@@ -63,13 +63,13 @@ export function renderOverview() {
     fillFilterOptions();
     state.filteredRecords = filteredRecords();
     state.selected.forEach(id => { if (!records.some(record => record.id === id)) state.selected.delete(id); });
-    $('#overview-title').textContent = state.currentProject.name;
-    $('#project-context').textContent = [state.currentProject.nummer, state.currentProject.auftraggeber, state.currentProject.gemeinde].filter(Boolean).join(' · ') || 'Projekt';
+    $('#overview-view').setAttribute('aria-label', `Schachtübersicht: ${state.currentProject.name}`);
+    setOptionalText('#project-context', [state.currentProject.nummer, state.currentProject.auftraggeber, state.currentProject.gemeinde].filter(Boolean).join(' · ') || 'Projekt');
     // «x von y» nur bei aktiver Suche oder Filter; sonst die blosse Anzahl.
     const filtered = Boolean(($('#filter-search').value || '').trim() || FILTER_SELECTS.some(selector => $(selector).value));
-    $('#overview-summary').textContent = filtered
+    setOptionalText('#overview-summary', filtered
         ? `${state.filteredRecords.length} von ${records.length} ${records.length === 1 ? 'Schacht' : 'Schächten'}`
-        : `${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'}`;
+        : `${records.length} ${records.length === 1 ? 'Schacht' : 'Schächte'}`);
     $('#records-empty').hidden = records.length > 0;
     $('#records-no-results').hidden = records.length === 0 || state.filteredRecords.length > 0;
     $('#records-table-wrap').hidden = state.filteredRecords.length === 0;
@@ -88,19 +88,20 @@ export function renderOverview() {
 }
 
 export function renderBackupHint() {
+    const hint = optional('#backup-hint');
+    if (!hint) return;
     const projectId = state.currentProject.id;
     const { due, changed, days, lastBackupAt } = backupStatus(projectRecords(projectId), state.backups[projectId] || null);
-    $('#backup-hint').hidden = !due;
+    hint.hidden = !due;
     if (!due) return;
-    const hint = $('#backup-hint');
     hint.headline = lastBackupAt ? `Letztes Backup vor ${days} Tagen` : `Noch kein Backup seit ${days} Tagen`;
     hint.text = `${changed} ${changed === 1 ? 'Schacht' : 'Schächte'} seither geändert. Die Daten liegen nur auf diesem Gerät.`;
 }
 
 export function renderFilterToggle() {
     const active = FILTER_SELECTS.filter(selector => $(selector).value).length;
-    $('#filter-count').textContent = String(active);
-    $('#filter-count').hidden = active === 0;
+    const count = setOptionalText('#filter-count', String(active));
+    if (count) count.hidden = active === 0;
     // bkw-button reicht ARIA-Zustände nur über die Eigenschaft aria an den inneren Button weiter.
     $('#filter-toggle').aria = { 'aria-expanded': String(!$('#filter-panel').hidden) };
 }
@@ -113,7 +114,7 @@ export function resetFilters() {
 
 export function renderSelectionBar() {
     $('#selection-bar').hidden = state.selected.size === 0;
-    $('#selection-count').textContent = String(state.selected.size);
+    setOptionalText('#selection-count', String(state.selected.size));
 }
 
 export function openMoveDialog(ids) {
@@ -122,7 +123,7 @@ export function openMoveDialog(ids) {
     if (!records.length) { toast('Keine Schächte zum Verschieben ausgewählt.'); return; }
     if (!targets.length) { toast('Kein anderes Zielprojekt vorhanden.'); return; }
     state.moveIds = records.map(record => record.id);
-    $('#move-summary').textContent = `${records.length} ${records.length === 1 ? 'Schacht wird' : 'Schächte werden'} verschoben.`;
+    setOptionalText('#move-summary', `${records.length} ${records.length === 1 ? 'Schacht wird' : 'Schächte werden'} verschoben.`);
     $('#move-project').innerHTML = targets.map(project => `<option value="${project.id}">${escapeHtml([project.nummer, project.name].filter(Boolean).join(' · '))}</option>`).join('');
     $('#move-dialog').showModal();
 }

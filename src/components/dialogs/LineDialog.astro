@@ -1,22 +1,85 @@
 ---
-import SegmentedField from '../SegmentedField.astro';
+import SegmentedField from "../SegmentedField.astro";
 ---
+
 <dialog id="line-dialog" class="modal">
-    <form method="dialog" id="line-form" class="modal-card">
-        <div class="modal-heading"><div><bkw-overline>Leitungsdaten</bkw-overline><h2 id="line-dialog-title">Leitung erfassen</h2></div></div>
-        <input id="line-id" type="hidden">
-        <div class="form-grid form-grid--compact">
-            <SegmentedField label="Richtung" id="line-richtung" options={['Einlauf', 'Auslauf', 'Überlauf']} />
-            <label><span>D- Tiefe (m)</span><input id="line-tiefe" type="text" inputmode="decimal" maxlength="8"></label>
-            <SegmentedField label="Profil" id="line-profil" options={['Kreis', ['Offenes Profil', 'Offen', 'Offenes Profil']]} />
-            <label><span>Material</span><select id="line-material"><option value="">–</option><option>Beton</option><option>Steinzeug</option><option>PVC</option><option>PE</option><option>Guss</option><option>Unbekannt</option></select></label>
-            <label><span>Nennweite (mm)</span><input id="line-nennweite" type="text" inputmode="numeric" maxlength="8"></label>
-            <SegmentedField label="Funktion" id="line-funktion" options={[['Hauptleitung', 'Haupt', 'Hauptleitung'], ['Anschlussleitung', 'Anschluss', 'Anschlussleitung'], 'Drainage']} />
-            <SegmentedField label="Art" id="line-art" options={['Freispiegel', 'Druckleitung']} />
-            <SegmentedField label="Betrieb" id="line-betrieb" options={['In Betrieb', 'Ausser Betrieb', 'Unbekannt']} />
-            <SegmentedField label="Hydraulik" id="line-hydraulik" options={['Trocken', 'Teilgefüllt', 'Vollgefüllt']} />
-            <label class="span-2"><span>Notiz</span><textarea id="line-notiz" rows="3" maxlength="500"></textarea></label>
-        </div>
-        <div class="modal-actions"><bkw-button variant="secondary" data-action="close-line-dialog">Abbrechen</bkw-button><bkw-button variant="primary" type="submit" value="default">Leitung speichern</bkw-button></div>
-    </form>
+  <form method="dialog" id="line-form" class="modal-card">
+    <div class="modal-heading">
+      <div><h2 id="line-dialog-title">Leitung erfassen</h2></div>
+    </div>
+    <input id="line-id" type="hidden" />
+    <div class="form-grid form-grid--compact">
+      <SegmentedField
+        label="Richtung"
+        id="line-richtung"
+        options={["Einlauf", "Auslauf", "Überlauf"]}
+      />
+            <SegmentedField
+        label="Medium"
+        id="line-art"
+        options={["MW", "SW", "RW"]}
+      />
+      <label
+        ><span>D- Tiefe (cm)</span><input
+          id="line-tiefe"
+          type="text"
+          inputmode="decimal"
+          maxlength="8"
+        /></label
+      >
+      <SegmentedField
+        label="Profil"
+        id="line-profil"
+        options={["Kreis", ["Offenes Profil", "Offen", "Offenes Profil"]]}
+      />
+      <label
+        ><span>Material</span><select id="line-material">
+          <option value="">–</option>
+          <option value="PE">PE – Polyethylen</option>
+          <option value="PP">PP – Polypropylen</option>
+          <option value="PVC">PVC – Polyvinylchlorid</option>
+          <option value="FZ">FZ – Faserzementrohr</option>
+          <option value="Z">Z – Zementrohr</option>
+          <option value="SBR">SBR – Schleuderbetonrohr</option>
+          <option value="ST">ST – Stahl</option>
+          <option value="Beton">Beton</option>
+          <option value="Andere">Andere</option>
+        </select></label
+      >
+      <label
+        ><span>Nennweite (mm)</span><input
+          id="line-nennweite"
+          type="text"
+          inputmode="numeric"
+          maxlength="8"
+        /></label
+      >
+      <SegmentedField
+        label="Funktion"
+        id="line-funktion"
+        options={["Hauptsammelkanal", "Sammelkanal", "Liegenschaftsentwässerung", "Strassenentwässerung"]}
+      />
+      <SegmentedField
+        label="Betrieb"
+        id="line-betrieb"
+        options={["In Betrieb", "Ausser Betrieb", "Unbekannt"]}
+      />
+      <SegmentedField
+        label="Hydraulik"
+        id="line-hydraulik"
+        options={["Freispiegel", "Druckleitung", "Sickerleitung" ]}
+      />
+      <label class="span-2"
+        ><span>Notiz</span><textarea id="line-notiz" rows="1" maxlength="500"
+        ></textarea></label
+      >
+    </div>
+    <div class="modal-actions">
+      <bkw-button variant="secondary" data-action="close-line-dialog"
+        >Abbrechen</bkw-button
+      ><bkw-button variant="primary" type="submit" value="default"
+        >Leitung speichern</bkw-button
+      >
+    </div>
+  </form>
 </dialog>

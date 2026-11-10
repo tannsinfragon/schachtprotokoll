@@ -1,11 +1,12 @@
 // Rückmeldungen: Toast mit Aktion, Fehlerbanner, Bestätigungsdialog und Speicherstatus.
 import { state } from './state.js';
-import { formatBytes, $ } from './dom.js';
+import { formatBytes, optional, setOptionalText, $ } from './dom.js';
 
 // action: { label, run } für einen Button im Toast («Rückgängig», «Weiteres Foto»). Der Toast bleibt dann
 // länger stehen und nimmt Klicks an; eine neue Meldung ersetzt ihn samt Aktion.
 export function toast(message, { undo = null, action = undo && { label: 'Rückgängig', run: undo } } = {}) {
-    const element = $('#toast');
+    const element = optional('#toast');
+    if (!element) { state.toastAction = null; return; }
     element.textContent = message;
     state.toastAction = action;
     if (action) {
@@ -23,7 +24,7 @@ export function toast(message, { undo = null, action = undo && { label: 'Rückg�
 }
 
 export function hideToast() {
-    $('#toast').classList.remove('is-visible', 'toast--action');
+    optional('#toast')?.classList.remove('is-visible', 'toast--action');
     state.toastAction = null;
 }
 
@@ -66,27 +67,32 @@ export function errorMessage(error) {
 
 export function showError(error) {
     console.error(error);
-    $('#error-message').textContent = `Fehler: ${errorMessage(error)}`;
-    $('#error-banner').hidden = false;
+    const message = `Fehler: ${errorMessage(error)}`;
+    const label = setOptionalText('#error-message', message);
+    const banner = optional('#error-banner');
+    if (label && banner) banner.hidden = false;
+    else toast(message);
 }
 
-export function clearError() { $('#error-banner').hidden = true; }
+export function clearError() { const banner = optional('#error-banner'); if (banner) banner.hidden = true; }
 
 // Ohne dauerhaften Speicher darf der Browser die IndexedDB bei Speicherknappheit ohne Rückfrage
 // leeren. Die Zeile auf der Projektübersicht zeigt deshalb Belegung und Schutzstatus an.
 export async function renderStorageStatus() {
     const storage = navigator.storage;
-    if (!storage?.estimate) return;
+    const status = optional('#storage-status');
+    if (!storage?.estimate || !status) return;
     try {
         const [{ usage = 0, quota = 0 }, persisted] = await Promise.all([storage.estimate(), storage.persisted?.() ?? false]);
         const share = quota ? usage / quota : 0;
         const parts = [`Speicher: ${formatBytes(usage)}`];
         if (share >= 0.8) parts.push(`${Math.round(share * 100)} % voll – bitte exportieren`);
         parts.push(persisted ? 'dauerhaft gesichert' : 'nicht dauerhaft gesichert');
-        $('#storage-text').textContent = parts.join(' · ');
-        $('#storage-status').classList.toggle('storage-status--warning', share >= 0.8 || !persisted);
-        $('#storage-persist').hidden = persisted || !storage.persist;
-        $('#storage-status').hidden = false;
+        setOptionalText('#storage-text', parts.join(' '));
+        status.classList.toggle('storage-status--warning', share >= 0.8 || !persisted);
+        const persist = optional('#storage-persist');
+        if (persist) persist.hidden = persisted || !storage.persist;
+        status.hidden = false;
     } catch (error) { console.warn('Speicherstatus nicht verfügbar:', error); }
 }
 
@@ -105,8 +111,14 @@ export async function requestPersistentStorage({ announce = false } = {}) {
 export function askConfirmation({ title, message, confirmLabel = 'Bestätigen', danger = true } = {}) {
     const dialog = $('#confirm-dialog');
     if (!dialog || dialog.open) return Promise.resolve(false);
-    $('#confirm-dialog-title').textContent = title || 'Aktion bestätigen';
-    $('#confirm-dialog-message').textContent = message || '';
+    const heading = optional('#confirm-dialog-title');
+    const details = optional('#confirm-dialog-message');
+    // Eine Bestätigung ohne lesbaren Text darf keine Aktion auslösen.
+    if (!heading && !details) { showError(new Error('Bestätigungstext fehlt.')); return Promise.resolve(false); }
+    dialog.setAttribute('aria-labelledby', heading ? 'confirm-dialog-title' : 'confirm-dialog-message');
+    if (heading) heading.textContent = title || 'Aktion bestätigen';
+    if (details) details.textContent = heading ? (message || '') : [title || 'Aktion bestätigen', message].filter(Boolean).join(' – ');
+    else if (message) heading.textContent += ` – ${message}`;
     const submit = $('#confirm-dialog-submit');
     submit.textContent = confirmLabel;
     submit.classList.toggle('button--danger', danger);

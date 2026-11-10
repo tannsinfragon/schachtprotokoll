@@ -1,0 +1,12 @@
+# Liefert dist/ per HTTPS aus, damit sich Service Worker, Kamera und Offline-Betrieb auf einem Tablet testen lassen.
+# Zuerst «npm run build» und «docker/zertifikat.sh <LAN-IP>», dann «docker compose -f docker/compose.yaml up».
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "8443:443"
+      - "8080:80"
+    volumes:
+      - ../dist:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro

@@ -103,9 +103,9 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 - [ ] Importkonflikt bricht ohne Teildaten ab.
 - [ ] Frühere Lagewerte erscheinen weder im neuen Datensatz noch in Exportdateien.
 - [ ] PDF-Vorschau und heruntergeladene PDFs enthalten Logo und aktive Bereiche.
-- [ ] XLSX enthält genau eine Zeile pro Schacht.
+- [ ] XLSX enthält im Blatt «Schächte» eine Zeile pro Schacht und zusätzliche Blätter für Leitungen, Zustand, Fotos, Skizzenpunkte, Projekt und Rohdaten.
 - [ ] PDF, XLSX, JSON, ZIP und Dateinamen enthalten Projektname und Projektnummer.
-- [ ] Komplett-ZIP enthält JSON, Originalfotos, Skizze, PDF, XLSX und Manifest.
+- [ ] Komplett-ZIP enthält im Projektordner Manifest und XLSX sowie pro Schacht einen eindeutigen Ordner mit PDF, einzeln importierbarer JSON-Datei und dem Unterordner `Bilder_Skizze`.
 - [ ] Erfolgreicher Export setzt `Exportiert`; spätere Änderung setzt `In Bearbeitung`.
 
 ## Geräte und Offline-Betrieb

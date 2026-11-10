@@ -1,15 +1,56 @@
 ---
-import SegmentedField from '../SegmentedField.astro';
+import SegmentedField from "../SegmentedField.astro";
 ---
+
 <section class="form-step" data-step="2" hidden aria-labelledby="step-title-2">
-    <div class="step-heading"><div><h2 id="step-title-2">Deckel und Zugänglichkeit</h2><p>Abdeckung, Zugang und Baujahr</p></div></div>
-    <div class="form-grid">
-        <SegmentedField label="Form" field="deckel.form" options={['Rund', 'Eckig']} />
-        <SegmentedField label="Durchmesser" field="deckel.durchmesser" options={[['400', '400 mm'], ['600', '600 mm']]} />
-        <label><span>Material</span><select data-field="deckel.material"><option value="">–</option><option>Guss</option><option value="Guss mit Betonfüllung">Guss/Beton</option><option value="Guss mit Betonfüllung (belüftet)">Guss/Beton (belüftet)</option><option>Beton</option><option>Keiner</option></select></label>
-        <SegmentedField label="Verschluss" field="deckel.verschluss" options={['Keiner', 'Verschraubt']} />
-        <SegmentedField label="Oberflächenzulauf" field="deckel.oberflaechenzulauf" options={['Ja', 'Nein']} />
-        <SegmentedField label="Zugänglichkeit" field="deckel.zugaenglichkeit" options={['Zugänglich', 'Unzugänglich']} />
-        <label><span>Baujahr</span><input data-field="deckel.baujahr" type="text" inputmode="numeric" maxlength="4"></label>
-    </div>
+  <div class="step-heading">
+    <div><h2 id="step-title-2">Deckel und Zugänglichkeit</h2></div>
+  </div>
+  <div class="form-grid">
+    <SegmentedField
+      label="Form"
+      field="deckel.form"
+      options={["Rund", "Eckig"]}
+    />
+    <SegmentedField
+      label="Durchmesser"
+      field="deckel.durchmesser"
+      options={[
+        ["400", "400 mm"],
+        ["600", "600 mm"],
+      ]}
+    />
+    <label
+      ><span>Material</span><select data-field="deckel.material"
+        ><option value="">–</option><option>Guss</option><option
+          value="Guss mit Betonfüllung">Guss/Beton</option
+        ><option value="Guss mit Betonfüllung (belüftet)"
+          >Guss/Beton (belüftet)</option
+        ><option>Beton</option><option>Keiner</option></select
+      ></label
+    >
+    <SegmentedField
+      label="Verschluss"
+      field="deckel.verschluss"
+      options={["Keiner", "Verschraubt"]}
+    />
+    <SegmentedField
+      label="Oberflächenzulauf"
+      field="deckel.oberflaechenzulauf"
+      options={["Ja", "Nein"]}
+    />
+    <SegmentedField
+      label="Zugänglichkeit"
+      field="deckel.zugaenglichkeit"
+      options={["Zugänglich", "Unzugänglich"]}
+    />
+    <label
+      ><span>Baujahr</span><input
+        data-field="deckel.baujahr"
+        type="text"
+        inputmode="numeric"
+        maxlength="4"
+      /></label
+    >
+  </div>
 </section>

@@ -16,7 +16,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 }
 const PORT = Number(process.env.PORT || 8788);
 const TIMEOUT = Number(process.env.TIMEOUT || 180000);
-const SEITEN = ['tests/test-runner.html', 'tests/db-tests.html', 'tests/ui-tests.html'];
+const SEITEN = ['tests/test-runner.html', 'tests/db-tests.html', 'tests/ui-tests.html', 'tests/export-tests.html'];
 const TYPES = {
     '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
     '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'
@@ -25,12 +25,19 @@ const CANDIDATES = [
     process.env.BROWSER,
     '/Applications/Firefox.app/Contents/MacOS/firefox',
     '/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox',
-    '/usr/bin/firefox', '/usr/local/bin/firefox', '/snap/bin/firefox'
+    '/usr/bin/firefox', '/usr/local/bin/firefox', '/snap/bin/firefox',
+    'C:\\Program Files\\Mozilla Firefox\\firefox.exe',
+    'C:\\Program Files (x86)\\Mozilla Firefox\\firefox.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge'
 ].filter(Boolean);
 
 const browser = CANDIDATES.find(candidate => fs.existsSync(candidate));
 if (!browser) {
-    console.error('Kein Firefox gefunden. Entweder BROWSER=/pfad/zu/firefox setzen oder die Seiten manuell öffnen:');
+    console.error('Kein Firefox oder Chromium-Browser gefunden. BROWSER auf den Browserpfad setzen oder die Seiten manuell öffnen:');
     console.error(`  python3 -m http.server ${PORT}  und dann ${SEITEN.map(seite => `http://localhost:${PORT}/${seite}`).join(' bzw. ')}`);
     process.exit(2);
 }
@@ -55,17 +62,27 @@ const server = http.createServer((request, response) => {
 
 await new Promise(resolve => server.listen(PORT, resolve));
 console.log(`Testserver auf http://localhost:${PORT} – Browser: ${browser}`);
+const chromium = /chrome|chromium|msedge|microsoft-edge/i.test(path.basename(browser));
 
 let fehler = 0;
 for (const seite of SEITEN) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'schachtprotokoll-test-'));
     const ergebnis = new Promise(resolve => { melden = resolve; });
-    const child = spawn(browser, ['--headless', '-profile', profile, `http://localhost:${PORT}/${seite}`], { stdio: 'ignore' });
+    const args = chromium
+        ? ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-networking', `--user-data-dir=${profile}`, `http://localhost:${PORT}/${seite}`]
+        : ['--headless', '-profile', profile, `http://localhost:${PORT}/${seite}`];
+    const child = spawn(browser, args, { stdio: 'ignore', windowsHide: true });
+    const exited = new Promise(resolve => child.once('close', resolve));
     const timer = setTimeout(() => melden(null), TIMEOUT);
     const ausgabe = await ergebnis;
     clearTimeout(timer);
     child.kill();
-    fs.rmSync(profile, { recursive: true, force: true });
+    let cleanupTimer;
+    await Promise.race([exited, new Promise(resolve => { cleanupTimer = setTimeout(resolve, 5000); })]);
+    clearTimeout(cleanupTimer);
+    if (path.dirname(profile) === os.tmpdir() && path.basename(profile).startsWith('schachtprotokoll-test-')) {
+        await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
+    }
 
     console.log(`\n== ${seite}`);
     if (ausgabe === null) {

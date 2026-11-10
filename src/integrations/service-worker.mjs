@@ -24,12 +24,14 @@ export default function serviceWorker() {
             'astro:build:done': ({ dir, logger }) => {
                 const root = fileURLToPath(dir);
                 const files = listFiles(root).filter(file => file !== 'service-worker.js' && !file.endsWith('.map')).sort();
-                const hash = crypto.createHash('sha256');
+                const template = fs.readFileSync(TEMPLATE, 'utf8');
+                // Auch Änderungen an der Worker-Logik brauchen einen eigenen Cache.
+                const hash = crypto.createHash('sha256').update(template);
                 for (const file of files) hash.update(file).update(fs.readFileSync(path.join(root, file)));
                 const version = hash.digest('hex').slice(0, 12);
                 const urls = list => JSON.stringify(list.map(file => `./${file}`), null, 4).replace(/\n\]$/, '\n]');
                 const shell = ['', ...files.filter(file => !isMedia(file))];
-                const source = fs.readFileSync(TEMPLATE, 'utf8')
+                const source = template
                     .replace('__VERSION__', version)
                     .replace('__SHELL__', urls(shell))
                     .replace('__MEDIA__', urls(files.filter(isMedia)));

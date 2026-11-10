@@ -19,7 +19,7 @@ PWA-Installation, Kamera, Offline-Cache und dauerhafter Speicher benötigen `loc
 
 `index.html?nosw` lädt den gebauten Stand ohne Service Worker und entfernt eine bestehende Registrierung, damit kein veralteter Cache-Stand weiter ausgeliefert wird. `?pdfteilen` erzwingt das Teilen des PDFs statt der Vorschau, wie es Android verwendet.
 
-Der Service Worker liefert `index.html`, JavaScript und CSS immer aus demselben Versionsstand. Die Integration `src/integrations/service-worker.mjs` schreibt ihn beim Build aus `src/sw/service-worker.template.js`: Dateiliste und `VERSION` (Hash über alle Dateien) entstehen automatisch, ein neuer Build mit Änderungen ist eine neue Version. Ein Reload installiert sie, danach lädt sich die App einmal selbst neu – ausser während einer Schacht-Bearbeitung oder mit ungespeicherten Eingaben.
+Der Service Worker liefert `index.html`, JavaScript und CSS aus dem Offline-Cache. Die Integration `src/integrations/service-worker.mjs` schreibt ihn beim Build aus `src/sw/service-worker.template.js`: Dateiliste und `VERSION` (Hash über alle Dateien und die Worker-Vorlage) entstehen automatisch. Erkennt die App online eine neue Version, erscheint «Update installieren». Beim Auslösen werden offene Änderungen zuerst gespeichert und die App neu geladen.
 
 Auf der externen SSD legt macOS zu jeder Datei eine AppleDouble-Datei `._…` an. `npm run dev` und `npm run build` entfernen sie vorher (`scripts/clean-appledouble.mjs`), weil Astro sie sonst als Seiten oder Module lesen würde.
 
@@ -73,9 +73,29 @@ Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backup
 
 - projektbezogene PDF-Vorschau und Einzel- oder Sammel-PDF
 - separates PDF pro Schacht als ZIP
-- XLSX-Übersicht mit einer Zeile pro Schacht
+- XLSX mit Schacht- und Projektangaben sowie separaten Tabellen für Leitungen, Zustand, Fotos, Skizzenpunkte und Rohdaten
 - JSON-Backup inklusive Medien
 - Komplett-ZIP mit JSON, Originalfotos, Skizze, PDF, XLSX und Manifest
+
+Das Komplett-ZIP ist pro Projekt und Schacht aufgebaut:
+
+```text
+Projekt_<Projektnummer>_<Projektname>/
+├── manifest.json
+├── uebersicht.xlsx
+└── Schacht_<Schachtnummer>/
+    ├── Schacht_<Schachtnummer>.pdf
+    ├── schacht.json
+    └── Bilder_Skizze/
+        ├── foto_01.png
+        └── skizze.png
+```
+
+Bei gleichen Dateinamen oder fehlenden Schachtnummern erhalten die Ordner eindeutige Zusätze. `schacht.json` enthält Fotos und Skizze ebenfalls, damit die Datei nach dem Entpacken einzeln importiert werden kann. Durch diese doppelte Ablage wird das ZIP grösser. Der Import erwartet JSON-Dateien; ZIP-Dateien müssen zuerst entpackt werden.
+
+Die Excel-Datei enthält die Tabellenblätter `Schächte`, `Leitungen`, `Zustand`, `Fotos`, `Skizzenpunkte`, `Projekt` und `Rohdaten`. Im Blatt `Schächte` steht weiterhin ein Schacht pro Zeile. Zusätzliche oder sehr lange Textwerte stehen vollständig und bei Bedarf aufgeteilt im Blatt `Rohdaten`. Fotos und Skizzenbilder liegen als Dateien im Komplett-ZIP; Excel enthält dazu Angaben und relative Dateipfade, keine eingebetteten Bilder. Bei einem einzelnen Excel-Export verweisen diese Pfade auf die Struktur eines entsprechend entpackten Komplett-ZIP.
+
+Die Excel-Spalte `RecordID` verbindet Projektnummer und Schachtnummer, zum Beispiel `001_0007`. Fehlt eine der Nummern, bleibt die RecordID leer. Mehrfach vergebene RecordIDs innerhalb des Exports sind im Blatt `Schächte` gekennzeichnet. Bei Änderungen der Nummern ändert sich diese sichtbare Kennung; die interne `Schacht-ID` bleibt für Zuordnung und Wiederherstellung bestehen.
 
 ## Projektstruktur
 
@@ -107,10 +127,15 @@ Der Import erkennt Projekt-Backups von `Schachtprotokoll Next` sowie JSON-Backup
 ```sh
 npm test                          # Build, dann Node- und Browsertests
 node tests/node-tests.mjs         # Modell- und Strukturprüfungen gegen dist/index.html, ohne Browser
-node tests/run-browser-tests.mjs  # Logik-, Datenbank- und Oberflächentests im headless Firefox (braucht dist/)
+node tests/run-browser-tests.mjs  # Logik-, Datenbank-, Oberflächen- und Exporttests im headless Browser (braucht dist/)
+npm run test:update               # Update, Speicherschutz und Offline-Neustart im headless Chromium (braucht dist/)
 ```
 
-Der Browser-Runner startet einen lokalen Webserver und ein Wegwerf-Browserprofil; über `BROWSER=/pfad/zu/firefox` lässt sich der Browser vorgeben. Er liefert die App aus `dist/`, die Testseiten aus `tests/` und die Module roh aus `src/lib/`. Die Browsertests laufen mit Service Worker; er liefert nur die App-Dateien aus seinem Cache. Die Abnahmecheckliste für alles, was sich nicht automatisieren lässt, steht in `tests/ABNAHME.md`.
+Der Browser-Runner startet einen lokalen Webserver und ein Wegwerf-Browserprofil; über `BROWSER=/pfad/zum/browser` lässt sich Firefox oder ein Chromium-Browser vorgeben. Er liefert die App aus `dist/`, die Testseiten aus `tests/` und die Module roh aus `src/lib/`. Die Browsertests laufen mit Service Worker; er liefert nur die App-Dateien aus seinem Cache. Die Abnahmecheckliste für alles, was sich nicht automatisieren lässt, steht in `tests/ABNAHME.md`.
+
+Der Update-Test verwendet ein eigenes Chromium-Profil und einen lokalen Testserver. `CHROMIUM_BROWSER` kann den Pfad zu Chrome, Chromium oder Edge setzen. `npm run test:update -- legacy` prüft zusätzlich den Übergang von einer älteren App-Version.
+
+Reine Text- und Statusanzeigen sind optional: Ihr Entfernen aus dem Markup darf den übrigen Ablauf nicht unterbrechen. Für neue optionale Anzeigen stehen `optional()` und `setOptionalText()` in `src/lib/app/dom.js` bereit. Bedienelemente, Eingabefelder und sicherheitsrelevante Bestätigungen bleiben für ihre jeweilige Funktion erforderlich. `npm run test:update -- optional` prüft den Ablauf mit entfernten Anzeigen.
 
 ## Drittbibliotheken
 

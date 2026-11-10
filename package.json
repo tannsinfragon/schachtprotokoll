@@ -10,7 +10,8 @@
     "prebuild": "npm run clean:appledouble",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "npm run build && node tests/node-tests.mjs && node tests/run-browser-tests.mjs"
+    "test": "npm run build && node tests/node-tests.mjs && node tests/run-browser-tests.mjs",
+    "test:update": "node tests/update-tests.mjs"
   },
   "dependencies": {
     "astro": "^7.4.4"

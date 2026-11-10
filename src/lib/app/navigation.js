@@ -2,7 +2,7 @@
 import { projectsAll, projectTrashAll, recordsAll, trashAll } from '../db.js';
 import { createId, normaliseProject, normaliseRecord } from '../model.js';
 import { state } from './state.js';
-import { $, $$ } from './dom.js';
+import { optional, $, $$ } from './dom.js';
 import { renderStorageStatus } from './feedback.js';
 import { openRecord, saveCurrent } from './form.js';
 import { openProject, renderProjects } from './projects.js';
@@ -17,8 +17,8 @@ export async function refreshData() {
     state.trash = (Array.isArray(trash) ? trash : []).filter(record => record && typeof record === 'object');
     if (state.currentProject) state.currentProject = state.projects.find(project => project.id === state.currentProject.id) || null;
     const trashCount = state.trash.length + state.projectTrash.length;
-    $('#trash-count').textContent = String(trashCount);
-    $('#trash-count').hidden = trashCount === 0;
+    const badge = optional('#trash-count');
+    if (badge) { badge.textContent = String(trashCount); badge.hidden = trashCount === 0; }
 }
 
 export function projectRecords(projectId = state.currentProject?.id) {

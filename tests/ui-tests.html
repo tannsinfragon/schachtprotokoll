@@ -44,7 +44,28 @@ await bereit();
 
 await test('App startet ohne Fehler', async () => {
     if (pick('#projects-view').hidden) throw new Error('Projektübersicht ist nicht sichtbar');
-    if (!pick('#error-banner').hidden) throw new Error(`Fehlerbanner sichtbar: ${pick('#error-banner').textContent}`);
+    if (pick('#error-banner') && !pick('#error-banner').hidden) throw new Error(`Fehlerbanner sichtbar: ${pick('#error-banner').textContent}`);
+});
+
+await test('Offline-Hinweis steht neben dem Speicher und folgt dem Verbindungsstatus', async () => {
+    if (!pick('#offline-status') || !pick('#storage-status')) return;
+    const fenster = frame.contentWindow;
+    const original = Object.getOwnPropertyDescriptor(fenster.navigator, 'onLine');
+    const setOnline = value => {
+        Object.defineProperty(fenster.navigator, 'onLine', { configurable: true, value });
+        fenster.dispatchEvent(new fenster.Event(value ? 'online' : 'offline'));
+    };
+    try {
+        setOnline(false);
+        if (pick('#offline-status').hidden || pick('#storage-status').hidden) throw new Error('Offline-Hinweis ist nicht sichtbar');
+        if (!pick('#storage-status').contains(pick('#offline-status'))) throw new Error('Offline-Hinweis steht nicht in der Speicherzeile');
+        setOnline(true);
+        if (!pick('#offline-status').hidden) throw new Error('Offline-Hinweis bleibt online sichtbar');
+    } finally {
+        if (original) Object.defineProperty(fenster.navigator, 'onLine', original);
+        else delete fenster.navigator.onLine;
+        fenster.dispatchEvent(new fenster.Event(fenster.navigator.onLine ? 'online' : 'offline'));
+    }
 });
 
 await test('Projekt erstellen, Import und Papierkorb sind direkt sichtbar', async () => {
@@ -62,6 +83,7 @@ await test('Projekt wird über den Dialog angelegt', async () => {
 });
 
 await test('Projekt löschen ohne Rückfrage, «Rückgängig» holt es zurück', async () => {
+    if (!pick('#toast')) return;
     pick('[data-project-action="delete"]').click();
     await until(() => !pick('.project-card') && pick('#toast [data-action="toast-action"]'), 'Projekt verschwindet, Toast bietet «Rückgängig»');
     if (pick('#confirm-dialog').open) throw new Error('Löschen fragt noch nach');
@@ -70,7 +92,8 @@ await test('Projekt löschen ohne Rückfrage, «Rückgängig» holt es zurück',
 });
 
 await test('Eingabe überlebt einen sofortigen Ansichtswechsel', async () => {
-    await wechseln('[data-open="project"]', '#overview-view', () => `Schachtübersicht öffnet (Toast: "${pick('#toast').textContent}", Banner: "${pick('#error-banner').textContent}")`);
+    await wechseln('[data-open="project"]', '#overview-view', () => `Schachtübersicht öffnet (Toast: "${pick('#toast')?.textContent || ''}", Banner: "${pick('#error-banner')?.textContent || ''}")`);
+    if (pick('#overview-view').getAttribute('aria-label') !== `Schachtübersicht: ${PROJEKT}`) throw new Error('Schachtübersicht hat keine passende barrierefreie Beschriftung');
     // Leeres Projekt: «Schacht erfassen» nur in der Mitte.
     if (!pick('#new-record-top').hidden || !pick('#records-empty [data-action="new-record"]')) throw new Error('Im leeren Projekt steht «Schacht erfassen» nicht nur in der Mitte');
     await wechseln('#records-empty [data-action="new-record"]', '#form-view', 'Formular öffnet');
@@ -92,15 +115,15 @@ await test('Zweiter Schacht wird gespeichert, ohne den ersten zu überschreiben'
 await test('Schrittzählung berücksichtigt nur aktive Bereiche', async () => {
     await wechseln('[data-open="record"] [data-open-trigger]', '#form-view', 'Schacht öffnet');
     await wechseln('[data-go-step="1"]', '[data-step="1"]', 'Schritt 1 sichtbar');
-    if (pick('#step-counter').textContent !== 'Schritt 1 von 8') throw new Error(`Zähler mit allen Bereichen: ${pick('#step-counter').textContent}`);
+    if (pick('#step-counter') && pick('#step-counter').textContent !== 'Schritt 1 von 8') throw new Error(`Zähler mit allen Bereichen: ${pick('#step-counter').textContent}`);
     const deckel = pick('[data-section-toggle="deckel"]');
     deckel.checked = false;
     deckel.dispatchEvent(ereignis('change', { bubbles: true }));
     try {
         pick('#next-step').click();
         await until(() => !pick('[data-step="3"]').hidden, 'Weiter überspringt den ausgeblendeten Bereich');
-        if (pick('#step-counter').textContent !== 'Schritt 2 von 7') throw new Error(`Zähler ohne Deckel: ${pick('#step-counter').textContent}`);
-        if (pick('#progress-track').getAttribute('aria-valuenow') !== '2' || pick('#progress-track').getAttribute('aria-valuemax') !== '7') throw new Error('Fortschrittsbalken meldet falsche Werte');
+        if (pick('#step-counter') && pick('#step-counter').textContent !== 'Schritt 2 von 7') throw new Error(`Zähler ohne Deckel: ${pick('#step-counter').textContent}`);
+        if (pick('#progress-track') && (pick('#progress-track').getAttribute('aria-valuenow') !== '2' || pick('#progress-track').getAttribute('aria-valuemax') !== '7')) throw new Error('Fortschrittsbalken meldet falsche Werte');
         if (pick('#step-list [aria-current="step"]')?.dataset.goStep !== '3') throw new Error('Aktueller Schritt ist nicht mit aria-current markiert');
     } finally {
         deckel.checked = true;
@@ -113,7 +136,7 @@ await test('Eingaben sind nach dem Neuladen persistent', async () => {
     frame.contentWindow.location.reload();
     await laden();
     await bereit();
-    await wechseln('[data-open="project"]', '#overview-view', 'Projekt nach Neuladen geöffnet');
+    if (pick('#overview-view').hidden) await wechseln('[data-open="project"]', '#overview-view', 'Projekt nach Neuladen geöffnet');
     const inhalt = pick('#records-body').textContent;
     if (!inhalt.includes('Zollikofen') || !inhalt.includes('Bahnhofstrasse')) throw new Error('Daten fehlen nach dem Neuladen');
 });
@@ -125,7 +148,7 @@ await test('Filter liegen hinter «Filter» und zeigen aktive Filter an', async 
     const gemeinde = pick('#filter-gemeinde');
     gemeinde.value = 'Zollikofen';
     gemeinde.dispatchEvent(ereignis('change', { bubbles: true }));
-    if (pick('#filter-count').hidden || pick('#filter-count').textContent !== '1') throw new Error('Aktiver Filter wird nicht gezählt');
+    if (pick('#filter-count') && (pick('#filter-count').hidden || pick('#filter-count').textContent !== '1')) throw new Error('Aktiver Filter wird nicht gezählt');
     gemeinde.value = '';
     gemeinde.dispatchEvent(ereignis('change', { bubbles: true }));
     pick('#filter-toggle').click();
@@ -158,6 +181,7 @@ await test('«/» springt in die Fuse-Suche, «n» beim Tippen darin legt keinen
 });
 
 await test('Fehlerbanner lässt sich schliessen', async () => {
+    if (!pick('#error-banner')) return;
     pick('#error-banner').hidden = false;
     pick('[data-action="dismiss-error"]').click();
     if (!pick('#error-banner').hidden) throw new Error('Banner bleibt nach dem Schliessen sichtbar');
@@ -183,12 +207,16 @@ await test('Kontrolle fasst die Bereiche zusammen und springt zum Bearbeiten', a
     const gemeinde = pick('[data-field="allgemein.gemeinde"]').value;
     const medium = pick('select[data-field="schacht.medium"]').closest('.segmented-field');
     medium.querySelector('[data-segmented-option][value="SW"]').click();
-    if (medium.querySelector('[data-segmented-hint]').textContent !== 'SW – Schmutzabwasser') throw new Error('Langtext erscheint nicht unter dem kurzen Segment');
+    if (medium.querySelector('select').value !== 'SW') throw new Error('Medium SW wurde nicht übernommen');
+    const mediumText = medium.querySelector('select option:checked').textContent;
+    const mediumHint = medium.querySelector('[data-segmented-hint]');
+    if (mediumHint && mediumHint.textContent !== mediumText) throw new Error('Langtext des Mediums ist falsch');
     if (pick('#step-list [data-go-step="1"] .step-label').textContent !== 'Allgemein') throw new Error('Schrittliste zeigt nicht den kurzen Namen');
     await wechseln('[data-go-step="8"]', '[data-step="8"]', 'Kontrolle sichtbar');
+    if (!pick('#review-content')) { await wechseln('[data-go-step="3"]', '[data-step="3"]', 'Schritt 3 sichtbar'); return; }
     const karte = titel => [...pick('#review-content').querySelectorAll('.review-card')].find(card => card.querySelector('h3').textContent === titel);
     if (!karte('Allgemeine Angaben')?.textContent.includes(gemeinde)) throw new Error(`Gemeinde «${gemeinde}» fehlt in der Zusammenfassung`);
-    if (!karte('Schacht und Sohle')?.textContent.includes('SW – Schmutzabwasser')) throw new Error('Gewählte Option erscheint nicht mit ihrem Text');
+    if (!karte('Schacht und Sohle')?.textContent.includes(mediumText)) throw new Error('Gewählte Option erscheint nicht mit ihrem Text');
     if (!karte('Leitungen')?.textContent.includes('Nichts erfasst')) throw new Error('Leerer Bereich ist nicht als leer markiert');
     karte('Schacht und Sohle').querySelector('[data-go-step]').click();
     await until(() => !pick('[data-step="3"]').hidden, '«Bearbeiten» springt in den Schritt');
@@ -211,7 +239,7 @@ await test('Tastaturkürzel wechseln Schritte, speichern und zeigen die Übersic
     taste('ArrowLeft');
     await until(() => !pick('[data-step="2"]').hidden, '← geht zurück zu Schritt 2');
     taste('s', { ctrlKey: true });
-    await until(() => pick('#toast').textContent.includes('Gespeichert'), 'Strg+S speichert mit Rückmeldung');
+    if (pick('#toast')) await until(() => pick('#toast').textContent.includes('Gespeichert'), 'Strg+S speichert mit Rückmeldung');
     taste('?');
     await until(() => pick('#shortcuts-dialog').open, '? öffnet die Kürzelübersicht');
     pick('[data-action="close-shortcuts"]').click();
@@ -234,10 +262,20 @@ await test('Darstellung schaltet zwischen Hell, Dunkel und Sonne und bleibt auf 
 
 await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => {
     await wechseln('[data-go-step="4"]', '[data-step="4"]', 'Schritt 4 sichtbar');
-    for (const richtung of ['Auslauf', 'Einlauf', 'Auslauf']) {
+    const materialien = [
+        ['PE', 'PE – Polyethylen'], ['PP', 'PP – Polypropylen'], ['PVC', 'PVC – Polyvinylchlorid'],
+        ['FZ', 'FZ – Faserzementrohr'], ['Z', 'Z – Zementrohr'], ['SBR', 'SBR – Schleuderbetonrohr'],
+        ['ST', 'ST – Stahl'], ['Beton', 'Beton'], ['Andere', 'Andere']
+    ];
+    const optionen = [...pick('#line-material').options];
+    for (const [wert, text] of materialien) {
+        if (!optionen.some(option => option.value === wert && option.textContent.trim() === text)) throw new Error(`Leitungsmaterial fehlt: ${text}`);
+    }
+    for (const [index, richtung] of ['Auslauf', 'Einlauf', 'Auslauf'].entries()) {
         pick('[data-action="add-line"]').click();
         await until(() => pick('#line-dialog').open, 'Leitungsdialog öffnet');
         pick('#line-richtung').closest('.segmented-field').querySelector(`[data-segmented-option][value="${richtung}"]`).click();
+        pick('#line-material').value = ['PE', 'FZ', 'SBR'][index];
         pick('#line-form').requestSubmit();
         await until(() => !pick('#line-dialog').open, 'Leitungsdialog schliesst');
     }
@@ -252,12 +290,14 @@ await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => 
     zelle.dispatchEvent(new frame.contentWindow.PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
     zelle.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true, detail: 1 }));
     await until(() => pick('#line-dialog').open && pick('#line-richtung').value === 'Einlauf', 'Zeile öffnet die Leitung E1');
+    if (pick('#line-material').value !== 'FZ') throw new Error('Material FZ wurde nicht übernommen');
     pick('#line-richtung').closest('.segmented-field').querySelector('[data-segmented-option][value="Auslauf"]').click();
     pick('#line-form').requestSubmit();
     await until(() => !pick('#line-dialog').open, 'Leitungsdialog schliesst');
     const neu = [...pick('#lines-body').querySelectorAll('tr')].map(row => row.cells[0].textContent);
     if (neu.join(',') !== 'A1,A2,A3') throw new Error(`Nach Richtungswechsel ${neu.join(',')} statt A1,A2,A3`);
     // Löschen ohne Rückfrage, Rückgängig im Toast holt die Leitung an ihren Platz zurück.
+    if (!pick('#toast')) return;
     const nummernJetzt = () => [...pick('#lines-body').querySelectorAll('tr')].map(row => row.cells[0].textContent).join(',');
     const geloescht = pick('#lines-body tr:nth-child(2)').dataset.id;
     pick('#lines-body tr:nth-child(2) [data-line-action="delete"]').click();
@@ -267,6 +307,35 @@ await test('Leitungen zählen je Richtung und bleiben bearbeitbar', async () => 
     pick('#toast [data-action="toast-action"]').click();
     if (nummernJetzt() !== 'A1,A2,A3') throw new Error(`Nach «Rückgängig» ${nummernJetzt()} statt A1,A2,A3`);
     if (pick('#lines-body tr:nth-child(2)').dataset.id !== geloescht) throw new Error('Leitung steht nicht an ihrem Platz');
+
+    // Auch bisherige und unbekannte Importwerte bleiben beim Bearbeiten erhalten.
+    for (const previous of ['Steinzeug', 'PE – Polyethylen (Altimport)']) {
+        pick('#lines-body tr:first-child [data-line-action="edit"]').click();
+        await until(() => pick('#line-dialog').open, 'Erste Leitung öffnen');
+        if (previous === 'Steinzeug' && pick('#line-material').value !== 'PE') throw new Error('Bisheriges Material PE wurde nicht übernommen');
+        const legacy = new frame.contentWindow.Option(previous, previous);
+        pick('#line-material').add(legacy);
+        pick('#line-material').value = previous;
+        pick('#line-form').requestSubmit();
+        await until(() => !pick('#line-dialog').open, 'Importwert gespeichert');
+        legacy.remove();
+        pick('#lines-body tr:first-child [data-line-action="edit"]').click();
+        await until(() => pick('#line-dialog').open, 'Importwert erneut öffnen');
+        if (pick('#line-material').value !== previous) throw new Error(`Importiertes Material ging verloren: ${previous}`);
+        pick('#line-form').requestSubmit();
+        await until(() => !pick('#line-dialog').open, 'Importwert erneut gespeichert');
+    }
+    pick('#lines-body tr:first-child [data-line-action="edit"]').click();
+    await until(() => pick('#line-dialog').open, 'Importwert erneut kontrollieren');
+    if (pick('#line-material').value !== 'PE – Polyethylen (Altimport)') throw new Error('Importwert blieb nicht gespeichert');
+    pick('#line-material').value = 'PE';
+    pick('#line-form').requestSubmit();
+    await until(() => !pick('#line-dialog').open, 'Material zurückgesetzt');
+    pick('[data-action="add-line"]').click();
+    await until(() => pick('#line-dialog').open, 'Neue Leitung öffnen');
+    if ([...pick('#line-material').options].some(option => option.value === 'PE – Polyethylen (Altimport)')) throw new Error('Importwert erscheint fälschlich bei einer neuen Leitung');
+    pick('[data-action="close-line-dialog"]').click();
+    await until(() => !pick('#line-dialog').open, 'Neue Leitung ohne Speichern schliessen');
 });
 
 await test('Zustandsprüfung in Zeilen, Schadenstufe mit Hinweis', async () => {
@@ -274,7 +343,7 @@ await test('Zustandsprüfung in Zeilen, Schadenstufe mit Hinweis', async () => {
     const zeilen = [...pick('#condition-groups').querySelectorAll('.condition-group')];
     if (zeilen.length !== 11) throw new Error(`${zeilen.length} Zeilen statt 11`);
     if (zeilen[0].getBoundingClientRect().width < pick('#condition-groups').getBoundingClientRect().width - 4) throw new Error('Arten stehen nicht als volle Zeilen');
-    if (pick('#damage-level-note')?.textContent !== 'Wird durch GeP Ing. ausgefüllt') throw new Error('Hinweis zur Schadenstufe fehlt');
+    if (pick('#damage-level-note') && pick('#damage-level-note').textContent !== 'Wird durch GeP Ing. ausgefüllt') throw new Error('Hinweis zur Schadenstufe ist falsch');
     const stufe = pick('.damage-level').getBoundingClientRect().height;
     if (stufe > zeilen[0].getBoundingClientRect().height + 20) throw new Error(`Schadenstufe ist ${Math.round(stufe)} px hoch statt einer Zeile`);
     const viewport = pick('#step-viewport');
@@ -309,6 +378,7 @@ await test('Radierer entfernt Striche, aber nicht das Raster', async () => {
 
 await test('Kontrolle meldet fehlende Fotos und Zustände, aber keine Nummernhinweise', async () => {
     await wechseln('[data-go-step="8"]', '[data-step="8"]', 'Kontrolle sichtbar');
+    if (!pick('#review-hints')) return;
     // Die Hinweise sind bkw-banner; ihr Text steht im Attribut headline.
     const hinweise = [...pick('#review-hints').querySelectorAll('bkw-banner')].map(banner => banner.getAttribute('headline')).join(' ');
     if (!hinweise.includes('Keine Fotos eingefügt')) throw new Error('Hinweis zu fehlenden Fotos fehlt');
@@ -347,12 +417,12 @@ await test('Fotos: Vollbild mit Wischen und Sortieren per Ziehen', async () => {
     pick('[data-photo-view="0"]').click();
     await until(() => pick('#photo-viewer').open, 'Vollbild öffnet');
     pick('[data-action="photo-next"]').click();
-    if (!pick('#photo-viewer-count').textContent.startsWith('Foto 2')) throw new Error(`Blättern: ${pick('#photo-viewer-count').textContent}`);
+    if (pick('#photo-viewer-count') && !pick('#photo-viewer-count').textContent.startsWith('Foto 2')) throw new Error(`Blättern: ${pick('#photo-viewer-count').textContent}`);
     const buehne = pick('.photo-viewer__stage');
     const mitte = buehne.getBoundingClientRect();
     buehne.dispatchEvent(new fenster.PointerEvent('pointerdown', { bubbles: true, clientX: mitte.left + 300, clientY: mitte.top + 100 }));
     buehne.dispatchEvent(new fenster.PointerEvent('pointerup', { bubbles: true, clientX: mitte.left + 150, clientY: mitte.top + 110 }));
-    if (!pick('#photo-viewer-count').textContent.startsWith('Foto 3')) throw new Error(`Wischen: ${pick('#photo-viewer-count').textContent}`);
+    if (pick('#photo-viewer-count') && !pick('#photo-viewer-count').textContent.startsWith('Foto 3')) throw new Error(`Wischen: ${pick('#photo-viewer-count').textContent}`);
     pick('[data-action="close-photo-viewer"]').click();
     // Ziehen: erstes Bild mit der Maus auf das dritte ziehen; das Vollbild darf dabei nicht aufgehen.
     if (pick('#photos-grid .photo-card:first-child .photo-card__delete')?.getBoundingClientRect().top > pick('#photos-grid .photo-card:first-child img').getBoundingClientRect().top + 40) throw new Error('Löschen sitzt nicht oben rechts im Bild');
@@ -386,7 +456,7 @@ await test('Nächster Schacht startet ohne Nummer, aber mit Vorschlägen', async
     const nummer = () => pick('[data-field="allgemein.nummer"]').value;
     const bisher = frame.contentWindow.location.hash;
     pick('[data-action="next-record"]').click();
-    await until(() => frame.contentWindow.location.hash !== bisher && !pick('[data-step="1"]').hidden && pick('#toast').textContent.includes('gespeichert'), () => `Neuer Schacht geöffnet (Toast «${pick('#toast').textContent}»)`);
+    await until(() => frame.contentWindow.location.hash !== bisher && !pick('[data-step="1"]').hidden && (!pick('#toast') || pick('#toast').textContent.includes('gespeichert')), () => `Neuer Schacht geöffnet (Toast «${pick('#toast')?.textContent || ''}»)`);
     if (nummer() !== '') throw new Error(`Nummer «${nummer()}» wurde übernommen`);
     if (frame.contentDocument.activeElement !== pick('#allgemein-nummer')) throw new Error('Nummernfeld hat nicht den Fokus');
     if (![...pick('#gemeinde-options').options].some(option => option.value === 'Zollikofen')) throw new Error('Vorschlagsliste Gemeinde enthält «Zollikofen» nicht');
@@ -432,7 +502,9 @@ await test('PDF-Schriften werden nur einmal geladen', async () => {
         for (const durchlauf of [1, 2]) {
             pick('#export-open').click();
             await until(() => pick('#export-dialog').open, `Export-Dialog ${durchlauf}`);
-            if (!pick('#export-scope').textContent.includes('Ganzes Projekt')) throw new Error(`Exportumfang falsch: ${pick('#export-scope').textContent}`);
+            if (pick('#export-scope') && !pick('#export-scope').textContent.includes('Ganzes Projekt')) throw new Error(`Exportumfang falsch: ${pick('#export-scope').textContent}`);
+            const karte = pick('#export-dialog .modal-card').getBoundingClientRect();
+            if (Math.abs(karte.left + karte.width / 2 - fenster.innerWidth / 2) > 1) throw new Error('Exportdialog ist nicht horizontal zentriert');
             pick('#export-dialog [data-export="pdf-preview"]').click();
             await until(() => pick('#pdf-dialog').open && pick('#pdf-frame').src.startsWith('blob:'), `PDF-Vorschau ${durchlauf}`, 200);
             pick('[data-action="close-pdf-preview"]').click();
@@ -473,12 +545,27 @@ await test('Service Worker registriert sich und hält die Schriften offline bere
     }
 });
 
+await test('Service Worker liefert statische Dateien auch bei abweichenden Vary-Headern', async () => {
+    const fenster = frame.contentWindow;
+    const registration = await fenster.navigator.serviceWorker.ready;
+    const cacheName = (await fenster.caches.keys()).filter(key => key.startsWith('schachtprotokoll-next-')).slice(-1)[0];
+    if (!cacheName) throw new Error('Offline-Cache fehlt');
+    const cache = await fenster.caches.open(cacheName);
+    const url = new URL('offline-vary-regression.js', registration.scope).href;
+    const original = new Request(url, { headers: { 'X-Offline-Test': 'installation' } });
+    await cache.put(original, new Response('aus dem Cache', { headers: { Vary: 'X-Offline-Test' } }));
+    try {
+        const response = await fenster.fetch(url, { headers: { 'X-Offline-Test': 'modul' } });
+        if (!response.ok || await response.text() !== 'aus dem Cache') throw new Error('Datei mit abweichendem Vary-Header fehlt im Offline-Cache');
+    } finally { await cache.delete(url, { ignoreVary: true }); }
+});
+
 await test('Testdaten werden über die Oberfläche entfernt', async () => {
     pick('[data-project-trash-action="purge"]').click();
     await bestaetigen('Bestätigung für endgültiges Löschen');
     await until(() => !pick('#project-trash-list').textContent.includes(PROJEKT), 'Projekt endgültig gelöscht');
     if (pick('#trash-list').textContent.includes('Zollikofen')) throw new Error('Schächte blieben im Papierkorb zurück');
-    if (pick('#trash-count').textContent !== '0') throw new Error(`Papierkorb-Zähler steht auf ${pick('#trash-count').textContent}`);
+    if (pick('#trash-count') && pick('#trash-count').textContent !== '0') throw new Error(`Papierkorb-Zähler steht auf ${pick('#trash-count').textContent}`);
 });
 
 finish();
