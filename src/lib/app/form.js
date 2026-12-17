@@ -1,7 +1,7 @@
 // Schacht-Formular: Anlegen, Füllen, Schrittnavigation, Autosave, Zustandsprüfung und Zusammenfassung.
 import { OPTION_LABELS, SECTION_DEFAULTS, STEPS, ZUSTAND_GRUPPEN } from '../config.js';
-import { recordPut, settingGet, settingSet } from '../db.js';
-import { newRecord, suggestionsFromRecord, validationHints } from '../model.js';
+import { recordGet, recordPut, recordSummary, settingGet, settingSet } from '../db.js';
+import { newRecord, normaliseRecord, suggestionsFromRecord, validationHints } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
 import { escapeHtml, formatDateTime, getPath, optional, setOptionalText, $, $$ } from './dom.js';
@@ -45,7 +45,7 @@ export async function createRecord() {
         enabledSections: preset
     });
     await recordPut(record);
-    state.records.push(record);
+    state.records.push(recordSummary(record));
     await openRecord(record.id);
 }
 
@@ -62,9 +62,9 @@ export async function createNextRecord() {
 export async function openRecord(id) {
     await saveCurrent();
     await refreshData();
-    const record = state.records.find(item => item.id === id);
+    const record = await recordGet(id);
     if (!record || record.projectId !== state.currentProject?.id) { toast('Schacht wurde im geöffneten Projekt nicht gefunden.'); return; }
-    state.current = structuredClone(record);
+    state.current = normaliseRecord(record);
     state.currentStep = activeSteps(state.current).some(step => step.number === state.current.currentStep) ? state.current.currentStep : 1;
     state.dirty = false;
     await fillForm();
@@ -240,7 +240,7 @@ export async function persistCurrent() {
             settingSet('suggestions', suggestionsFromRecord(record))
         ]);
         const index = state.records.findIndex(item => item.id === record.id);
-        if (index >= 0) state.records[index] = structuredClone(record);
+        if (index >= 0) state.records[index] = recordSummary(record);
         updateSaveStatus(`Gespeichert ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`, 'saved');
     } catch (error) {
         state.dirty = true;

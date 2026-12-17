@@ -64,6 +64,7 @@
         hide-label>Schliessen</bkw-button>
     </div>
     <div class="export-options">
+      <bkw-button variant="primary" data-export="backup-zip">Projekt-Backup (ZIP)</bkw-button>
       <bkw-button variant="secondary" data-export="zip">ZIP komplett</bkw-button>
       <bkw-button variant="secondary" data-export="json">JSON-Backup</bkw-button>
       <bkw-button variant="secondary" data-export="pdf-preview"
@@ -76,6 +77,18 @@
         >PDF einzeln (ZIP)</bkw-button
       >
       <bkw-button variant="secondary" data-export="xlsx">Excel</bkw-button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="backup-dialog" class="modal" aria-labelledby="backup-title">
+  <div class="modal-card modal-card--small">
+    <h2 id="backup-title">Datensicherung</h2>
+    <p id="backup-progress" role="status" aria-live="polite">Vorbereiten …</p>
+    <div class="modal-actions">
+      <button id="backup-download" type="button" class="button" hidden>Datei speichern</button>
+      <button id="backup-continue" type="button" class="button" hidden>Download gestartet – weiter</button>
+      <button id="backup-cancel" type="button" class="button button--quiet">Abbrechen</button>
     </div>
   </div>
 </dialog>

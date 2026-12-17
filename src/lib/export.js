@@ -67,37 +67,34 @@ async function serialisableRecord(record, includeMedia = true) {
     copy.skizze.image = includeMedia
       ? await blobToDataUrl(record.skizze?.image)
       : null;
-  copy.fotos = includeMedia
-    ? await Promise.all(
-        (record.fotos || []).map(async (photo) => ({
-          id: photo.id,
-          name: photo.name,
-          type: photo.type || photo.blob?.type,
-          order: photo.order,
-          data: await blobToDataUrl(photo.blob),
-        })),
-      )
-    : (record.fotos || []).map((photo) => ({
-        id: photo.id,
-        name: photo.name,
-        type: photo.type || photo.blob?.type,
-        order: photo.order,
-      }));
+  copy.fotos = [];
+  for (const photo of record.fotos || []) {
+    const entry = { id: photo.id, name: photo.name, type: photo.type || photo.blob?.type, order: photo.order };
+    if (includeMedia) entry.data = await blobToDataUrl(photo.blob);
+    copy.fotos.push(entry);
+  }
   return copy;
 }
 
 export async function jsonBlob(project, records, includeMedia = true) {
-  const payload = {
+  const metadata = {
     app: "schachtprotokoll-next",
     app_version: APP_VERSION,
     schema_version: SCHEMA_VERSION,
     exported_at: new Date().toISOString(),
     projects: project ? [structuredClone(project)] : [],
-    records: await Promise.all(
-      records.map((record) => serialisableRecord(record, includeMedia)),
-    ),
   };
-  return new Blob([JSON.stringify(payload, null, 2)], {
+  const prefix = JSON.stringify(metadata);
+  const parts = [prefix.slice(0, -1), ',"records":['];
+  let first = true;
+  for await (const record of records) {
+    const serialised = await serialisableRecord(record, includeMedia);
+    if (!first) parts.push(',');
+    parts.push(new Blob([JSON.stringify(serialised)]));
+    first = false;
+  }
+  parts.push(']}');
+  return new Blob(parts, {
     type: "application/json",
   });
 }

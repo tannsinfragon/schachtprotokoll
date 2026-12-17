@@ -1,5 +1,5 @@
 // Daten laden, Ansichten wechseln und Hash-Routing.
-import { projectsAll, projectTrashAll, recordsAll, trashAll } from '../db.js';
+import { projectsAll, projectTrashAll, recordSummaries } from '../db.js';
 import { createId, normaliseProject, normaliseRecord } from '../model.js';
 import { state } from './state.js';
 import { optional, $, $$ } from './dom.js';
@@ -10,7 +10,7 @@ import { renderOverview } from './overview.js';
 import { renderTrash } from './trash.js';
 
 export async function refreshData() {
-    const [projects, projectTrash, records, trash] = await Promise.all([projectsAll(), projectTrashAll(), recordsAll(), trashAll()]);
+    const [projects, projectTrash, records, trash] = await Promise.all([projectsAll(), projectTrashAll(), recordSummaries(), recordSummaries('trash')]);
     state.projects = (Array.isArray(projects) ? projects : []).map(normaliseProject);
     state.projectTrash = (Array.isArray(projectTrash) ? projectTrash : []).map(item => ({ ...normaliseProject(item), deletedAt: item.deletedAt }));
     state.records = (Array.isArray(records) ? records : []).filter(record => record && typeof record === 'object').map(normaliseRecord);

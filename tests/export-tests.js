@@ -99,10 +99,15 @@ await test('Komplett-ZIP enthält Projektordner, eindeutige Schachtordner und im
         RecordID: 'P-7_A/1', 'RecordID-Hinweis': '', Projekt: 'Testprojekt', Projektnummer: 'P-7', Auftraggeber: 'Gemeinde Bern', Gemeinde: 'Bern', Strasse: 'Hauptweg', 'Schacht-Nummer': 'A/1', Parzelle: '0012', Aufnahmedatum: '2026-10-15', Visum: 'AB', Bemerkungen: 'Allgemeine Bemerkung',
         'Deckel Form': 'Rund', 'Deckel Durchmesser (mm)': '600', 'Deckel Material': 'Guss', 'Deckel Verschluss': 'Verschraubt', 'Deckel Oberflächenzulauf': 'Ja', 'Deckel Zugänglichkeit': 'Zugänglich', 'Deckel Baujahr': '1985',
         'Schacht Typ': 'Kontrollschacht', 'Schacht Medium': 'SW', 'Schacht Material': 'Beton', 'Schacht Dimension': '800', 'Schacht Sohle D- (cm)': '120', 'Schacht Einstieg': 'Leiter', 'Schacht Einstieghilfe': 'Vorhanden', 'Schacht Eigentümer': 'Gemeinde', 'Schacht Baujahr': '1980', Zustand: 'Leichte Mängel',
-        Schadenstufe: '4', 'Prüfung Schacht': 'überdeckt', 'Prüfung Schachtdeckel': 'verschraubt, defekt', 'Bereich Deckel aktiv': false, 'Skizze Beschreibung': 'Skizzenbeschreibung', 'Skizze Raster': false, 'Skizze Striche': 2, 'Skizze Bild vorhanden': true,
-        'Skizze Pfad im Komplett-ZIP': `${folders[0]}/Bilder_Skizze/skizze.png`
+        Schadenstufe: '4', 'Prüfung Schacht': 'überdeckt', 'Prüfung Schachtdeckel': 'verschraubt, defekt'
     };
     for (const [key, expectedValue] of Object.entries(expected)) if (shaft?.[key] !== expectedValue) throw new Error(`Excel-Feld ${key}: ${shaft?.[key]} statt ${expectedValue}`);
+    // Bereichsschalter und Skizzenangaben sind in der festgelegten Excel-Struktur bewusst ausgeschlossen.
+    const excludedColumns = [
+        ...['Deckel', 'Schacht', 'Leitungen', 'Zustand', 'Skizze', 'Fotos'].map(label => `Bereich ${label} aktiv`),
+        'Skizze Beschreibung', 'Skizze Raster', 'Skizze Striche', 'Skizze Bild vorhanden', 'Skizze Pfad im Komplett-ZIP'
+    ];
+    for (const key of excludedColumns) if (Object.hasOwn(shaft, key)) throw new Error(`Bewusst ausgeschlossenes Excel-Feld vorhanden: ${key}`);
     const lineRows = sheetRows('Leitungen');
     const line = lineRows[0];
     const expectedLine = { RecordID: 'P-7_A/1', 'Schacht-ID': records[0].id, 'Leitung-ID': 'leitung-1', Leitungsnummer: 'E1', Richtung: 'Einlauf', 'D- Tiefe (cm)': '1,25', Profil: 'Kreis', Material: 'PVC', 'Nennweite (mm)': '200', Funktion: 'Hauptleitung', Art: 'Freispiegel', Betrieb: 'In Betrieb', Hydraulik: 'Teilgefüllt', Notiz: '=SUM(1,1)' };
@@ -123,6 +128,10 @@ await test('Komplett-ZIP enthält Projektordner, eindeutige Schachtordner und im
 
     const payload = JSON.parse(decoder.decode(entries.get(`${root}/${folders[0]}/schacht.json`)));
     if (payload.projects[0].id !== project.id || payload.records[0].id !== records[0].id) throw new Error('Projekt- oder Schachtzuordnung fehlt in JSON');
+    // Die in Excel ausgelassenen Angaben müssen im Backup vollständig erhalten bleiben.
+    const saved = payload.records[0];
+    if (JSON.stringify(saved.enabledSections) !== JSON.stringify(records[0].enabledSections)) throw new Error('Bereichsschalter fehlen im JSON-Backup');
+    if (saved.skizze.description !== records[0].skizze.description || saved.skizze.grid !== records[0].skizze.grid || JSON.stringify(saved.skizze.strokes) !== JSON.stringify(records[0].skizze.strokes)) throw new Error('Bearbeitbare Skizzenangaben fehlen im JSON-Backup');
     const restored = await importNextRecord(payload.records[0], { preserveId: true });
     if (restored.fotos.length !== 2 || !await sameBytes(restored.fotos[0].blob, new Uint8Array(await photo.arrayBuffer())) || !await sameBytes(restored.fotos[1].blob, new Uint8Array(await secondPhoto.arrayBuffer()))) throw new Error('Fotos können aus Schacht-JSON nicht wiederhergestellt werden');
     if (!restored.skizze.image || !await sameBytes(restored.skizze.image, new Uint8Array(await sketch.arrayBuffer()))) throw new Error('Skizze kann aus Schacht-JSON nicht wiederhergestellt werden');

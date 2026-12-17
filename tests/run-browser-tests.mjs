@@ -15,8 +15,10 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     process.exit(2);
 }
 const PORT = Number(process.env.PORT || 8788);
-const TIMEOUT = Number(process.env.TIMEOUT || 180000);
-const SEITEN = ['tests/test-runner.html', 'tests/db-tests.html', 'tests/ui-tests.html', 'tests/export-tests.html'];
+const STRESS = process.argv.includes('--backup-stress');
+const TIMEOUT = Number(process.env.TIMEOUT || (STRESS ? 900000 : 180000));
+const FAIL_FAST = process.argv.includes('--fail-fast');
+const SEITEN = STRESS ? ['tests/backup-stress.html?isolated=1'] : ['tests/test-runner.html', 'tests/db-tests.html', 'tests/ui-tests.html', 'tests/export-tests.html', 'tests/backup-tests.html'];
 const TYPES = {
     '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
     '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'
@@ -44,6 +46,23 @@ if (!browser) {
 
 let melden = () => {};
 const server = http.createServer((request, response) => {
+    if (STRESS && request.method === 'POST' && ['/tests/progress', '/tests/benchmark'].includes(request.url)) {
+        let body = '';
+        request.on('data', chunk => { body += chunk; });
+        request.on('end', () => {
+            try {
+                const value = JSON.parse(body);
+                if (request.url === '/tests/progress') console.log('Grössentest:', JSON.stringify(value));
+                else {
+                    const folder = path.join(ROOT, 'tests', 'results');
+                    fs.mkdirSync(folder, { recursive: true });
+                    fs.writeFileSync(path.join(folder, 'backup-stress.json'), JSON.stringify(value, null, 2) + '\n');
+                }
+                response.writeHead(204).end();
+            } catch { response.writeHead(400).end(); }
+        });
+        return;
+    }
     if (request.method === 'POST' && request.url === '/tests/result') {
         let body = '';
         request.on('data', chunk => { body += chunk; });
@@ -67,31 +86,55 @@ const chromium = /chrome|chromium|msedge|microsoft-edge/i.test(path.basename(bro
 let fehler = 0;
 for (const seite of SEITEN) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'schachtprotokoll-test-'));
-    const ergebnis = new Promise(resolve => { melden = resolve; });
+    const logFile = path.join(profile, 'browser-stderr.log');
+    let abschliessen;
+    const ergebnis = new Promise(resolve => { melden = abschliessen = resolve; });
     const args = chromium
-        ? ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-networking', `--user-data-dir=${profile}`, `http://localhost:${PORT}/${seite}`]
+        ? ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-networking', ...(STRESS ? ['--enable-precise-memory-info', '--js-flags=--expose-gc'] : []), `--user-data-dir=${profile}`, `http://localhost:${PORT}/${seite}`]
         : ['--headless', '-profile', profile, `http://localhost:${PORT}/${seite}`];
-    const child = spawn(browser, args, { stdio: 'ignore', windowsHide: true });
-    const exited = new Promise(resolve => child.once('close', resolve));
-    const timer = setTimeout(() => melden(null), TIMEOUT);
+    let child;
+    let exited = Promise.resolve();
+    const logHandle = fs.openSync(logFile, 'w');
+    try {
+        child = spawn(browser, args, { stdio: ['ignore', 'ignore', logHandle], windowsHide: true });
+        exited = new Promise(resolve => {
+            child.once('error', error => {
+                abschliessen({ startError: `${error.code || error.name}: ${error.message}` });
+            });
+            child.once('close', (code, signal) => {
+                abschliessen({ code, signal });
+                resolve();
+            });
+        });
+    } catch (error) {
+        abschliessen({ startError: `${error.code || error.name}: ${error.message}` });
+    } finally {
+        fs.closeSync(logHandle);
+    }
+    const timer = setTimeout(() => abschliessen(null), TIMEOUT);
     const ausgabe = await ergebnis;
     clearTimeout(timer);
-    child.kill();
+    if (child?.pid && child.exitCode === null && child.signalCode === null) child.kill();
     let cleanupTimer;
     await Promise.race([exited, new Promise(resolve => { cleanupTimer = setTimeout(resolve, 5000); })]);
     clearTimeout(cleanupTimer);
-    if (path.dirname(profile) === os.tmpdir() && path.basename(profile).startsWith('schachtprotokoll-test-')) {
+    const diagnostics = fs.readFileSync(logFile, 'utf8').trim().slice(-8000);
+    if (path.dirname(path.resolve(profile)) === path.resolve(os.tmpdir()) && path.basename(profile).startsWith('schachtprotokoll-test-')) {
         await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
     }
 
     console.log(`\n== ${seite}`);
-    if (ausgabe === null) {
-        console.error(`Zeitüberschreitung nach ${TIMEOUT} ms – keine Ergebnisse empfangen.`);
+    if (typeof ausgabe !== 'string') {
+        if (ausgabe === null) console.error(`Zeitüberschreitung nach ${TIMEOUT} ms – keine Ergebnisse empfangen.`);
+        else if (ausgabe.startError) console.error(`Browser konnte nicht gestartet werden: ${ausgabe.startError}`);
+        else console.error(`Browser wurde vor dem Testergebnis beendet (Exit-Code: ${ausgabe.code}, Signal: ${ausgabe.signal || 'keines'}).`);
+        if (diagnostics) console.error(diagnostics);
         fehler += 1;
-        continue;
+        break;
     }
     console.log(ausgabe);
     fehler += ausgabe.split('\n').filter(zeile => zeile.startsWith('FEHLER')).length;
+    if (FAIL_FAST && fehler) break;
 }
 
 server.close();

@@ -1,5 +1,6 @@
 import { DB_NAME, DB_OPEN_TIMEOUT_MS, DB_VERSION, SCHEMA_VERSION, TRASH_RETENTION_DAYS } from './config.js';
 import { createId } from './model.js';
+import { LOCK_KEY, RETENTION_KEY } from './backup/constants.js';
 
 let connection;
 
@@ -99,16 +100,32 @@ export function openDatabase() {
     return connection;
 }
 
+export function dataTransaction(db, names, mode = 'readwrite', token = null) {
+    const stores = [...new Set([...(Array.isArray(names) ? names : [names]), 'settings'])];
+    const tx = db.transaction(stores, mode);
+    const check = tx.objectStore('settings').get(LOCK_KEY);
+    check.onsuccess = () => {
+        const lock = check.result?.value;
+        const wrongOwner = lock && lock.token !== token;
+        const changing = lock && ['applying', 'rollback'].includes(lock.phase);
+        if ((mode === 'readwrite' && wrongOwner) || (mode === 'readonly' && wrongOwner && changing) || (token && (!lock || lock.token !== token))) {
+            tx.transferError = new Error('Eine Datensicherung oder Wiederherstellung läuft in einem anderen Fenster. Bitte den Vorgang zuerst abschliessen.');
+            tx.abort();
+        }
+    };
+    return tx;
+}
+
 async function request(storeName, mode, operation) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const transaction = db.transaction(storeName, mode);
+        const transaction = dataTransaction(db, storeName, mode);
         const store = transaction.objectStore(storeName);
         let result;
         try { result = operation(store); } catch (error) { reject(error); return; }
         transaction.oncomplete = () => resolve(result?.result ?? result);
-        transaction.onerror = () => reject(transaction.error || result?.error);
-        transaction.onabort = () => reject(transaction.error || new Error('Datenbankvorgang abgebrochen.'));
+        transaction.onerror = () => reject(transaction.transferError || transaction.error || result?.error);
+        transaction.onabort = () => reject(transaction.transferError || transaction.error || new Error('Datenbankvorgang abgebrochen.'));
     });
 }
 
@@ -125,19 +142,19 @@ export const projectTrashDelete = id => request('projectTrash', 'readwrite', sto
 export async function recordsPutMany(records) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction('records', 'readwrite');
+        const tx = dataTransaction(db, 'records');
         const store = tx.objectStore('records');
         records.forEach(record => store.put(record));
         tx.oncomplete = () => resolve(records.length);
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error || new Error('Speichern abgebrochen.'));
+        tx.onerror = () => reject(tx.transferError || tx.error);
+        tx.onabort = () => reject(tx.transferError || tx.error || new Error('Speichern abgebrochen.'));
     });
 }
 
 export async function importProjectData(projects, records) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(['projects', 'projectTrash', 'records', 'trash'], 'readwrite');
+        const tx = dataTransaction(db, ['projects', 'projectTrash', 'records', 'trash']);
         const projectStore = tx.objectStore('projects');
         const projectTrash = tx.objectStore('projectTrash');
         const recordStore = tx.objectStore('records');
@@ -145,15 +162,15 @@ export async function importProjectData(projects, records) {
         projects.forEach(project => { projectStore.put(project); projectTrash.delete(project.id); });
         records.forEach(record => { recordStore.put(record); recordTrash.delete(record.id); });
         tx.oncomplete = () => resolve({ projects: projects.length, records: records.length });
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error || new Error('Import abgebrochen.'));
+        tx.onerror = () => reject(tx.transferError || tx.error);
+        tx.onabort = () => reject(tx.transferError || tx.error || new Error('Import abgebrochen.'));
     });
 }
 
 export async function moveRecordsToProject(ids, projectId) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(['records', 'projects'], 'readwrite');
+        const tx = dataTransaction(db, ['records', 'projects']);
         const records = tx.objectStore('records');
         const projects = tx.objectStore('projects');
         let failed = false;
@@ -171,15 +188,15 @@ export async function moveRecordsToProject(ids, projectId) {
             projects.put({ ...projectRequest.result, updatedAt: timestamp });
         };
         tx.oncomplete = () => resolve(ids.length);
-        tx.onerror = () => { if (!failed) reject(tx.error); };
-        tx.onabort = () => reject(new Error(failed ? 'Ein Schacht oder das Zielprojekt wurde nicht gefunden.' : 'Verschieben abgebrochen.'));
+        tx.onerror = () => { if (!failed) reject(tx.transferError || tx.error); };
+        tx.onabort = () => reject(tx.transferError || new Error(failed ? 'Ein Schacht oder das Zielprojekt wurde nicht gefunden.' : 'Verschieben abgebrochen.'));
     });
 }
 
 export async function moveRecordToTrash(id) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(['records', 'trash'], 'readwrite');
+        const tx = dataTransaction(db, ['records', 'trash']);
         const records = tx.objectStore('records');
         const trash = tx.objectStore('trash');
         const get = records.get(id);
@@ -190,8 +207,8 @@ export async function moveRecordToTrash(id) {
             records.delete(id);
         };
         tx.oncomplete = () => resolve(Boolean(get.result));
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error || new Error('Löschen abgebrochen.'));
+        tx.onerror = () => reject(tx.transferError || tx.error);
+        tx.onabort = () => reject(tx.transferError || tx.error || new Error('Löschen abgebrochen.'));
     });
 }
 
@@ -201,7 +218,7 @@ export const trashDelete = id => request('trash', 'readwrite', store => store.de
 export async function restoreTrashRecord(id) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(['records', 'trash', 'projects'], 'readwrite');
+        const tx = dataTransaction(db, ['records', 'trash', 'projects']);
         const records = tx.objectStore('records');
         const trash = tx.objectStore('trash');
         const projects = tx.objectStore('projects');
@@ -218,15 +235,15 @@ export async function restoreTrashRecord(id) {
             };
         };
         tx.oncomplete = () => resolve(Boolean(get.result));
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(new Error('Das zugehörige Projekt ist nicht verfügbar.'));
+        tx.onerror = () => reject(tx.transferError || tx.error);
+        tx.onabort = () => reject(tx.transferError || new Error('Das zugehörige Projekt ist nicht verfügbar.'));
     });
 }
 
 export async function moveProjectToTrash(id) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(['projects', 'projectTrash', 'records', 'trash'], 'readwrite');
+        const tx = dataTransaction(db, ['projects', 'projectTrash', 'records', 'trash']);
         const projects = tx.objectStore('projects');
         const destination = tx.objectStore('projectTrash');
         const records = tx.objectStore('records');
@@ -256,15 +273,15 @@ export async function moveProjectToTrash(id) {
             projects.delete(id);
         };
         tx.oncomplete = () => resolve(Boolean(get.result));
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(new Error('Projekt konnte nicht in den Papierkorb verschoben werden.'));
+        tx.onerror = () => reject(tx.transferError || tx.error);
+        tx.onabort = () => reject(tx.transferError || new Error('Projekt konnte nicht in den Papierkorb verschoben werden.'));
     });
 }
 
 export async function restoreTrashProject(id) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(['projects', 'projectTrash', 'records', 'trash'], 'readwrite');
+        const tx = dataTransaction(db, ['projects', 'projectTrash', 'records', 'trash']);
         const projects = tx.objectStore('projects');
         const trash = tx.objectStore('projectTrash');
         const records = tx.objectStore('records');
@@ -293,15 +310,15 @@ export async function restoreTrashProject(id) {
             trash.delete(id);
         };
         tx.oncomplete = () => resolve(Boolean(get.result));
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(new Error('Projekt konnte nicht wiederhergestellt werden.'));
+        tx.onerror = () => reject(tx.transferError || tx.error);
+        tx.onabort = () => reject(tx.transferError || new Error('Projekt konnte nicht wiederhergestellt werden.'));
     });
 }
 
 export async function purgeTrashProject(id) {
     const db = await openDatabase();
     return new Promise((resolve, reject) => {
-        const tx = db.transaction(['projects', 'projectTrash', 'records', 'trash'], 'readwrite');
+        const tx = dataTransaction(db, ['projects', 'projectTrash', 'records', 'trash']);
         const projects = tx.objectStore('projects');
         const projectTrash = tx.objectStore('projectTrash');
         const records = tx.objectStore('records');
@@ -323,21 +340,21 @@ export async function purgeTrashProject(id) {
             projects.delete(id);
         };
         tx.oncomplete = () => resolve(Boolean(get.result));
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(new Error('Projekt konnte nicht endgültig gelöscht werden.'));
+        tx.onerror = () => reject(tx.transferError || tx.error);
+        tx.onabort = () => reject(tx.transferError || new Error('Projekt konnte nicht endgültig gelöscht werden.'));
     });
 }
 
 export async function cleanupTrash() {
-    const [records, projects] = await Promise.all([trashAll(), projectTrashAll()]);
+    const records = await recordSummaries('trash');
+    const projects = await projectTrashAll();
+    const retention = await settingGet(RETENTION_KEY, {});
     const limit = Date.now() - TRASH_RETENTION_DAYS * 86400000;
-    const expiredProjects = projects.filter(item => Date.parse(item.deletedAt) < limit);
+    const expiredProjects = projects.filter(item => Date.parse(item.deletedAt) < limit && !(retention[`projectTrash/${item.id}`] > Date.now()));
     const expiredProjectIds = new Set(expiredProjects.map(item => item.id));
-    const expiredRecords = records.filter(item => Date.parse(item.deletedAt) < limit && !expiredProjectIds.has(item.projectId));
-    await Promise.all([
-        ...expiredRecords.map(item => trashDelete(item.id)),
-        ...expiredProjects.map(item => purgeTrashProject(item.id))
-    ]);
+    const expiredRecords = records.filter(item => Date.parse(item.deletedAt) < limit && !expiredProjectIds.has(item.projectId) && !(retention[`trash/${item.id}`] > Date.now()));
+    for (const item of expiredRecords) await trashDelete(item.id);
+    for (const item of expiredProjects) await purgeTrashProject(item.id);
     return expiredRecords.length + expiredProjects.length;
 }
 
@@ -347,3 +364,34 @@ export async function settingGet(key, fallback = null) {
 }
 
 export const settingSet = (key, value) => request('settings', 'readwrite', store => store.put({ key, value }));
+
+export async function* iterateStore(name, { projectId = null, token = null } = {}) {
+    const db = await openDatabase();
+    let previous;
+    while (true) {
+        const row = await new Promise((resolve, reject) => {
+            const tx = dataTransaction(db, name, 'readonly', token);
+            const query = tx.objectStore(name).openCursor(previous === undefined ? null : IDBKeyRange.lowerBound(previous, true));
+            let result = null;
+            query.onsuccess = () => { const cursor = query.result; if (cursor) result = { key: cursor.primaryKey, value: cursor.value }; };
+            tx.oncomplete = () => resolve(result);
+            tx.onabort = tx.onerror = () => reject(tx.transferError || tx.error || query.error);
+        });
+        if (!row) return;
+        previous = row.key;
+        if (!projectId || row.value.projectId === projectId || (['projects', 'projectTrash'].includes(name) && row.value.id === projectId)) yield row.value;
+    }
+}
+
+export function recordSummary(record) {
+    const { id, projectId, createdAt, updatedAt, deletedAt, projectDeleteState, projectDeletePreviousDeletedAt } = record;
+    return { id, projectId, createdAt, updatedAt, deletedAt, projectDeleteState, projectDeletePreviousDeletedAt,
+        allgemein: structuredClone(record.allgemein || {}),
+        fotos: (record.fotos || []).map(({ blob, data, ...photo }) => photo) };
+}
+
+export async function recordSummaries(name = 'records') {
+    const result = [];
+    for await (const record of iterateStore(name)) result.push(recordSummary(record));
+    return result;
+}

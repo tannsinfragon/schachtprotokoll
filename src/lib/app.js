@@ -25,6 +25,8 @@ import {
     openCamera, openPhotoViewer, renderCameraShots, showViewerPhoto
 } from './app/photos.js';
 import { closePdfPreview, importJson, openExportDialog, runExport } from './app/transfer.js';
+import { importBackupFiles, runBackupExport } from './app/backup.js';
+import { recoverInterruptedTransfer } from './backup/restore.js';
 import {
     bindOpenGestures, handleShortcut, highlightItem, lastPointerType, openItem, openTarget, renderTheme,
     setTheme
@@ -104,7 +106,9 @@ function bindEvents() {
         if (action === 'show-overview') return navigateUp(routeFor('overview'), showOverview);
         if (action === 'show-trash') return showTrash();
         if (action === 'edit-current-project' && state.currentProject) return openProjectDialog(state.currentProject, false);
-        if (action === 'import-json') return $('#import-input').click();
+        if (action === 'import-json') { state.importPurpose = 'restore'; return $('#import-input').click(); }
+        if (action === 'check-backup') { state.importPurpose = 'verify'; return $('#import-input').click(); }
+        if (action === 'backup-all') return runBackupExport({ scope: 'all' });
         if (action === 'open-export') return openExportDialog();
         if (action === 'close-export') return $('#export-dialog').close();
         if (action === 'reset-filters') return resetFilters();
@@ -219,7 +223,11 @@ function bindEvents() {
         if (event.target === $('#select-all')) { state.filteredRecords.forEach(record => event.target.checked ? state.selected.add(record.id) : state.selected.delete(record.id)); renderOverview(); return; }
         if (FILTER_SELECTS.some(selector => event.target.matches(selector))) renderOverview();
         if (event.target === $('#list-sort')) { await settingSet('listSort', event.target.value); renderOverview(); }
-        if (event.target === $('#import-input')) { const file = event.target.files[0]; event.target.value = ''; await importJson(file); }
+        if (event.target === $('#import-input')) {
+            const files = Array.from(event.target.files), verifyOnly = state.importPurpose === 'verify';
+            event.target.value = ''; state.importPurpose = 'restore';
+            await importBackupFiles(files, { verifyOnly });
+        }
     });
 
     // bkw-search-bar: Tippen kommt als input aus dem Shadow DOM, das ×-Leeren nur als bkwClear.
@@ -384,6 +392,8 @@ async function init() {
     try {
         document.documentElement.dataset.appStage = 'Lokale Datenbank öffnen';
         await openDatabase();
+        document.documentElement.dataset.appStage = 'Unterbrochene Übertragungen prüfen';
+        await recoverInterruptedTransfer();
         document.documentElement.dataset.appStage = 'Papierkorb bereinigen';
         const removed = await cleanupTrash();
         document.documentElement.dataset.appStage = 'Einstellungen laden';

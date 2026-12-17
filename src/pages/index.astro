@@ -22,6 +22,6 @@ import MediaDialogs from '../components/dialogs/MediaDialogs.astro';
     <SmallDialogs />
     <MediaDialogs />
 
-    <input id="import-input" type="file" accept="application/json,.json" hidden>
+    <input id="import-input" type="file" accept="application/json,application/zip,.json,.zip,.spbackup-part" multiple hidden>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </AppShell>
