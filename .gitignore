@@ -6,7 +6,7 @@ node_modules/
 dist/
 .astro/
 src/lib/backup/generated/
-
+TEST_DATEN_GROL/
 ._*
 
 # Beispiel des Corporate Designs: nur lokale Vorlage, nicht im Repo
