@@ -12,3 +12,5 @@ TEST_DATEN_GROL/
 # Beispiel des Corporate Designs: nur lokale Vorlage, nicht im Repo
 docs/design/Beispiel_Corporate_Design.pdf
 docker/certs/
+.wifi-build/
+tests/results/devices/

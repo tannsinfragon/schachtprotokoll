@@ -9,12 +9,13 @@ Stand 18. Dezember 2026, Arbeitsblock 4. Die [Übersicht](review-felderfassung.m
 - [45 Einzelmessungen](../tests/results/record-input.json) dokumentieren Desktop und Tablet-Simulation. Die letzte Prüfung vor der WLAN-Erweiterung umfasste 114 Browserprüfungen, 10 Node-Tests, den Tablet-Ablauf und drei Update-Szenarien.
 - Die bereits fehlende Datei `public/assets/logo/BEN_Infragon_hrz.png` gehört nicht zu diesen Änderungen. Die Löschung beim Fortsetzen aus den Commits heraushalten.
 
-## Nächster Auftrag
+## WLAN-Test in Arbeit
 
-1. Einen separaten WLAN-Test für iPad und Android mit QR-Code bauen. Den bestehenden lokalen Testserver und dessen Schutz vor Arbeitsdaten unverändert lassen.
-2. Den [Messablauf](../tests/record-benchmark.js) wiederverwenden. Pro Gerät je fünf Läufe mit 0, 5 und 40 synthetischen Fotos nach dem Aufwärmen messen. Ergebnisse automatisch am PC sichern und Mediane vergleichen.
-3. Übertragung, Fehlerfälle und getrennte Testdatenbanken prüfen. Anleitung und [Geräteabnahme](../tests/ABNAHME.md) ergänzen.
-4. Messung auf den echten Geräten und manuelle Offline-Abnahme separat durchführen. Erst anhand der realen Schreibzeiten über eine Auslagerung der Fotos entscheiden.
+Der Tablet-Zwischenstand ist in `93f80f4` gesichert. [WLAN-Start](../tests/wifi/start.mjs), [gemeinsamer Messablauf](../tests/record-measure.js) und [PC-Vergleich](../tests/wifi/server.mjs) liegen im Arbeitsverzeichnis. `npm run test:wifi` startet die Messumgebung. Der QR-Code erscheint an der im Terminal gemeldeten PC-Adresse. Die Messwerte bleiben unter `tests/results/devices/` lokal erhalten.
+
+1. Chrome hat den [Testlauf](../tests/wifi/check.mjs) samt erneutem Versand bestanden. WebKit unter Windows meldete bei 5 Fotos «Error preparing Blob/File data to be stored in object store». Das erneute Lesen der Fotodaten ausserhalb der Messintervalle und das WebKit-Profil prüfen. Für die lokal installierte WebKit-Version in PowerShell `$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\node_modules\.cache\wlan-browser"` setzen und `npm run test:wifi:check -- --webkit` starten.
+2. [Anleitung](../README.md#ipad-und-android-über-wlan) und [Geräteabnahme](../tests/ABNAHME.md) sind ergänzt. 114 Browserprüfungen, 13 Node-Tests, Tablet-Ablauf und Desktop-Messung bestanden. Nach Änderungen an der Fotoprüfung die Messung nochmals prüfen.
+3. Messung auf den echten Geräten und manuelle Offline-Abnahme separat durchführen. Erst anhand der realen Schreibzeiten über eine Auslagerung der Fotos entscheiden.
 
 ## Wiedereinstieg ohne Chatverlauf
 

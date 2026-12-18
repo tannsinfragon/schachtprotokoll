@@ -5,6 +5,7 @@
 ```sh
 npm test              # Build, Typprüfung, Modell, Schema, Datenbank, Backups und Browser
 npm run test:tablet    # Simulierter Feldablauf mit zwei getrennten Browserkontexten
+npm run test:wifi:check # Lokal mit Chrome einschliesslich erneutem Versand
 npm run test:update   # Zwei Tabs, Update und Offline-Neustart mit PDF und Excel
 ```
 
@@ -16,6 +17,13 @@ Zielgerät ist Tablet/iPad, primär im Querformat. Hauptaktionen sind permanent 
 
 Die fachliche Abnahme prüft Regeln, Datenintegrität und Abläufe. Die UI/UX-Abnahme prüft Bedienung, Darstellung, Rückmeldungen und Verhalten auf den Zielgeräten.
 
+## Leistung auf dem realen Tablet
+
+- [ ] Auf dem PC `npm run test:wifi` starten und der [WLAN-Anleitung](../README.md#ipad-und-android-über-wlan) folgen. Nur die synthetischen Testdaten verwenden.
+- [ ] Auf dem iPad in Safari und auf dem Android-Feldtablet in Chrome jeweils Modell und Browser eintragen. Bei jedem Gerät die Bestätigung für 15 Messungen abwarten.
+- [ ] Am PC die drei Zeilen pro Lauf vergleichen. Insbesondere den Anstieg der Schreibzeit von 0 auf 40 Fotos und die Zeit bis zur Bestätigung dokumentieren. Die Dateien unter `tests/results/devices/` separat sichern.
+- [ ] Das Terminal mit `Strg+C` beenden. Die folgenden Prüfungen mit der regulären App über HTTPS und einem separaten Testbestand durchführen. Der WLAN-Leistungstest prüft keine Offline-Installation.
+
 ## Fachliche Abnahme
 
 ### Daten, Regeln und Speichern
@@ -26,7 +34,6 @@ Die fachliche Abnahme prüft Regeln, Datenintegrität und Abläufe. Die UI/UX-Ab
 - [ ] Schachtnummer ändern und direkt auf «Skizze» tippen. Ein Tipp muss genügen, auch bei offener Bildschirmtastatur.
 - [ ] Mit dem Stift einen durchgehenden Strich zeichnen. Währenddessen die Zeichenfläche mit einer zweiten Hand berühren und die Hand wieder abheben. Der Strich folgt bis zum Absetzen des Stifts nur der Stiftspitze.
 - [ ] Bei einem Schacht mit 40 Fotos eine Notiz ändern, die Speicherbestätigung abwarten und das Feld verlassen. Die Anzeige bleibt auf «Gespeichert». Danach eine weitere Eingabe sofort durch einen App-Wechsel unterbrechen und nach dem Neustart kontrollieren.
-- [ ] Die [Gerätemessung](../README.md#tablet-prüfen) ausführen und die Zeiten für 0, 5 und 40 Fotos mit Modell, Browser und Datum dokumentieren.
 - [ ] Bei einem alten wiederhergestellten Papierkorbeintrag das angezeigte Datum mit der neuen Aufbewahrungsfrist vergleichen.
 
 - [ ] Projekt kann mit Standarddaten erstellt und bearbeitet werden.

@@ -4,6 +4,8 @@ Statische, browserbasierte Progressive Web App zur lokalen Erfassung und Dokumen
 
 Der [Review zur Felderfassung mit priorisierter Aufgabenliste](docs/review-felderfassung.md) dokumentiert die Prüfergebnisse, umgesetzten Korrekturen und offenen Aufgaben.
 
+Der [Arbeitsstand](docs/weiterarbeiten.md) hält fest, wie die Geräteprüfung nach einer Unterbrechung weitergeht.
+
 ## Start
 
 Für den Build wird Node.js ab 22.23.4 benötigt. Die automatisierten Prüfungen verwenden Node.js 24. Die App benötigt einen modernen Browser mit IndexedDB, Service Worker, Canvas, File API und MediaDevices.
@@ -199,6 +201,8 @@ node tests/run-browser-tests.mjs --export-stress=blob  # «ZIP komplett» als ei
 node tests/run-browser-tests.mjs --record-benchmark=desktop  # Schacht öffnen und Text automatisch speichern
 node tests/run-browser-tests.mjs --record-benchmark=tablet   # Gleicher Ablauf im gedrosselten Galaxy-Tab-Active3-Profil
 npm run test:device               # Messserver für das über USB verbundene Feldtablet (braucht Build)
+npm run test:wifi                 # QR-Code, Messung auf iPad oder Android und Vergleich auf dem PC
+npm run test:wifi:check           # WLAN-Ablauf lokal mit Chrome prüfen
 npm run check:backup -- "Pfad"   # ZIP oder entpacktes altes Komplett-ZIP ohne Änderungen prüfen
 ```
 
@@ -206,7 +210,7 @@ Der [Browser-Runner](tests/run-browser-tests.mjs) startet einen lokalen Webserve
 
 Der [Update-Test](tests/update-tests.mjs) nutzt einen lokal installierten Chrome, Chromium oder Edge. `CHROMIUM_BROWSER` kann den Pfad setzen. Zwei Tabs prüfen einen Speicherkonflikt. Anschliessend schaltet der Test das Netzwerk aus, stoppt den Server und prüft den Neustart sowie den ersten PDF- und Excel-Download. `npm run test:update -- legacy` prüft den Übergang von einer älteren App-Version.
 
-Der [GitHub-Workflow](.github/workflows/ci.yml) führt bei Push und Pull Request `npm ci`, `npm test` und die drei Update-Varianten aus. Die [Grössentests](.github/workflows/stress.yml) starten separat unter **Actions → Grössentests → Run workflow**. Die [Abnahme auf dem Feldgerät](tests/ABNAHME.md) bleibt eine manuelle Prüfung.
+Der [GitHub-Workflow](.github/workflows/ci.yml) führt bei Push und Pull Request `npm ci`, `npm test`, die Tablet-Simulation, den lokalen WLAN-Prüflauf und die drei Update-Varianten aus. Die [Grössentests](.github/workflows/stress.yml) starten separat unter **Actions → Grössentests → Run workflow**. Die [Abnahme auf dem Feldgerät](tests/ABNAHME.md) bleibt eine manuelle Prüfung.
 
 Der Grössentest verwendet ein isoliertes Profil. Er misst Export, Prüfung und Wiederherstellung separat und vergleicht jedes wiederhergestellte Medium mit dem SHA-256-Wert des Originals. Die JavaScript-Heap-Werte sind Stichproben während dieser drei Vorgänge. Der ZIP64-Grenztest lässt sich nach dem Build mit `python tests/zip64-grenzen.py` ausführen. Er prüft den Archivinhalt mit Pythons ZIP-Leser. [Messwerte](tests/results/backup-stress.json) · [Tablet-Simulation](docs/review-felderfassung.md#4-leistung-auf-dem-feldtablet)
 
@@ -214,7 +218,22 @@ Der Grössentest verwendet ein isoliertes Profil. Er misst Export, Prüfung und 
 
 Der [Tablet-Test](tests/tablet-flow.mjs) simuliert Touch-Eingaben in Chrome bei 960 × 600 CSS-Pixeln. Er prüft den ersten Tipp nach einer Eingabe, eine zweite Berührung beim Zeichnen, die Rückgabe einer Bilddatei über den Android-Kameraeingang, den App-Wechsel mit 40 Fotos und den Offline-Neustart. Ein zweiter leerer Browserkontext stellt das vollständige Backup wieder her. Der Test vergleicht Foto-IDs, Reihenfolge, Prüfsummen, Skizzenbild und Striche. Die physische Kamera, der Stift und die Bildschirmtastatur gehören zur [Geräteabnahme](tests/ABNAHME.md).
 
-Die [Zeitmessung](tests/record-benchmark.js) auf dem Android-Gerät verwendet ausschliesslich synthetische Testdaten.
+#### iPad und Android über WLAN
+
+1. PC und Tablet mit demselben vertrauenswürdigen lokalen Netz verbinden. Am PC im Projektordner `npm run test:wifi` ausführen. Bei mehreren Netzwerken die angezeigte private Adresse auswählen, zum Beispiel `npm run test:wifi -- --host=192.168.1.20`.
+2. Die im Terminal angezeigte PC-Adresse mit `127.0.0.1` am PC öffnen. Den QR-Code mit dem Tablet scannen. Auf dem iPad Safari, auf Android Chrome in einem normalen Tab verwenden.
+3. Gerätemodell und Browser eintragen und «Messung starten» antippen. Den Bildschirm eingeschaltet und die Seite im Vordergrund lassen. Nach einem Aufwärmlauf pro Fall folgen je fünf Messungen mit 0, 5 und 40 Fotos.
+4. Auf «15 Messungen auf dem PC gespeichert» warten. Bei Verbindungsproblemen die Seite offen lassen und «Ergebnisse erneut senden» wählen. Ein wiederholter Versand desselben Laufs erzeugt keine zweite Datei.
+5. Für ein weiteres Gerät denselben QR-Code verwenden. Die PC-Seite zeigt pro Lauf die Mediane für Öffnen, Eingabeverarbeitung, Schreiben und Zeit bis zur Speicherbestätigung. Die letzte Spalte enthält auch die geplante Wartezeit von 500 ms.
+6. Mit `Strg+C` im Terminal beenden. Die nächste Sitzung erzeugt einen neuen QR-Code und liest frühere Ergebnisse aus `tests/results/devices/`. Diese lokalen JSON-Dateien sind von Git ausgeschlossen. Zum Übertragen auf einen anderen PC den Ordner separat sichern.
+
+Der [WLAN-Server](tests/wifi/server.mjs) verwendet HTTP mit einer zufälligen Sitzungsadresse. Die Übertragung ist unverschlüsselt. Der [Testbuild](tests/wifi/build.mjs) hat eine eigene Datenbank je Lauf. Die 45 synthetischen Fotos zu je 4 MiB entstehen auf dem Tablet. Nach dem Lauf wird die Messdatenbank gelöscht. Der PC erhält Geräteangaben, Browserkennung, Zeitstempel und Messwerte. Nur der PC kann die Vergleichsseite öffnen.
+
+Falls das Tablet die Seite nicht erreicht, die ausgewählte PC-Adresse und die direkte Erreichbarkeit im lokalen Netz prüfen. Gastnetze können Geräte voneinander trennen. Für den Offline-Neustart und die Kamera die [separate Geräteabnahme](tests/ABNAHME.md) mit der regulären App über vertrauenswürdiges HTTPS durchführen.
+
+#### Android über USB
+
+Die [Zeitmessung](tests/record-benchmark.js) auf dem Android-Gerät verwendet dieselben [synthetischen Testdaten](tests/record-measure.js).
 
 1. Auf dem Rechner `npm run build` ausführen. Das Tablet per USB verbinden und mit `adb devices` die Verbindung prüfen.
 2. `npm run test:device` starten. Der Runner zeigt den Befehl für die Portweiterleitung und eine Adresse mit Sitzungskennung an.

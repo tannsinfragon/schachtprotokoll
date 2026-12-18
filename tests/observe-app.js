@@ -12,7 +12,7 @@ export function untilApp(doc, condition, label, timeoutMs = 60000) {
         }
         function check() {
             const banner = doc.querySelector('#error-banner');
-            if (banner && !banner.hidden) finish(new Error(banner.textContent));
+            if (banner && !banner.hidden) finish(new Error(banner.querySelector('#error-message')?.textContent || banner.textContent));
             else if (condition()) finish();
         }
         observer.observe(doc.documentElement, { attributes: true, childList: true, subtree: true, characterData: true });
@@ -20,14 +20,18 @@ export function untilApp(doc, condition, label, timeoutMs = 60000) {
     });
 }
 
-export async function loadProject(frame, projectId) {
-    const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
-    frame.src = '/index.html#/projekt/' + encodeURIComponent(projectId);
+export async function loadProject(frame, projectId, wifiRun) {
+    const loaded = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('App konnte nicht geladen werden. Verbindung prüfen.')), 60000);
+        frame.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+    });
+    const page = wifiRun ? './index.html?nosw&run=' + encodeURIComponent(wifiRun) : '/index.html';
+    frame.src = page + '#/projekt/' + encodeURIComponent(projectId);
     frame.title = 'Schachtprotokoll unter Messung';
     document.body.append(frame);
     await loaded;
     const doc = frame.contentDocument;
     await untilApp(doc, () => doc.documentElement.dataset.appReady === 'true' && !doc.querySelector('#overview-view').hidden, 'App starten');
     await doc.fonts.ready;
-    await untilApp(doc, () => doc.documentElement.dataset.offlineReady === 'true', 'Offline-Kopie');
+    if (!wifiRun) await untilApp(doc, () => doc.documentElement.dataset.offlineReady === 'true', 'Offline-Kopie');
 }

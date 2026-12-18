@@ -13,10 +13,13 @@
     "preview": "astro preview",
     "test": "npm run build && npm run test:types && npm run test:node && npm run test:browser",
     "test:types": "tsc -p tsconfig.check.json",
-    "test:node": "node tests/node-tests.mjs && node --test tests/backup-audit-tests.mjs tests/schema-tests.mjs tests/storage-tests.mjs",
+    "test:node": "node tests/node-tests.mjs && node --test tests/backup-audit-tests.mjs tests/schema-tests.mjs tests/storage-tests.mjs tests/wifi/server-tests.mjs",
     "test:browser": "node tests/run-browser-tests.mjs",
     "test:tablet": "node tests/run-browser-tests.mjs --tablet-flow",
     "test:device": "node tests/run-browser-tests.mjs --record-benchmark=device",
+    "pretest:wifi": "npm run build:backup-vendor",
+    "test:wifi": "node tests/wifi/start.mjs",
+    "test:wifi:check": "node tests/wifi/check.mjs",
     "test:media": "node tests/run-browser-tests.mjs --media-benchmark",
     "test:update": "node tests/update-tests.mjs",
     "pretest:export:stress": "npm run build",
@@ -37,6 +40,7 @@
     "ajv-formats": "3.0.1",
     "fake-indexeddb": "6.2.9",
     "playwright-core": "1.66.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "uqr": "0.1.2"
   }
 }

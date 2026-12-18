@@ -32,6 +32,8 @@ jobs:
         run: npm test
       - name: Tablet-Ablauf mit Offline-Erfassung und Wiederherstellung
         run: npm run test:tablet
+      - name: Gerätetest und Rückübertragung über die lokale Testadresse
+        run: npm run test:wifi:check
       - name: Zwei Tabs, Update und Offline-Exporte
         run: npm run test:update
       - name: Umstieg von früherer App-Version

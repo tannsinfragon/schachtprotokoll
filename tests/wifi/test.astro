@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de-CH">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Gerätetest · Schachtprotokoll</title>
+        <style is:global>
+            * { box-sizing: border-box }
+            body { margin: 0; background: #f1f5f6; color: #142d3e; font: 1.08rem/1.5 system-ui, sans-serif }
+            main { margin: 6vh auto; max-width: 39rem; padding: 1.5rem }
+            header { border-top: .35rem solid #00705d; padding-top: 1rem; font-weight: 650; color: #006655 }
+            h1 { font-size: clamp(1.9rem,6vw,2.7rem); line-height: 1.1; letter-spacing: -.035em; margin: .6rem 0 1.5rem }
+            label { font-weight: 600 }
+            input, button { font: inherit; display: block; border-radius: .5rem; padding: .8rem 1rem; width: 100% }
+            input { margin: .4rem 0 1rem; border: 1px solid #688191; background: white; color: inherit }
+            button { background: #006655; color: white; font-weight: 650; border: 0; cursor: pointer }
+            button:disabled { opacity: .6 }
+            [hidden] { display: none }
+            small { display: block; color: #40596b; margin: 1rem 0 }
+            progress { width: 100%; accent-color: #006655; height: 1rem }
+            #status { font-weight: 650; margin: 1.2rem 0 .6rem }
+            table { width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; border-collapse: collapse }
+            td, th { padding: .6rem .25rem; border-bottom: 1px solid #c7d4d9; text-align: right }
+            caption { text-align: left; padding: 1rem 0 .5rem }
+            iframe { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; border: 0 }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header>Schachtprotokoll · Gerätetest</header>
+            <h1>Öffnen und Speichern</h1>
+            <form>
+                <p>Die App öffnet Schächte mit 0, 5 und 40 Testfotos. Sie ändert eine Notiz und prüft nach jedem Speichern den Inhalt.</p>
+                <label for="device">Gerätemodell und Browser</label>
+                <input id="device" maxlength="60" required autocomplete="off" placeholder="z. B. iPad Air · Safari">
+                <button disabled>Messung starten</button>
+                <small>Die 180 MiB Testfotos entstehen auf diesem Gerät. An den PC gehen nur Messwerte und Geräteangaben über unverschlüsseltes WLAN. Keine Personennamen eingeben.</small>
+            </form>
+            <p id="status" role="status">Messung wird vorbereitet.</p>
+            <progress max="15" value="0" hidden aria-label="Abgeschlossene Messungen"></progress>
+            <p id="hint" hidden>Seite im Vordergrund lassen und Bildschirm eingeschaltet lassen.</p>
+            <button id="retry" hidden>Ergebnisse erneut senden</button>
+            <table hidden>
+                <caption>Median aus fünf Läufen in Millisekunden</caption>
+                <thead><tr><th>Fotos</th><th>Öffnen</th><th>Schreiben</th><th>Bis gespeichert</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </main>
+        <script>
+            import './client.js';
+        </script>
+    </body>
+</html>

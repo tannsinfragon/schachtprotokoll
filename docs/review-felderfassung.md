@@ -90,11 +90,12 @@ Die Werte messen die verstrichene Zeit einschliesslich asynchroner Arbeit. Sie z
 
 ## 4. Leistung auf dem Feldtablet
 
+- [x] [WLAN-Messung](../README.md#ipad-und-android-über-wlan) mit QR-Code, getrennter Messdatenbank, automatischer Übertragung und Gerätevergleich auf dem PC eingerichtet. [Wiedereinstieg](weiterarbeiten.md)
 - [x] [Automatisierter Tablet-Ablauf](../tests/tablet-flow.mjs) im [GitHub-Workflow](../.github/workflows/ci.yml) ergänzt. Die lokale Simulation prüft den Wechsel aus einem Eingabefeld, das Zeichnen mit einer zweiten Berührung, die Kamerarückgabe per Testdatei, einen simulierten App-Wechsel, den Offline-Neustart und die Wiederherstellung in einem zweiten leeren Browserkontext.
 - [x] [Formulareingaben](../src/lib/app/form.js) beim Fokusverlust nur speichern, wenn sich der Wert tatsächlich geändert hat. Zuvor startete ein unverändertes `change` nach `input` einen zweiten Speichervorgang. Beim ersten Tipp auf «Skizze» wurde zudem die angetippte Schaltfläche vor dem Klick ersetzt. Die Schrittliste wird beim Tippen jetzt nur aktualisiert, wenn sich der Ausfüllstand ändert oder die Kontrolle sichtbar ist.
 - [x] In der [Skizze](../src/lib/sketch.js) bis zum Ende eines Strichs nur die Eingaben des Zeigers übernehmen, der ihn begonnen hat. Im Test verdrängte eine zweite Berührung zuvor den laufenden Stiftstrich.
 - [ ] Die [Geräteabnahme](../tests/ABNAHME.md) mit einem getrennten Testbestand durchführen. Kamera, schnelle App-Wechsel, Texteingaben mit vielen Fotos, Stift, Offline-Neustart und Wiederherstellung prüfen. Vor dem Update des Arbeitsbestands ein vollständiges Backup ausserhalb des Browserprofils sichern und in einem zweiten Profil probeweise wiederherstellen.
-- [ ] Den [Gerätebenchmark](../tests/record-benchmark.js) auf dem eingesetzten Tablet durchführen. Öffnen, Eingabe bis Speicherbestätigung und reine Schreibzeit für 0, 5 und 40 Fotos vergleichen. Dazu die [Messanleitung](../README.md#tablet-prüfen) verwenden.
+- [ ] Den [Gerätebenchmark](../tests/record-measure.js) auf dem eingesetzten Tablet und dem iPad durchführen. Öffnen, Eingabe bis Speicherbestätigung und reine Schreibzeit für 0, 5 und 40 Fotos vergleichen. Dazu die [Messanleitung](../README.md#tablet-prüfen) verwenden.
 
 ### Eingabeverarbeitung und Speichern am 18. Dezember 2026
 
