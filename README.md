@@ -203,6 +203,8 @@ node tests/run-browser-tests.mjs --record-benchmark=tablet   # Gleicher Ablauf i
 npm run test:device               # Messserver für das über USB verbundene Feldtablet (braucht Build)
 npm run test:wifi                 # QR-Code, Messung auf iPad oder Android und Vergleich auf dem PC
 npm run test:wifi:check           # WLAN-Ablauf lokal mit Chrome prüfen
+npm run test:package              # Testseite als ZIP für einen internen HTTPS-Webserver
+npm run test:compare -- "Pfad"    # Messbericht importieren und mit den bisherigen Läufen vergleichen
 npm run check:backup -- "Pfad"   # ZIP oder entpacktes altes Komplett-ZIP ohne Änderungen prüfen
 ```
 
@@ -239,6 +241,17 @@ Der [WLAN-Server](tests/wifi/server.mjs) verwendet HTTP mit einer zufälligen Si
 Für den Offline-Neustart und die Kamera die [separate Geräteabnahme](tests/ABNAHME.md) mit der regulären App über vertrauenswürdiges HTTPS durchführen.
 
 Mit `npm run test:wifi -- --minutes=30` endet die Sitzung nach 30 Minuten automatisch. Ohne Zeitangabe bleibt sie bis zum Beenden des Befehls aktiv.
+
+#### Test ohne direkte Verbindung zum PC
+
+Wenn eine verwaltete Netzwerkrichtlinie direkte Verbindungen sperrt, Zscaler und Firewall eingeschaltet lassen. Die IT kann den Test auf einem freigegebenen internen HTTPS-Webserver bereitstellen.
+
+1. Mit `npm run test:package` das lokale Archiv `schacht-geraetetest.zip` erzeugen. Es enthält eine Anleitung und die statische Testseite. Die IT stellt den Ordner `schacht-test` in einem eigenen zugriffsgeschützten Verzeichnis bereit.
+2. Die bereitgestellte Adresse mit der Endung `/schacht-test/test.html` in Safari öffnen. Direkt in der ZIP-Vorschau funktioniert die Messung nicht.
+3. Nach 15 Messungen «Messbericht als JSON speichern» antippen. Die Testseite lädt keine Messberichte hoch. Die Datei enthält Geräteangaben und Messwerte. Auch beim WLAN-Test ist dieser Download möglich, wenn der PC die Speicherung nicht bestätigt.
+4. Die JSON-Datei über einen freigegebenen Weg auf den Rechner übertragen und mit `npm run test:compare -- "Pfad/zur/Datei.json"` einlesen. Der Befehl prüft den Bericht und legt ihn in `tests/results/devices/` ab. `npm run test:compare` zeigt die bisherigen Mediane an.
+
+Der lokale Prüflauf `npm run test:wifi:check -- --package` verwendet das erzeugte ZIP und prüft den Download ohne Upload.
 
 #### Android über USB
 

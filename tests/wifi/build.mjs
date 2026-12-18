@@ -6,7 +6,7 @@ import { join, relative, sep } from 'node:path';
 
 // Eigenes Verzeichnis und eigener Build. Die Messseite und die App im iframe
 // importieren dieselbe Testkonfiguration. dist/ bleibt für den Einsatz unverändert.
-export async function buildMeasurement() {
+export async function buildMeasurement({ downloadOnly = false } = {}) {
     const base = '/' + randomBytes(18).toString('base64url') + '/';
     const outDir = './.wifi-build/';
     const config = fileURLToPath(new URL('../../src/lib/config.js', import.meta.url)).replaceAll('\\', '/');
@@ -22,6 +22,7 @@ export async function buildMeasurement() {
             }
         }],
         vite: {
+            define: { __SAVE_ON_TABLET__: JSON.stringify(downloadOnly) },
             plugins: [{
                 name: 'messdatenbank',
                 enforce: 'pre',
@@ -40,7 +41,11 @@ export async function buildMeasurement() {
         const file = join(entry.parentPath, entry.name);
         const name = relative(outDir, file).split(sep).join('/');
         if (/^(?:index\.html|test\.html|boot\.js|manifest\.json|(?:_astro|assets|vendor)\/.+\.(?:css|js|woff2|ttf|png|svg))$/.test(name)) {
-            files.set(name, await readFile(file));
+            const bytes = await readFile(file);
+            // Das HTTPS-Paket kann in einem beliebigen eigenen Unterordner liegen.
+            files.set(name, downloadOnly && name.endsWith('.html')
+                ? Buffer.from(bytes.toString('utf8').replaceAll(base + '_astro/', './_astro/'))
+                : bytes);
             // WebKit löst die Schriften aus der CSS-Datei teilweise relativ zum Dokument auf.
             if (name.startsWith('vendor/fuse/assets/fonts/')) files.set(name.slice('vendor/fuse/'.length), files.get(name));
         }

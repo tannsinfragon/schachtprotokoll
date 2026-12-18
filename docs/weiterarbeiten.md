@@ -11,6 +11,10 @@ Stand 18. Dezember 2026, Arbeitsblock 4. Die [Übersicht](review-felderfassung.m
 
 ## Wiedereinstieg ohne Chatverlauf
 
+**Nächster Schritt** ist der Test auf echten Geräten. Beim ersten iPad-Versuch kam keine Anfrage am PC an. Ob die Windows-Firewall, Zscaler oder die Netztrennung dafür verantwortlich war, ist offen. Die Einstellungen blieben unverändert.
+
+Für einen späteren Test auf privaten Geräten nur eine dafür freigegebene Projektkopie und synthetische Daten verwenden. Rechner und Tablet müssen sich gegenseitig im WLAN erreichen. Den Server auf dem teilnehmenden Rechner neu starten. Alternativ kann die IT das [statische Testpaket](../README.md#test-ohne-direkte-verbindung-zum-pc) intern bereitstellen. Eine Veröffentlichung ist nicht erfolgt.
+
 1. Diese Datei und [Arbeitsblock 4](review-felderfassung.md#4-leistung-auf-dem-feldtablet) lesen. Im Projektordner `git status --short --branch` und `git log -4 --oneline` prüfen. In einer frischen Arbeitskopie mit Node.js 24 zuerst `npm ci` ausführen.
 2. Auf dem PC `npm run test:wifi -- --port=8787 --minutes=120` starten. Die im Terminal angezeigte PC-Adresse öffnen. Jede Sitzung hat einen eigenen QR-Code. Bei Verbindungsproblemen zuerst die angezeigte Adresse mit `/ping` auf dem iPad öffnen und am PC die Eingangszeit prüfen. Die bestätigten JSON-Berichte bleiben im lokalen, von Git ausgeschlossenen Ordner `tests/results/devices/` erhalten.
 3. Auf dem iPad den QR-Code in Safari öffnen. Modell und Browser eintragen und die Messung im Vordergrund durchführen. Bei verlorener Bestätigung die Seite offen lassen und den Versand wiederholen. Mit dem Android-Feldtablet wiederholen. [Schrittfolge](../README.md#ipad-und-android-über-wlan)

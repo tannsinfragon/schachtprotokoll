@@ -1,15 +1,30 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright-core';
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
 import { DB_NAME } from '../../src/lib/config.js';
 import { buildMeasurement } from './build.mjs';
-import { loadReports } from './reports.mjs';
+import { loadReports, validReport } from './reports.mjs';
 import { startMeasurement } from './server.mjs';
 
 const useWebKit = process.argv.includes('--webkit');
-const bundle = await buildMeasurement();
+async function packagedFiles() {
+    const zip = new ZipReader(new Uint8ArrayReader(await readFile('schacht-geraetetest.zip')), { useWebWorkers: false });
+    const files = new Map();
+    try {
+        for (const entry of await zip.getEntries()) {
+            if (entry.filename === 'Anleitung.txt') continue;
+            assert.ok(entry.filename.startsWith('schacht-test/') && !entry.filename.includes('..'));
+            files.set(entry.filename.slice('schacht-test/'.length), await entry.getData(new Uint8ArrayWriter(), { checkSignature: true }));
+        }
+    } finally { await zip.close(); }
+    return { base: '/intern/schacht-test/', files };
+}
+
+const downloadOnly = process.argv.includes('--package');
+const bundle = downloadOnly ? await packagedFiles() : await buildMeasurement();
 const directory = await mkdtemp(join(tmpdir(), 'schacht-wlan-'));
 let server, browser;
 try {
@@ -55,27 +70,40 @@ try {
         request.onsuccess = () => { request.result.close(); resolve(); };
         request.onerror = () => reject(request.error);
     }), DB_NAME);
+    const uploads = [];
+    page.on('request', request => { if (request.method() === 'POST') uploads.push(request.url()); });
     // Die erste Bestätigung geht nach der Speicherung verloren.
-    await page.route('**/report', async route => {
+    if (!downloadOnly) await page.route('**/report', async route => {
         const saved = await route.fetch();
         assert.equal(saved.status(), 204);
         await route.abort();
     }, { times: 1 });
     await page.fill('#device', useWebKit ? 'WebKit Test' : 'Chrome Test');
     await page.locator('form button').click();
-    await page.waitForFunction(() => !document.querySelector('#retry').hidden ||
+    await page.waitForFunction(() => !document.querySelector('#download').hidden ||
         document.querySelector('#status').textContent.startsWith('Abgebrochen'), null, { timeout: 120000 });
-    assert.ok(await page.isVisible('#retry'), await page.textContent('#status'));
-    await page.click('#retry');
-    await page.waitForSelector('text=15 Messungen auf dem PC gespeichert.');
+    assert.ok(await page.isVisible('#download'), await page.textContent('#status'));
+    const received = page.waitForEvent('download');
+    await page.click('#download');
+    const file = await received;
+    const saved = JSON.parse(await readFile(await file.path(), 'utf8'));
+    assert.ok(validReport(saved));
+    assert.equal(file.suggestedFilename(), saved.runId + '.json');
+    if (downloadOnly) {
+        assert.deepEqual(uploads, []);
+        assert.ok(await page.isHidden('#retry'));
+        assert.deepEqual(await loadReports(directory), []);
+    } else {
+        await page.click('#retry');
+        await page.waitForSelector('text=15 Messungen auf dem PC gespeichert.');
+        assert.deepEqual(await loadReports(directory), [saved]);
+    }
     assert.equal(await page.locator('tbody tr').count(), 3);
-    const reports = await loadReports(directory);
-    assert.equal(reports.length, 1);
-    assert.equal(reports[0].samples.length, 15);
     assert.deepEqual(await page.evaluate(async () => (await indexedDB.databases()).map(db => [db.name, db.version])), [[DB_NAME, 1]]);
     await page.goto(server.dashboard);
-    assert.equal(await page.locator('tbody tr').count(), 3);
-    console.log('Gerätetest bestanden. Getrennte Datenbank, 15 Messungen, erneute Übertragung und PC-Vergleich geprüft.');
+    assert.equal(await page.locator('tbody tr').count(), downloadOnly ? 0 : 3);
+    console.log(downloadOnly ? 'Testpaket bestanden. 15 Messungen als Datei, kein Upload.'
+        : 'Gerätetest bestanden. Getrennte Datenbank, 15 Messungen, Download, erneute Übertragung und PC-Vergleich geprüft.');
 } finally {
     await browser?.close();
     server?.close();

@@ -7,9 +7,22 @@ const device = document.querySelector('#device');
 const status = document.querySelector('#status');
 const bar = document.querySelector('progress');
 const retry = document.querySelector('#retry');
+const download = document.querySelector('#download');
+document.querySelector('#destination').textContent = __SAVE_ON_TABLET__
+    ? 'Den Bericht mit Geräteangaben und Messwerten nach dem Test als Datei speichern. Keine automatische Übertragung.'
+    : 'An den PC gehen nur Messwerte und Geräteangaben. Die HTTP-Verbindung ist unverschlüsselt.';
 const ipad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 device.value = ipad ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : '';
 let report;
+
+function offerDownload() {
+    if (!download.href) {
+        const json = new Blob([JSON.stringify(report, null, 2) + '\n'], { type: 'application/json' });
+        download.href = URL.createObjectURL(json);
+        download.download = report.runId + '.json';
+    }
+    download.hidden = false;
+}
 
 async function send() {
     retry.hidden = true;
@@ -21,9 +34,11 @@ async function send() {
         });
         if (response.status !== 204) throw new Error('HTTP ' + response.status);
         status.textContent = '15 Messungen auf dem PC gespeichert.';
+        download.hidden = true;
     } catch (error) {
         status.textContent = 'Speicherung nicht bestätigt. Verbindung zum PC prüfen. Seite offen lassen. ' + error.message;
         retry.hidden = false;
+        offerDownload();
     }
 }
 
@@ -65,7 +80,10 @@ form.addEventListener('submit', async event => {
         document.removeEventListener('visibilitychange', detectInterruption);
         hint.hidden = bar.hidden = true;
     }
-    await send();
+    if (__SAVE_ON_TABLET__) {
+        status.textContent = '15 Messungen abgeschlossen. Bericht vor dem Schliessen speichern.';
+        offerDownload();
+    } else await send();
 });
 retry.addEventListener('click', send);
 form.querySelector('button').disabled = false;
