@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Schachtprotokoll Next – Projekt-JSON, Datenmodellversion 2",
+  "description": "Struktur des Projekt-JSONs und der Schachtdatei im Übergabe-ZIP. Zusatzfelder aus importierten Daten sind zulässig.",
+  "type": "object",
+  "required": ["app", "app_version", "schema_version", "exported_at", "projects", "records"],
+  "dependentRequired": { "format": ["formatVersion", "media"], "media": ["format", "formatVersion"] },
+  "properties": {
+    "app": { "const": "schachtprotokoll-next" },
+    "app_version": { "type": "string" },
+    "schema_version": { "const": 2 },
+    "exported_at": { "$ref": "#/$defs/timestamp" },
+    "format": { "const": "schachtprotokoll-uebergabe" },
+    "formatVersion": { "const": 2 },
+    "media": { "type": "array", "items": { "$ref": "#/$defs/mediaReference" } },
+    "projects": {
+      "type": "array",
+      "maxItems": 1,
+      "items": { "$ref": "#/$defs/project" }
+    },
+    "records": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/record" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "formDate": { "anyOf": [{ "const": "" }, { "type": "string", "format": "date" }] },
+    "media": {
+      "description": "Eingebettete Daten-URL oder null bei fehlenden Bilddaten.",
+      "anyOf": [{ "type": "string", "pattern": "^data:[^,]*;base64," }, { "type": "null" }]
+    },
+    "mediaReference": {
+      "type": "object",
+      "required": ["path", "kind", "type"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^Bilder_Skizze/[^/]+$" },
+        "kind": { "enum": ["photo", "sketch"] },
+        "type": { "type": "string", "description": "MIME-Typ." },
+        "index": { "type": "integer", "minimum": 0 },
+        "photoId": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }
+      },
+      "if": { "properties": { "kind": { "const": "photo" } } },
+      "then": { "required": ["index", "photoId"] }
+    },
+    "project": {
+      "type": "object",
+      "required": ["id", "schemaVersion", "name", "nummer", "auftraggeber", "gemeinde", "beschreibung", "startdatum", "enddatum", "createdAt", "updatedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "schemaVersion": { "const": 2 },
+        "name": { "type": "string" },
+        "nummer": { "type": "string" },
+        "auftraggeber": { "type": "string" },
+        "gemeinde": { "type": "string" },
+        "beschreibung": { "type": "string" },
+        "startdatum": { "$ref": "#/$defs/formDate" },
+        "enddatum": { "$ref": "#/$defs/formDate" },
+        "createdAt": { "$ref": "#/$defs/timestamp" },
+        "updatedAt": { "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": ["id", "projectId", "schemaVersion", "createdAt", "updatedAt", "currentStep", "enabledSections", "allgemein", "deckel", "schacht", "leitungen", "zustandspruefung", "skizze", "fotos"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "projectId": { "$ref": "#/$defs/id", "description": "Verweis auf project.id." },
+        "schemaVersion": { "const": 2 },
+        "createdAt": { "$ref": "#/$defs/timestamp" },
+        "updatedAt": { "$ref": "#/$defs/timestamp" },
+        "currentStep": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "enabledSections": { "$ref": "#/$defs/sections" },
+        "allgemein": { "$ref": "#/$defs/allgemein" },
+        "deckel": { "$ref": "#/$defs/deckel" },
+        "schacht": { "$ref": "#/$defs/schacht" },
+        "leitungen": { "type": "array", "items": { "$ref": "#/$defs/leitung" } },
+        "zustandspruefung": { "$ref": "#/$defs/zustandspruefung" },
+        "skizze": { "$ref": "#/$defs/skizze" },
+        "fotos": { "type": "array", "items": { "$ref": "#/$defs/foto" } }
+      }
+    },
+    "sections": {
+      "type": "object",
+      "required": ["deckel", "schacht", "leitungen", "zustand", "skizze", "fotos"],
+      "properties": {
+        "deckel": { "type": "boolean" },
+        "schacht": { "type": "boolean" },
+        "leitungen": { "type": "boolean" },
+        "zustand": { "type": "boolean" },
+        "skizze": { "type": "boolean" },
+        "fotos": { "type": "boolean" }
+      }
+    },
+    "allgemein": {
+      "type": "object",
+      "required": ["gemeinde", "strasse", "nummer", "parzelle", "aufnahmedatum", "visum", "notiz"],
+      "properties": {
+        "gemeinde": { "type": "string" },
+        "strasse": { "type": "string" },
+        "nummer": { "type": "string" },
+        "parzelle": { "type": "string" },
+        "aufnahmedatum": { "$ref": "#/$defs/formDate" },
+        "visum": { "type": "string" },
+        "notiz": { "type": "string" }
+      }
+    },
+    "deckel": {
+      "type": "object",
+      "required": ["form", "durchmesser", "material", "verschluss", "oberflaechenzulauf", "zugaenglichkeit", "baujahr"],
+      "properties": {
+        "form": { "type": "string" },
+        "durchmesser": { "type": "string", "description": "Durchmesser in mm." },
+        "material": { "type": "string" },
+        "verschluss": { "type": "string" },
+        "oberflaechenzulauf": { "type": "string" },
+        "zugaenglichkeit": { "type": "string" },
+        "baujahr": { "type": "string" }
+      }
+    },
+    "schacht": {
+      "type": "object",
+      "required": ["typ", "medium", "material", "dimension", "sohle", "einstieg", "einstieghilfe", "eigentuemer", "baujahr", "zustand"],
+      "properties": {
+        "typ": { "type": "string" },
+        "medium": { "type": "string" },
+        "material": { "type": "string" },
+        "dimension": { "type": "string" },
+        "sohle": { "type": "string", "description": "Sohle D- in cm." },
+        "einstieg": { "type": "string" },
+        "einstieghilfe": { "type": "string" },
+        "eigentuemer": { "type": "string" },
+        "baujahr": { "type": "string" },
+        "zustand": { "type": "string" }
+      }
+    },
+    "leitung": {
+      "type": "object",
+      "description": "Der Leitungsdialog schreibt sämtliche Fachfelder. Importierte Leitungen können einzelne Felder auslassen.",
+      "required": ["nr"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "nr": { "type": "string", "pattern": "^(|[EAÜ][1-9][0-9]*)$" },
+        "richtung": { "type": "string", "examples": ["Einlauf", "Auslauf", "Überlauf", ""] },
+        "tiefe": { "type": "string", "description": "D- Tiefe in cm, auch mit Dezimalkomma." },
+        "profil": { "type": "string" },
+        "material": { "type": "string" },
+        "nennweite": { "type": "string", "description": "Nennweite in mm." },
+        "funktion": { "type": "string" },
+        "art": { "type": "string", "description": "Im Leitungsdialog als Medium beschriftet." },
+        "betrieb": { "type": "string" },
+        "hydraulik": { "type": "string" },
+        "notiz": { "type": "string" }
+      }
+    },
+    "zustandspruefung": {
+      "type": "object",
+      "required": ["gruppen", "schadenstufe"],
+      "properties": {
+        "gruppen": {
+          "type": "object",
+          "description": "Je Prüfgruppenschlüssel eine Liste gewählter Befundcodes gemäss ZUSTAND_GRUPPEN in src/lib/config.js. Unbearbeitete Gruppen können fehlen.",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } },
+          "examples": [{}, { "anschlusse": ["verkalkt", "wurzeleinwuchs"] }]
+        },
+        "schadenstufe": { "type": "string", "examples": ["", "1", "2", "3", "4", "5"] }
+      }
+    },
+    "skizze": {
+      "type": "object",
+      "required": ["strokes", "grid", "image", "description"],
+      "properties": {
+        "strokes": { "type": "array", "items": { "$ref": "#/$defs/strich" } },
+        "grid": { "type": "boolean" },
+        "image": { "$ref": "#/$defs/media" },
+        "description": { "type": "string" }
+      }
+    },
+    "strich": {
+      "type": "object",
+      "required": ["tool", "color", "width", "points"],
+      "properties": {
+        "tool": { "type": "string", "examples": ["pen", "eraser"] },
+        "color": { "type": "string" },
+        "width": { "type": "number" },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["x", "y"],
+            "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+          }
+        }
+      }
+    },
+    "foto": {
+      "type": "object",
+      "required": ["id", "name", "type", "order"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "description": "MIME-Typ." },
+        "order": { "type": "integer", "minimum": 0 },
+        "data": { "$ref": "#/$defs/media", "description": "Fehlt beim Export ohne Medien." }
+      }
+    }
+  }
+}

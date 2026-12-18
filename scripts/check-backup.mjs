@@ -2,7 +2,8 @@ import fs, { openAsBlob } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { assertHeader, assertPath, parseJson } from '../src/lib/backup/format.js';
-import { MAX_JSON_BYTES, BLOCK_BYTES } from '../src/lib/backup/constants.js';
+import { DELIVERY_VERSION, deliveryRecord, deliveryVersion } from '../src/lib/backup/delivery.js';
+import { MAX_ARCHIVE_FILES, MAX_JSON_BYTES, BLOCK_BYTES } from '../src/lib/backup/constants.js';
 import { BlobReader, BlobWriter, ZipReader, configure, sha256 } from '../src/lib/backup/generated/vendor.js';
 
 configure({ useWebWorkers: false, chunkSize: BLOCK_BYTES });
@@ -20,18 +21,22 @@ function recordMedia(report, record, label) {
     }
 }
 
-async function checkLegacy(manifest, read, exists, report, label) {
+async function checkDelivery(manifest, read, exists, size, report, label) {
     report.manifests++;
     if (!manifest.project?.id || !Array.isArray(manifest.records) || !Array.isArray(manifest.files)) { fail(report, `Ungültiges Manifest: ${label}.`); return; }
-    const expected = new Set(manifest.records), actual = new Map(), paths = new Set();
+    const version = deliveryVersion(manifest);
+    const expected = new Set(manifest.records), actual = new Map(), files = new Map(), used = new Set();
     if (expected.size !== manifest.records.length) fail(report, `Doppelte Schacht-IDs im Manifest: ${label}.`);
     let jsonCount = 0;
     for (const file of manifest.files) {
         assertPath(file.path);
-        if (paths.has(file.path)) fail(report, `Dateipfad mehrfach aufgeführt: ${file.path}.`);
-        paths.add(file.path);
+        if (files.has(file.path)) fail(report, `Dateipfad mehrfach aufgeführt: ${file.path}.`);
+        files.set(file.path, file);
         if (!await exists(file.path)) { fail(report, `Datei fehlt: ${file.path}.`); continue; }
+    }
+    for (const file of manifest.files) {
         if (file.type !== 'json') continue;
+        if (!await exists(file.path)) continue;
         jsonCount++;
         const payload = await read(file.path);
         if (!Array.isArray(payload.records) || payload.records.length !== 1) { fail(report, `Eine eindeutige Schachtdatei fehlt: ${file.path}.`); continue; }
@@ -42,8 +47,17 @@ async function checkLegacy(manifest, read, exists, report, label) {
         actual.set(record.id, file.path);
         if (!expected.has(record.id)) fail(report, `Nicht im Manifest aufgeführte Schacht-ID: ${record.id}.`);
         if (record.projectId !== manifest.project.id || !payload.projects?.some(project => project.id === manifest.project.id)) fail(report, `Projektzuordnung stimmt nicht: ${file.path}.`);
-        recordMedia(report, record, file.path);
+        if (version === DELIVERY_VERSION) {
+            const { media } = deliveryRecord(payload, file, manifest.project.id, files);
+            for (const ref of media) {
+                if (used.has(ref.path) || !await exists(ref.path) || await size(ref.path) !== ref.size) fail(report, `Originalmedium fehlt, ist unvollständig oder mehrfach zugeordnet: ${ref.path}.`);
+                used.add(ref.path);
+                if (ref.kind === 'photo') report.photos++;
+                else report.sketches++;
+            }
+        } else recordMedia(report, record, file.path);
     }
+    if (version === DELIVERY_VERSION && manifest.files.some(file => ['foto', 'skizze'].includes(file.type) && !used.has(file.path))) fail(report, 'Originalmedium ohne Schachtzuordnung.');
     if (jsonCount !== manifest.records.length) fail(report, `Anzahl Schachtdateien und Manifest stimmen nicht: ${label}.`);
     for (const id of expected) if (!actual.has(id)) fail(report, `Schacht-ID aus dem Manifest fehlt: ${id}.`);
 }
@@ -75,9 +89,10 @@ async function checkDirectory(root, report) {
             return matches[0];
         }
         const manifest = JSON.parse(fs.readFileSync(filename, 'utf8'));
-        await checkLegacy(manifest, name => JSON.parse(fs.readFileSync(resolveFile(name), 'utf8')), name => Boolean(resolveFile(name)), report, filename);
+        await checkDelivery(manifest, name => JSON.parse(fs.readFileSync(resolveFile(name), 'utf8')),
+            name => Boolean(resolveFile(name)), name => fs.statSync(resolveFile(name)).size, report, filename);
     }
-    report.integrity = 'Zuordnung und Vollständigkeit; das Altformat enthält keine SHA-256-Prüfsummen.';
+    report.integrity = 'Zuordnung und Vollständigkeit.';
 }
 
 async function checkZip(filename, report) {
@@ -87,7 +102,7 @@ async function checkZip(filename, report) {
         for await (const entry of reader.getEntriesGenerator()) {
             if (entry.directory) continue;
             assertPath(entry.filename);
-            if (entries.has(entry.filename) || entries.size >= 50000) throw new Error('Doppelte oder zu viele ZIP-Einträge.');
+            if (entries.has(entry.filename) || entries.size >= MAX_ARCHIVE_FILES) throw new Error('Doppelte oder zu viele ZIP-Einträge.');
             entries.set(entry.filename, entry);
         }
         async function readJson(name) {
@@ -99,8 +114,12 @@ async function checkZip(filename, report) {
         if (!entries.has('backup.json')) {
             const manifests = [...entries.keys()].filter(name => /(^|\/)manifest\.json$/.test(name));
             if (manifests.length !== 1) throw new Error('Ein eindeutiges Projektmanifest fehlt.');
-            await checkLegacy(await readJson(manifests[0]), readJson, name => entries.has(name), report, manifests[0]);
-            report.integrity = 'Zuordnung, Vollständigkeit und ZIP-Prüfsummen des Altformats.';
+            await checkDelivery(await readJson(manifests[0]), readJson, name => entries.has(name), async name => {
+                let length = 0;
+                await entries.get(name).getData(new WritableStream({ write(bytes) { length += bytes.length; } }));
+                return length;
+            }, report, manifests[0]);
+            report.integrity = 'Zuordnung, Vollständigkeit und ZIP-Prüfsummen.';
             return;
         }
         const header = assertHeader(await readJson('backup.json'));

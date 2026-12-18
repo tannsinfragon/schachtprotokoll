@@ -5,14 +5,19 @@
     <base href="/">
     <title>Schachtprotokoll Next – Exporttests</title>
     <link rel="stylesheet" href="/tests/tests.css">
-    <script src="/assets/vendor/zip-writer.js"></script>
-    <script src="/assets/vendor/jspdf.umd.min.js"></script>
-    <script src="/assets/vendor/jspdf.plugin.autotable.min.js"></script>
-    <script src="/assets/vendor/xlsx.full.min.js"></script>
 </head>
 <body>
     <h1>Exporttests</h1>
     <ol id="results"></ol>
-    <script type="module" src="/tests/export-tests.js"></script>
+    <script type="module">
+        import '/tests/harness.js';
+        import { requireTestOrigin } from '/tests/isolation.js';
+
+        await requireTestOrigin();
+        const params = new URL(location.href).searchParams;
+        if (params.has('media')) await import('/tests/media-benchmark.js');
+        else if (params.has('stress')) await import('/tests/export-stress.js');
+        else await import('/tests/export-tests.js');
+    </script>
 </body>
 </html>

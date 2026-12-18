@@ -2,12 +2,14 @@
 
 Statische, browserbasierte Progressive Web App zur lokalen Erfassung und Dokumentation von Abwasserschächten. Die Oberfläche wird mit [Astro](https://astro.build) zu statischen Dateien gebaut (`dist/`); es gibt keine Serverkomponente und keine Cloud-Datenhaltung.
 
+Der [Review zur Felderfassung mit priorisierter Aufgabenliste](docs/review-felderfassung.md) dokumentiert die Prüfergebnisse, umgesetzten Korrekturen und offenen Aufgaben.
+
 ## Start
 
-Voraussetzung ist Node.js ab Version 22 und ein moderner Browser mit IndexedDB, Service Worker, Canvas, File API und MediaDevices.
+Für den Build wird Node.js ab 22.23.4 benötigt. Die automatisierten Prüfungen verwenden Node.js 24. Die App benötigt einen modernen Browser mit IndexedDB, Service Worker, Canvas, File API und MediaDevices.
 
 ```sh
-npm install
+npm ci
 npm run dev                 # Entwicklung mit Neuladen, ohne Service Worker: http://localhost:4321/
 npm run build               # statischer Build nach dist/
 npm run preview -- --host   # gebauten Stand ausliefern, auch für Tablets im LAN
@@ -17,7 +19,7 @@ npm run preview -- --host   # gebauten Stand ausliefern, auch für Tablets im LA
 
 PWA-Installation, Kamera, Offline-Cache und dauerhafter Speicher benötigen `localhost` oder HTTPS. Über eine LAN-Adresse wie `http://192.168.…:4321/` (z. B. vom Tablet aus) läuft die Erfassung, die App zeigt dann aber einen Hinweis, dass diese Funktionen fehlen; die Kamera fällt auf die Kamera-App des Geräts zurück.
 
-`index.html?nosw` lädt den gebauten Stand ohne Service Worker und entfernt eine bestehende Registrierung, damit kein veralteter Cache-Stand weiter ausgeliefert wird. `?pdfteilen` erzwingt das Teilen des PDFs statt der Vorschau, wie es Android verwendet.
+`index.html?nosw` entfernt die Service-Worker-Registrierung des aktuellen App-Pfads und setzt die Registrierung für diesen Aufruf aus. Die Cache-Reparatur entfernt zusätzlich die zugehörigen Offline-Dateien. Andere App-Pfade und die IndexedDB bleiben erhalten. `?pdfteilen` erzwingt das Teilen des PDFs statt der Vorschau, wie es Android verwendet.
 
 Der Service Worker liefert `index.html`, JavaScript und CSS aus dem Offline-Cache. Die Integration `src/integrations/service-worker.mjs` schreibt ihn beim Build aus `src/sw/service-worker.template.js`: Dateiliste und `VERSION` (Hash über alle Dateien und die Worker-Vorlage) entstehen automatisch. Erkennt die App online eine neue Version, erscheint «Update installieren». Beim Auslösen werden offene Änderungen zuerst gespeichert und die App neu geladen.
 
@@ -50,6 +52,8 @@ Auf der externen SSD legt macOS zu jeder Datei eine AppleDouble-Datei `._…` an
 
 ## Datenhaltung
 
+Das [Datenmodell](docs/datenmodell.md) beschreibt Entitäten, Beziehungen und IndexedDB-Stores. Das [JSON-Schema](docs/projektexport.schema.json) dient zur Prüfung exportierter Projektdateien und einzelner `schacht.json`.
+
 IndexedDB-Datenbank: `schachtprotokollNext`
 
 | Store | Inhalt |
@@ -64,19 +68,27 @@ Jeder Schacht ist über `projectId` genau einem Projekt zugeordnet. Beim Upgrade
 
 Projekte können jederzeit gelöscht werden. Das Projekt und seine Schächte werden gemeinsam für 30 Tage aufbewahrt. Bei der Wiederherstellung werden zuvor aktive Schächte wiederhergestellt; zuvor gelöschte Schächte bleiben im Papierkorb.
 
-Die Daten liegen unverschlüsselt im jeweiligen Browserprofil. Ein anderes Browserprofil oder eine andere App-Adresse hat einen eigenen Bestand. Das Löschen der Website-Daten entfernt die lokalen Datensätze. Regelmässige Backups sind erforderlich.
+Die Daten liegen unverschlüsselt im jeweiligen Browserprofil. Andere Browserprofile und andere Ursprünge (Protokoll, Host oder Port) haben eigene Bestände. Zwei Installationen auf unterschiedlichen Pfaden desselben Ursprungs teilen sich die Datenbank. Ihre Offline-Caches sind getrennt. Das Löschen der Website-Daten entfernt die lokalen Datensätze. Regelmässige Backups sind erforderlich.
 
 Die neue Sicherung verwendet weiterhin die bestehende Arbeitsdatenbank ohne Medienmigration. Temporäre Importdaten liegen in `schachtprotokollNextBackupTemporary`. Übertragungssperre und Rücksetzprotokoll verwenden reservierte Schlüssel `__backup/` in `settings`; diese internen Daten werden nicht mitgesichert. Die Übersicht lädt Zusammenfassungen, der geöffnete Schacht seine vollständigen Daten und Medien.
 
+### Bearbeitung in mehreren Fenstern
+
+Speichert ein anderes Fenster denselben Schacht, bleibt der abgewiesene Entwurf im Formular offen. «Änderungen vergleichen» zeigt die Feldwerte, Leitungen, Fotos und die Skizze beider Fassungen. «Als Kopie speichern» legt den Entwurf mit neuer Schacht-ID und derselben Schachtnummer im gewählten Projekt ab. Wurde das ursprüngliche Projekt gelöscht, muss ein aktives Ziel gewählt werden. Gibt es kein aktives Projekt mehr, lässt sich eines anlegen.
+
+«Aktuellen Stand laden» verwirft die lokalen Änderungen erst nach Bestätigung. Bei einem gelöschten Schacht steht nur das Sichern als Kopie zur Verfügung. «Abbrechen» lässt den Entwurf im Fenster. Vor dem Schliessen den Konflikt lösen, da der Entwurf nur im aktuellen Fenster vorliegt.
+
+Beim Wechsel in eine andere App startet das Speichern offener Änderungen ohne die übliche Wartezeit. Ein erzwungenes Beenden des Browsers kann den Vorgang unterbrechen.
+
 ## Import
 
-Der Import erkennt neue ZIP-Backups, bisherige Komplett-ZIPs, Projekt-JSONs und JSON-Backups der bisherigen App bis Alt-Schema-Version 3. Projekt-Backups stellen Projekte und Schächte anhand ihrer IDs wieder her. Nicht betroffene Daten bleiben bestehen. Unterschiedliche IDs mit widersprüchlichen Projekt- oder Schachtnummern führen zum Abbruch. Ältere Backups ohne Projektdaten werden in ein neues Projekt importiert, das nach der Datei benannt ist. Frühere Lagewerte werden beim Altformat bewusst verworfen.
+Der Import erkennt ZIP-Backups, Übergabe-ZIPs, Projekt-JSONs und JSON-Backups der bisherigen App bis Alt-Schema-Version 3. Die Wiederherstellung ordnet Projekte und Schächte über ihre internen IDs zu. Doppelte fachliche Nummern bleiben erhalten. Die App zeigt Überschreibungen und Nummernkollisionen beim Zusammenführen vor der Übernahme. Ältere Backups ohne Projektdaten werden in ein neues Projekt importiert, das nach der Datei benannt ist.
 
 Bei Teilsicherungen alle `.spbackup-part`-Dateien und die zugehörige `.parts.json` gemeinsam auswählen. Die Dateireihenfolge in der Auswahl spielt keine Rolle. Einzeln ausgewählte `backup.json`- oder Manifestdateien sind keine vollständige Sicherung.
 
 Vor Änderungen am Arbeitsbestand werden sämtliche Dateien, Prüfsummen, IDs und Medienzuordnungen geprüft. Die Übernahme erfolgt schachtweise mit einem Rücksetzprotokoll. Ein Fehler oder Abbruch setzt begonnene Änderungen zurück. Nach einem Browserabbruch wird die Rücksetzung beim nächsten Start fortgesetzt; gegebenenfalls zuerst eine Minute auf das Ablaufen der Übertragungssperre warten. Wiederhergestellte Papierkorbeinträge erhalten eine neue Aufbewahrungsfrist von 30 Tagen, ihre ursprünglichen Löschzeitpunkte und Projektlöschzustände bleiben erhalten.
 
-«Backup prüfen» liest die Sicherung ohne Übernahme ihrer Aufnahmen und Projekte. Der Backupnachweis wird aktualisiert, wenn der Sicherungszeitpunkt bekannt ist und alle aktuellen Schacht-IDs des jeweiligen Projekts enthalten sind.
+«Backup prüfen» kontrolliert die Sicherungsdatei. Für einen lokalen Sicherungsnachweis müssen der Sicherungszeitpunkt bekannt sein und Projektkopf, aktive Schächte, Papierkorb und Originalmedien mit dem aktuellen Bestand übereinstimmen. Bei einem gültigen Archiv mit abweichendem Projektstand bleibt der bisherige Nachweis erhalten. Nach einer Wiederherstellung leitet die App den Nachweis für vollständig enthaltene Projekte aus dem tatsächlich eingespielten Archiv ab.
 
 ## Datensicherung
 
@@ -97,23 +109,28 @@ Backup_<Datum>_<ID>.zip
 └── media/<Schacht-ID>/           # Originalfotos und Skizzenbild
 ```
 
-Die Formatversion ist unabhängig von der Datenmodellversion. Unbekannte Versionen, fehlende Dateien, doppelte IDs und abweichende Prüfsummen werden abgewiesen. Es werden jeweils ein Schacht und Medienblöcke von höchstens 256 KiB verarbeitet. Der Arbeitsspeicher für Metadaten hängt zusätzlich von Dateianzahl und Grösse des einzelnen Schachtdatensatzes ab; einzelne JSON-Dateien sind auf 64 MiB begrenzt.
+Die Formatversion ist unabhängig von der Datenmodellversion. Unbekannte Versionen, fehlende Dateien, doppelte IDs und abweichende Prüfsummen werden abgewiesen. Projekt-Backups lesen die Schächte über den Projektindex in Seiten von bis zu 16 Datensätzen. Der Export schreibt die Medien eines Schachts in Blöcken von höchstens 256 KiB. Ein Backup unterstützt bis zu 50'000 Dateien einschliesslich Kopf, Manifest und Abschluss. Einzelne JSON-Datensätze sind auf 64 MiB begrenzt.
+
+«Backup prüfen» berechnet für jedes Originalmedium die SHA-256-Prüfsumme direkt beim Lesen. Bei Sicherungen im Format 1 belegt die temporäre Datenbank dafür nur Platz für Metadaten und Prüfnachweise. Die Wiederherstellung legt die Medienblöcke temporär ab und setzt jedes Original bei der Übernahme in den Schacht einmal zusammen.
 
 Unterstützt der Browser direktes Dateischreiben, wird das ZIP fortlaufend gespeichert. Sonst wird, falls verfügbar, eine temporäre OPFS-Datei erstellt und zum Download angeboten. Ohne beide Funktionen entstehen höchstens 32 MiB grosse `.spbackup-part`-Dateien und eine abschliessende `.parts.json`. Alle Teile sind für die Wiederherstellung erforderlich. Eine fertige Gesamtdatei wird dabei nicht im JavaScript-Speicher zusammengesetzt.
 
-Downloads haben kein zuverlässiges Abschlussereignis. Deshalb gilt ein bereitgestellter Download zunächst als ungeprüft. Direktes erfolgreiches Dateischreiben oder eine erfolgreiche Backupprüfung kann die Erinnerung zurücksetzen. OPFS-Dateien sind Zwischenablagen im Browserspeicher; ältere temporäre Exporte werden bei einem späteren Export nach einem Tag bereinigt.
+Downloads haben kein zuverlässiges Abschlussereignis. Deshalb gilt ein bereitgestellter Download zunächst als ungeprüft. Direktes erfolgreiches Dateischreiben oder eine Backupprüfung mit übereinstimmendem Projektstand kann die Erinnerung zurücksetzen. OPFS-Dateien dienen als Zwischenablage im Browserspeicher. Ältere temporäre Exporte werden bei einem späteren Export nach einem Tag bereinigt.
 
 Vor der ersten Verwendung alle weiteren Tabs mit einer älteren App-Version schliessen. Die App-Adresse und das Browserprofil bei einem Update beibehalten. Für grosse Bestände die neue Datensicherung verwenden; PDF, Excel und «ZIP komplett» bleiben zusätzliche Dokumentationsexporte.
 
 ## Export
+
+Der [Review zur Felderfassung](docs/review-felderfassung.md#messwerte-zu-export-und-datensicherung) enthält die Messwerte für grosse Archive.
 
 - projektbezogene PDF-Vorschau und Einzel- oder Sammel-PDF
 - separates PDF pro Schacht als ZIP
 - XLSX mit den festgelegten Tabellen für Schächte, Leitungen, Zustand und Fotos
 - JSON-Backup inklusive Medien als Kompatibilitätsformat, schachtweise erzeugt
 - Komplett-ZIP mit JSON, Originalfotos, Skizze, PDF, XLSX und Manifest
+- Einzelschacht-ZIP mit JSON, Originalfotos, Skizze und Manifest
 
-Das Komplett-ZIP ist pro Projekt und Schacht aufgebaut:
+«ZIP komplett» schreibt eine ZIP-Datei für alle markierten Schächte. Ohne Markierung enthält sie alle aktiven Schächte im geöffneten Projekt. Jeder Schacht hat einen eigenen Ordner. Excel und Manifest gelten für das gesamte Archiv.
 
 ```text
 Projekt_<Projektnummer>_<Projektname>/
@@ -127,11 +144,15 @@ Projekt_<Projektnummer>_<Projektname>/
         └── skizze.png
 ```
 
-Bei gleichen Dateinamen oder fehlenden Schachtnummern erhalten die Ordner eindeutige Zusätze. `schacht.json` enthält Fotos und Skizze ebenfalls, damit die Datei nach dem Entpacken einzeln importiert werden kann. Durch diese doppelte Ablage wird dieser Dokumentationsexport grösser. Der Import kann das komplette ZIP über sein Projektmanifest einlesen.
+Bei gleichen Dateinamen oder fehlenden Schachtnummern erhalten die Ordner eindeutige Zusätze. Im Übergabeformat 2 verweist die Medienliste in `schacht.json` relativ auf `Bilder_Skizze/`. Jedes Original liegt einmal im ZIP. Bei genau einem Schacht im Exportumfang steht zusätzlich «Einzelschacht (ZIP)» zur Verfügung. Für beide Varianten beim Import das ZIP auswählen. Ältere ZIPs und JSON-Dateien mit eingebetteten Medien bleiben importierbar.
+
+Bei PDF, Excel, JSON und Übergabe-ZIP liest die App den aktuellen Projektstand unter einer Übertragungssperre. Wurde ein ausgewählter Schacht in einem anderen Fenster verschoben oder gelöscht, bricht der Export mit einem Hinweis ab. Ohne Auswahl liest die App alle aktuell aktiven Schächte des Projekts. Das Projekt-JSON erhält auch importierte Zusatzfelder der Fotos.
 
 Die festgelegte Excel-Datei enthält die vier Tabellenblätter `Schächte`, `Leitungen`, `Zustand` und `Fotos`. Bereichsschalter und Skizzenangaben sind darin bewusst ausgeschlossen. Im Blatt `Schächte` steht ein Schacht pro Zeile. Überlange Zelltexte werden an der Excel-Zellgrenze gekürzt; vollständige Inhalte bleiben in den Backups erhalten. Fotos und Skizzenbilder liegen als Dateien im Komplett-ZIP, Excel enthält keine eingebetteten Bilder. Fotopfade beziehen sich auf die Struktur des entpackten Komplett-ZIP.
 
 Die Excel-Spalte `RecordID` verbindet Projektnummer und Schachtnummer, zum Beispiel `001_0007`. Fehlt eine der Nummern, bleibt die RecordID leer. Mehrfach vergebene RecordIDs innerhalb des Exports sind im Blatt `Schächte` gekennzeichnet. Bei Änderungen der Nummern ändert sich diese sichtbare Kennung; die interne `Schacht-ID` bleibt für Zuordnung und Wiederherstellung bestehen.
+
+Excel erhält eindeutig numerische Tiefen und Nennweiten als Zahlen. Kennungen mit führenden Nullen und kombinierte Nennweiten wie `200/300` bleiben Text.
 
 ## Projektstruktur
 
@@ -146,11 +167,14 @@ Die Excel-Spalte `RecordID` verbindet Projektnummer und Schachtnummer, zum Beisp
 │   │   ├── steps/                 # Formularschritte 1–8
 │   │   ├── dialogs/
 │   │   └── SegmentedField.astro
-│   ├── lib/                       # App-Logik als reines JavaScript: config, db, export, model, sketch
-│   │   ├── app.js                 # Start, Ereignisbindung, Service Worker
-│   │   └── app/                   # Oberfläche nach Bereichen: state, dom, feedback, navigation, form, projects,
-│   │                              # overview, trash, lines, photos, transfer, interaction
-│   ├── styles/global.css
+│   ├── lib/
+│   │   ├── app.js                 # Start der Anwendung
+│   │   ├── app/                   # Oberfläche, Ereignisse, Konfliktlösung und Updates
+│   │   ├── db.js, db/             # IndexedDB, Abfragen, Projekte, Schächte und Papierkorb
+│   │   ├── export.js, export/     # PDF, Excel, JSON, Übergabe-ZIP und Downloads
+│   │   ├── backup/                # Sicherung, Prüfung, Import und Wiederherstellung
+│   │   └── config.js, model.js, sketch.js
+│   ├── styles/                    # global.css legt die Reihenfolge der Teilmodule fest
 │   ├── sw/service-worker.template.js
 │   └── integrations/service-worker.mjs
 ├── public/                        # boot.js, manifest.json, assets/ (Logo, Schriften, Icons, vendor/)
@@ -161,19 +185,30 @@ Die Excel-Spalte `RecordID` verbindet Projektnummer und Schachtnummer, zum Beisp
 ## Tests
 
 ```sh
-npm test                          # Build, dann Node- und Browsertests
-node tests/node-tests.mjs         # Modell- und Strukturprüfungen gegen dist/index.html, ohne Browser
-node tests/run-browser-tests.mjs  # Logik-, Datenbank-, Oberflächen- und Exporttests im headless Browser (braucht dist/)
-npm run test:update               # Update, Speicherschutz und Offline-Neustart im headless Chromium (braucht dist/)
+npm test                          # Build, Typprüfung, Node- und Browsertests
+npm run test:types                # JavaScript mit TypeScript und JSDoc prüfen
+npm run test:node                 # Modell, Struktur, Sicherungen, JSON-Schema und Datenbank (braucht Build)
+npm run test:browser              # Sechs Browsersuiten (braucht Build)
+npm run test:update               # Zwei Tabs, Update, Offline-Neustart und Exporte (braucht Build)
+npm run test:media                # Prüfsumme und Bildaufbereitung für ein 4-MiB-Foto (braucht Build)
 npm run test:backup:stress        # Grössentests mit 100 MiB, 500 MiB und 1 GiB synthetischen Medien
+npm run test:backup:stress -- --no-save  # Messwerte nur im Terminal, bestehende Berichte bleiben erhalten
+npm run test:export:stress        # «ZIP komplett», drei Exporte mit je 500 MiB nach OPFS
+node tests/run-browser-tests.mjs --export-stress=blob  # «ZIP komplett» als einzelner Blob-Download ohne OPFS
+node tests/run-browser-tests.mjs --record-benchmark=desktop  # Schacht öffnen und Text automatisch speichern
+node tests/run-browser-tests.mjs --record-benchmark=tablet   # Gleicher Ablauf im gedrosselten Galaxy-Tab-Active3-Profil
 npm run check:backup -- "Pfad"   # ZIP oder entpacktes altes Komplett-ZIP ohne Änderungen prüfen
 ```
 
-Der Browser-Runner startet einen lokalen Webserver und ein Wegwerf-Browserprofil; über `BROWSER=/pfad/zum/browser` lässt sich Firefox oder ein Chromium-Browser vorgeben. Er liefert die App aus `dist/`, die Testseiten aus `tests/` und die Module roh aus `src/lib/`. Die Browsertests laufen mit Service Worker; er liefert nur die App-Dateien aus seinem Cache. Die Abnahmecheckliste für alles, was sich nicht automatisieren lässt, steht in `tests/ABNAHME.md`.
+Der [Browser-Runner](tests/run-browser-tests.mjs) startet einen lokalen Webserver. Er liefert die App aus `dist/`, die Testseiten aus `tests/` und die Module aus `src/lib/`. In Chrome und Edge öffnet Playwright pro Suite einen eigenen leeren Browserkontext. Die App-Daten der anderen Testsuiten sind darin nicht sichtbar. `BROWSER` legt die ausführbare Browserdatei fest. Firefox und die Grössenmessungen verwenden separate temporäre Profile. Mit `node tests/run-browser-tests.mjs --suite=test-runner --disk-profile` lassen sich Browserende und Profilbereinigung getrennt messen.
 
-Der Update-Test verwendet ein eigenes Chromium-Profil und einen lokalen Testserver. `CHROMIUM_BROWSER` kann den Pfad zu Chrome, Chromium oder Edge setzen. `npm run test:update -- legacy` prüft zusätzlich den Übergang von einer älteren App-Version.
+Der [Update-Test](tests/update-tests.mjs) nutzt einen lokal installierten Chrome, Chromium oder Edge. `CHROMIUM_BROWSER` kann den Pfad setzen. Zwei Tabs prüfen einen Speicherkonflikt. Anschliessend schaltet der Test das Netzwerk aus, stoppt den Server und prüft den Neustart sowie den ersten PDF- und Excel-Download. `npm run test:update -- legacy` prüft den Übergang von einer älteren App-Version.
 
-Der Grössentest verwendet ebenfalls ein isoliertes Profil und prüft die Bytegleichheit aller wiederhergestellten Medien. Messwerte stehen in `tests/results/backup-stress.json`. Die JavaScript-Heap-Messung umfasst weder den gesamten Browserprozess noch Betriebssystem- und Blob-Caches. Die Desktopmessung ersetzt die Abnahme auf dem Samsung Tab Active 3 nicht.
+Der [GitHub-Workflow](.github/workflows/ci.yml) führt bei Push und Pull Request `npm ci`, `npm test` und die drei Update-Varianten aus. Die [Grössentests](.github/workflows/stress.yml) starten separat unter **Actions → Grössentests → Run workflow**. Die [Abnahme auf dem Feldgerät](tests/ABNAHME.md) bleibt eine manuelle Prüfung.
+
+Der Grössentest verwendet ein isoliertes Profil. Er misst Export, Prüfung und Wiederherstellung separat und vergleicht jedes wiederhergestellte Medium mit dem SHA-256-Wert des Originals. Die JavaScript-Heap-Werte sind Stichproben während dieser drei Vorgänge. Der ZIP64-Grenztest lässt sich nach dem Build mit `python tests/zip64-grenzen.py` ausführen. Er prüft den Archivinhalt mit Pythons ZIP-Leser. [Messwerte](tests/results/backup-stress.json) · [Tablet-Simulation](docs/review-felderfassung.md#4-leistung-auf-dem-feldtablet)
+
+Für eine Messung auf dem USB-verbundenen Android-Gerät startet `node tests/run-browser-tests.mjs --record-benchmark=device` nach dem Build einen lokalen Testserver auf einem freien Port. Die Ausgabe enthält den passenden `adb reverse`-Befehl für die Portweiterleitung und die in Chrome auf dem Gerät zu öffnende Adresse. Der Lauf verwendet einen separaten Ursprung, prüft das Fehlen einer Arbeitsdatenbank und entfernt die angelegte Testdatenbank am Ende. Die 15 Einzelmessungen stehen anschliessend in `tests/results/record-device.json`. [Messablauf](tests/record-benchmark.js)
 
 Das Prüfskript schreibt keine Quelldateien um. Exit-Code `0` bedeutet bestanden, `2` meldet ein ungültiges oder unvollständiges Backup. Alte Archive ohne SHA-256 erlauben nur die jeweils verfügbaren Prüfungen. Teilsicherungen werden über «Backup prüfen» in der App geprüft.
 
@@ -184,9 +219,8 @@ Reine Text- und Statusanzeigen sind optional: Ihr Entfernen aus dem Markup darf 
 - jsPDF 4.2.1, MIT-Lizenz
 - jsPDF-AutoTable 5.0.8, MIT-Lizenz
 - SheetJS Community Edition 0.18.5, Apache-2.0-Lizenz
-- lokaler ZIP-Writer aus der bestehenden App
 - zip.js 2.25.0, BSD-3-Clause-Lizenz
 - @noble/hashes 2.4.0, MIT-Lizenz
 - @streamparser/json 0.0.26, MIT-Lizenz
 
-Alle Laufzeitdateien sind lokal eingebunden bzw. werden beim Build mitgebündelt. `scripts/build-backup-vendor.mjs` erstellt vor Entwicklung und Build das gemeinsame lokale Backupmodul für App und Tests. Die App lädt im Betrieb keine Bibliotheken aus dem Internet.
+Alle Laufzeitdateien sind lokal eingebunden oder werden beim Build mitgebündelt. `scripts/build-backup-vendor.mjs` erstellt vor Entwicklung und Build das gemeinsame lokale Backupmodul für App und Tests. Der Service Worker speichert jsPDF, AutoTable und SheetJS bei der Installation. Die [Exportmodule](src/lib/export/libraries.js) führen sie erst beim ersten Gebrauch aus. Die App lädt im Betrieb keine Bibliotheken aus dem Internet.

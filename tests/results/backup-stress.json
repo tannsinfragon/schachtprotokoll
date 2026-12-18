@@ -1,40 +1,43 @@
 {
-  "createdAt": "2026-11-19T14:14:45.211Z",
-  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "createdAt": "2026-12-17T13:28:36.805Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
   "blockBytes": 262144,
   "cases": [
     {
       "sizeMiB": 100,
       "records": 25,
       "archiveBytes": 104914568,
-      "exportMs": 5434,
-      "importMs": 8951,
+      "exportMs": 7440,
+      "verifyMs": 7215,
+      "importMs": 10698,
       "maxBlockBytes": 262144,
-      "baselineJSHeapBytes": 9838381,
-      "peakJSHeapBytes": 81410738,
-      "additionalJSHeapBytes": 71572357
+      "baselineJSHeapBytes": 5652142,
+      "peakJSHeapBytes": 56504780,
+      "additionalJSHeapBytes": 50852638
     },
     {
       "sizeMiB": 500,
       "records": 125,
       "archiveBytes": 524565172,
-      "exportMs": 29463,
-      "importMs": 50118,
+      "exportMs": 40419,
+      "verifyMs": 36649,
+      "importMs": 52591,
       "maxBlockBytes": 262144,
-      "baselineJSHeapBytes": 6491078,
-      "peakJSHeapBytes": 90609903,
-      "additionalJSHeapBytes": 84118825
+      "baselineJSHeapBytes": 6540623,
+      "peakJSHeapBytes": 59447238,
+      "additionalJSHeapBytes": 52906615
     },
     {
       "sizeMiB": 1024,
       "records": 256,
       "archiveBytes": 1074307461,
-      "exportMs": 57797,
-      "importMs": 101644,
+      "exportMs": 84065,
+      "verifyMs": 77414,
+      "importMs": 124357,
       "maxBlockBytes": 262144,
-      "baselineJSHeapBytes": 44373894,
-      "peakJSHeapBytes": 92228900,
-      "additionalJSHeapBytes": 47855006
+      "baselineJSHeapBytes": 6665369,
+      "peakJSHeapBytes": 73127150,
+      "additionalJSHeapBytes": 66461781
     }
   ]
 }

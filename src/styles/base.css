@@ -1,0 +1,69 @@
+* { box-sizing: border-box; }
+html { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--color-bg); }
+body { height: 100vh; height: 100dvh; margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); font-size: var(--text-md); font-weight: var(--weight-book); line-height: 1.45; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; }
+button, input, select, textarea { font: inherit; }
+button { color: inherit; }
+button, summary, select, input[type='checkbox'], input[type='radio'] { cursor: pointer; }
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; opacity: .55; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Offizielles Logo «BKW Engineering / Infragon» unverändert (Logo-Regeln), nur skaliert. */
+.brand-mini { display: block; flex-shrink: 0; width: auto; height: 64px; }
+.page-heading__start { display: flex; align-items: center; gap: 16px; }
+.storage-status { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 8px; margin: 0; padding-top: var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); text-align: center; }
+.storage-status--warning { color: var(--color-warning); font-weight: var(--weight-bold); }
+.offline-status { color: var(--color-text-muted); font-weight: var(--weight-medium); white-space: nowrap; }
+.app-update { display: block; flex: 0 0 auto; align-self: center; width: fit-content; margin: 4px auto; padding: 4px 12px; font-size: var(--text-sm); }
+
+.button, .icon-button, .tool-button { min-height: var(--control-height); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-family: var(--font-display); font-weight: var(--weight-medium); transition: background .15s, border-color .15s; }
+.button { padding: 9px 15px; }
+.button:hover { border-color: var(--color-brand); }
+.tool-button:hover { background: var(--_bkw-color-action-neutral-hover); color: var(--color-text); }
+.button--quiet { background: var(--color-surface-subtle); }
+/* Buttons sind bkw-button aus Fuse (primary, secondary, ghost); .button bleibt nur für den Fehlerbanner,
+   der ohne Fuse auskommen muss. Fuse kennt kein «danger»: die Klasse färbt secondary und ghost über die Button-Variablen rot. */
+/* Ohne size so hoch wie Eingabefelder (44 px Touch-Ziel) und mit 16 px Schrift; Fuse setzt sonst 48 px und mehr. */
+/* Fuse rollt die Beschriftung beim Hover nach oben weg und eine Kopie nach; ohne Übergangszeit steht die
+   Kopie sofort deckungsgleich da, die Beschriftung bleibt also ruhig. */
+bkw-button { flex-shrink: 0; --_button-transition-enter: 0s; --_button-transition-leave: 0s; }
+bkw-button:not([size]) { --_button-height: var(--control-height); --_button-font-size: var(--text-md); }
+bkw-button.button--danger {
+    --_button-secondary-color: var(--color-danger);
+    --_button-secondary-border: var(--color-danger);
+    --_button-secondary-hover: var(--color-danger-surface);
+    --_button-secondary-hover-color: var(--color-danger);
+    --_button-secondary-active: var(--color-danger-surface);
+    --_button-secondary-active-color: var(--color-danger);
+    --_button-ghost-color: var(--color-danger);
+    --_button-ghost-hover: var(--color-danger-surface);
+    --_button-ghost-hover-color: var(--color-danger);
+    --_button-ghost-active-color: var(--color-danger);
+}
+/* Sonne: Schwarz statt Petrol, damit auch die Fuse-Buttons ohne Halbtöne auskommen. */
+:root[data-darstellung="sonne"] bkw-button {
+    --_button-primary-bg: var(--color-brand);
+    --_button-primary-border: var(--color-brand);
+    --_button-primary-color: var(--color-on-brand);
+    --_button-primary-hover: #000000;
+    --_button-secondary-color: #000000;
+    --_button-secondary-border: #000000;
+    --_button-secondary-hover-color: #000000;
+    --_button-ghost-color: #000000;
+    --_button-ghost-hover-color: #000000;
+}
+.icon-button { display: inline-grid; width: var(--control-height); padding: 0; place-items: center; font-size: var(--text-lg); }
+/* Wie ein Fuse-Icon-Button: rund, Rand und Icon in Petrol. */
+.section-settings summary { border-color: var(--color-brand); border-width: var(--border-width); border-radius: var(--radius-full); background: transparent; color: var(--color-brand); }
+/* Kein Doppeltipp-Zoom auf Bedienelementen: Android wartet sonst auf ein zweites Tippen, und Doppelklick zum Öffnen löst Zoom aus. */
+button, summary, label, .project-card, .records-table tr, .lines-table tr { touch-action: manipulation; }
+.count { display: inline-grid; min-width: 19px; min-height: 19px; margin-left: 4px; padding: 1px 5px; place-items: center; border-radius: var(--radius-full); background: var(--color-surface-muted); font-size: var(--text-xs); }
+
+/* Hinweise oben sind bkw-banner (inline); der Fehlerbanner bleibt ohne Fuse, siehe AppShell. */
+.system-banner { position: sticky; z-index: 25; top: 0; }
+#error-banner { padding: 8px 24px; text-align: center; font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.system-banner--error { display: flex; align-items: center; justify-content: center; gap: 12px; padding-block: 4px; background: var(--color-danger-surface); color: var(--color-on-danger-surface); }
+.system-banner__close { flex-shrink: 0; border-color: transparent; background: transparent; color: inherit; }
+.system-banner__close:hover { border-color: currentColor; }

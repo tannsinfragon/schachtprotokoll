@@ -1,15 +1,16 @@
 import { SCHEMA_VERSION } from '../config.js';
-import { BACKUP_FORMAT, FORMAT_VERSION, MAX_JSON_BYTES } from './constants.js';
+import { BACKUP_FORMAT, FORMAT_VERSION, MAX_ARCHIVE_FILES, MAX_JSON_BYTES } from './constants.js';
 
 const encoder = new TextEncoder();
-export const encodeJson = value => encoder.encode(JSON.stringify(value));
 export const pathSegment = value => encodeURIComponent(String(value)).replace(/\./g, '%2E');
 
+/** @param {unknown} value */
 export function assertId(value) {
     if (typeof value !== 'string' || !value || value.length > 512) throw new Error('Eine gültige Datensatz-ID fehlt.');
     return value;
 }
 
+/** @param {unknown} value */
 export function assertPath(value) {
     if (typeof value !== 'string' || !value || value.length > 4096 || /[\\\u0000-\u001f]/.test(value) || value.startsWith('/') || /^[a-z]:/i.test(value) || value.split('/').some(part => !part || part === '.' || part === '..')) {
         throw new Error(`Ungültiger Dateipfad im Backup: ${String(value).slice(0, 100)}.`);
@@ -17,6 +18,10 @@ export function assertPath(value) {
     return value;
 }
 
+/**
+ * @param {{format: string, formatVersion: number, schemaVersion: number, backupId: string,
+ *   scope: 'project' | 'all', projectId?: string, theme?: string | null, counts: Record<string, number>}} header
+ */
 export function assertHeader(header) {
     if (header?.format !== BACKUP_FORMAT || header.formatVersion !== FORMAT_VERSION) throw new Error('Das Backupformat oder seine Version wird nicht unterstützt.');
     assertId(header.backupId);
@@ -24,9 +29,12 @@ export function assertHeader(header) {
     if (!['all', 'project'].includes(header.scope)) throw new Error('Der Sicherungsumfang fehlt.');
     if (Object.hasOwn(header, 'theme') && header.theme !== null && !['hell', 'dunkel', 'sonne'].includes(header.theme)) throw new Error('Ungültige Darstellungseinstellung im Backup.');
     if (header.scope === 'project') assertId(header.projectId);
+    let files = 3; // backup.json, manifest.ndjson und complete.json
     for (const key of ['projects', 'projectTrash', 'records', 'trash', 'settings', 'media']) {
         if (!Number.isSafeInteger(header.counts?.[key]) || header.counts[key] < 0) throw new Error('Ungültige Mengenangaben im Backup.');
+        files += header.counts[key];
     }
+    if (files > MAX_ARCHIVE_FILES) throw new Error("Das Backup überschreitet die Importgrenze von 50'000 Dateien.");
     return header;
 }
 
@@ -34,11 +42,18 @@ function extension(blob) {
     return ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'image/svg+xml': 'svg', 'image/gif': 'gif', 'image/avif': 'avif', 'image/tiff': 'tif', 'image/bmp': 'bmp' })[blob.type?.split(';')[0]] || 'bin';
 }
 
+export function projectForExport(project) {
+    if (!project) return project;
+    const { _projectRevision, ...data } = project;
+    return data;
+}
+
 // Fachfelder unverändert kopieren; nur die Blob-Felder erhalten Transportverweise.
 export function packRecord(raw) {
     assertId(raw?.id);
     assertId(raw.projectId);
     const data = structuredClone(raw);
+    delete data._recordRevision;
     const media = [];
     const root = `media/${pathSegment(raw.id)}`;
     data.fotos = (raw.fotos || []).map((photo, index) => {
@@ -57,9 +72,12 @@ export function packRecord(raw) {
     return { envelope: { data, media: media.map(({ blob, ...reference }) => reference) }, media };
 }
 
-export function jsonBytes(value) {
+export function jsonBytes(value, { sortKeys = false } = {}) {
     const bytes = encoder.encode(JSON.stringify(value, (key, item) => {
         if (item instanceof Blob || item instanceof ArrayBuffer || ArrayBuffer.isView(item) || item instanceof Map || item instanceof Set || (typeof item === 'number' && !Number.isFinite(item))) throw new Error(`Nicht unterstützter Zusatzwert im Feld «${key}». Das Backup wurde nicht vervollständigt.`);
+        if (sortKeys && item && typeof item === 'object' && !Array.isArray(item)) {
+            return Object.fromEntries(Object.keys(item).sort().map(name => [name, item[name]]));
+        }
         return item;
     }));
     if (bytes.length > MAX_JSON_BYTES) throw new Error('Ein einzelner Datensatz überschreitet die unterstützte JSON-Grösse von 64 MiB.');

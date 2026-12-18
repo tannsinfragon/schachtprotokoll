@@ -20,7 +20,7 @@ Erscheinungsbild wie in Fuse: weisse Seite, Karten als graue Fläche ohne Rand m
 
 ## Tokens
 
-Die Tokens liegen in `src/styles/global.css` unter `:root` und zeigen auf Fuse. Farben über die themenabhängigen `--_bkw-color-*` (nur sie wechseln mit `data-theme`), Grössen, Abstände, Radien und Gewichte über `--bkw-*`. Die App selbst spricht nur `--color-…`, `--text-…`, `--space-…`, `--radius-…` und `--weight-…` an. Eigen sind die Warnfarbe (Fuse kennt als «warning» nur Rot, das hier «danger» ist), der kräftigere Feldrand (3:1 für draussen) und die Darstellung Sonne.
+Die Tokens liegen in [theme.css](../src/styles/theme.css) unter `:root` und zeigen auf Fuse. Farben über die themenabhängigen `--_bkw-color-*` (nur sie wechseln mit `data-theme`), Grössen, Abstände, Radien und Gewichte über `--bkw-*`. Die App selbst spricht nur `--color-…`, `--text-…`, `--space-…`, `--radius-…` und `--weight-…` an. Eigen sind die Warnfarbe (Fuse kennt als «warning» nur Rot, das hier «danger» ist), der kräftigere Feldrand (3:1 für draussen) und die Darstellung Sonne.
 
 | Bereich | Tokens |
 | --- | --- |
@@ -72,11 +72,12 @@ Gemeinde und Strasse schlagen über `datalist` die im Projekt bereits erfassten 
 ### Dialoge und Rückmeldungen
 
 - `.modal` und `.modal-card`: Formular- und Bestätigungsdialoge; über dem Titel `bkw-overline`
-- `#confirm-dialog`: einheitliche Bestätigung für endgültiges Löschen im Papierkorb
+- `#confirm-dialog` bestätigt endgültiges Löschen im Papierkorb und das Verwerfen eines lokalen Entwurfs.
+- `#record-compare` bleibt bei einer abgewiesenen Schachtänderung im Formular sichtbar. `#conflict-dialog` stellt die Eingaben beider Fassungen gegenüber. Das Schliessen des Dialogs lässt den Entwurf unverändert.
 - `.toast--action`: Toast mit Aktion (7 Sekunden): `Rückgängig` statt Bestätigung beim Löschen von Schächten, Projekten, Fotos und Leitungen (Fotos und Leitungen nur im selben Schacht), `Weiteres Foto` nach der Kamera-App, `Öffnen` für ein geteiltes PDF
 - `#export-dialog`: alle Exportformate; exportiert die Auswahl, ohne Auswahl das ganze Projekt
 - `#storage-status`: Belegung des lokalen Speichers und ob er dauerhaft gesichert ist (`navigator.storage`), unten in der Mitte der Projektübersicht; ohne Schutz in Warnfarbe mit `Dauerhaft speichern`. Die Anfrage läuft nur nach einer Benutzeraktion (Button oder neues Projekt), weil Firefox dafür einen Dialog zeigt
-- `#backup-hint` (`bkw-banner`, inline) und der Tag «Backup fällig»: Erinnerung, wenn seit mindestens `BACKUP_REMINDER_DAYS` (7) Tagen kein vollständiges Projekt-Backup (ZIP oder JSON ohne Auswahl) erstellt wurde und sich seither Schächte geändert haben; `Jetzt sichern (ZIP)` sichert immer das ganze Projekt
+- `#backup-hint` und «Backup fällig» erinnern nach sieben Tagen an Änderungen bei Projekt, Schächten und Papierkorb. Ein bereitgestellter Download gilt bis zur Prüfung als unbestätigt. «Jetzt sichern (ZIP)» sichert das ganze Projekt.
 - `.system-banner`: Hinweise «Offline» und «Unsichere Verbindung» als `bkw-banner`; der Fehlerbanner bleibt ohne Fuse (siehe Buttons); die Fehlermeldung lässt sich über `.system-banner__close` schliessen und übersetzt bekannte Browserfehler (z. B. voller Speicher) in eine Handlungsanweisung
 - `#toast.is-visible`: kurzlebige Erfolgsmeldung oben mittig, ohne Unterbrechung des Arbeitsablaufs und ohne Aktionen zu verdecken
 
@@ -88,7 +89,7 @@ Der Formularkopf zeigt links `← <Projektname>` (zurück zur Schachtübersicht)
 
 Die Zustandsprüfung steht als Zeilenliste (`.condition-group`: Bezeichnung links, Optionen rechts). Die Skizze füllt den Schritt ohne Scrollen: `SketchPad.fitInto()` passt die Zeichenfläche (3:2) in `.sketch-stage` ein; im flachen Querformat stehen die Werkzeuge links. Der Radiergummi wirkt nur auf der Strich-Ebene, nicht auf dem Raster. Farben sind runde Farbmuster (`.sketch-swatch`). Fotokarten (`.photo-card`): Antippen öffnet das Vollbild (`#photo-viewer`, Wischen zum Blättern), Ziehen am Bild sortiert (Touch nach kurzem Halten, Tastatur mit Pfeiltasten), Löschen sitzt als Symbol oben rechts. `Kamera öffnen` nutzt auf Android und iOS die Kamera-App des Geräts, danach bietet der Toast `Weiteres Foto` an; auf anderen Geräten nimmt die eingebaute Kamera eine Serie auf (`.camera-shots`), die erst `n Fotos einfügen` übernimmt. Umschalten über `CAMERA_MODE` in `src/lib/config.js`.
 
-Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise sind `bkw-banner` (inline, Text in `headline`) ohne eigene Buttons; in den Schritt geht es über die Schrittliste oder `Bearbeiten` in der Karte. Gespeichert wird automatisch; unter der Zusammenfassung steht nur `PDF-Vorschau` (zurück zur Übersicht geht es oben über den Projektnamen), weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`; der neue Schacht übernimmt Gemeinde, Strasse und Visum als Vorschlag, die Schacht-Nummer bleibt leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
+Schritt 8 fasst pro aktivem Bereich die erfassten Werte zusammen (`.review-card` mit `Bearbeiten`, Werte aus Beschriftung und Optionstext des Formulars); Prüfhinweise sind `bkw-banner` (inline, Text in `headline`) ohne eigene Buttons; in den Schritt geht es über die Schrittliste oder `Bearbeiten` in der Karte. Gespeichert wird automatisch; unter der Zusammenfassung steht nur `PDF-Vorschau` (zurück zur Übersicht geht es oben über den Projektnamen), weitere PDF-Varianten liegen im Export. Als Hauptaktion steht `Nächster Schacht` (`#next-record`) im letzten Schritt an der Stelle von `Weiter`. Der neue Schacht übernimmt die Projektgemeinde und das letzte Visum. Strassenvorschläge stammen aus dem geöffneten Projekt. Schachtnummer und Parzelle bleiben leer. Auf kleinen Bildschirmen wird die Seitenleiste zu einer kompakten Fortschrittsanzeige.
 
 ## Navigation
 
@@ -113,7 +114,7 @@ Zweites Ziel ist das Android-Tablet mit 1920×1200 im Querformat. Chrome meldet 
 
 ## Responsive Verhalten
 
-Die Bildschirm-Regeln stehen am Ende von `global.css` in fester Reihenfolge: Touch (Grössen), Touch ab 1024 px, ab 1400 px, flaches Querformat, bis 1100 px, bis 760 px, Touch-Tablet hochkant, reduzierte Bewegung. Bei gleicher Spezifität gewinnt die spätere Regel; neue Regeln kommen in den passenden Block statt in einen neuen.
+[global.css](../src/styles/global.css) lädt [responsive.css](../src/styles/responsive.css) zuletzt. Darin gilt die feste Reihenfolge für Touch (Grössen), Touch ab 1024 px, ab 1400 px, flaches Querformat, bis 1100 px, bis 760 px, Touch-Tablet hochkant, reduzierte Bewegung. Bei gleicher Spezifität gewinnt die spätere Regel; neue Regeln kommen in den passenden Block statt in einen neuen.
 
 - Desktop: mehrspaltige Toolbars, Projektliste und Stepper-Seitenleiste
 - Bis 1100 px: Stepper und Medienraster werden kompakter

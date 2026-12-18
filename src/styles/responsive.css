@@ -1,0 +1,147 @@
+/* Bildschirm-Regeln in fester Reihenfolge; bei gleicher Spezifität gewinnt die spätere:
+   1. Touch (Grössen)  2. Touch ab 1024 px  3. ab 1400 px  4. flaches Querformat  5. bis 1100 px
+   6. bis 760 px (Telefon)  7. Touch-Tablet hochkant (700–760 px)  8. reduzierte Bewegung */
+
+/* Touch: grössere Bedienelemente auf allen Breiten. Steht vor den Layout-Regeln, damit diese (etwa die
+   kompakte Zustandsliste im flachen Querformat) die Touch-Grössen gezielt überschreiben können. */
+@media (pointer: coarse) {
+    :root { --control-height: 48px; }
+    .button { padding: 11px 18px; }
+    .page-actions, .modal-actions, .selection-bar, .trash-item__actions { gap: 12px; }
+    .sketch-toolbar, .record-actions { gap: 10px; }
+
+    .projects-grid { gap: 10px; }
+    .project-card__open { padding: 12px 16px; }
+    .project-card:active { background: var(--_bkw-color-action-neutral-active); }
+    .project-card__number { font-size: var(--text-sm); }
+    .project-card h2 { font-size: var(--text-md); }
+    .project-card__meta { font-size: var(--text-sm); }
+    .project-stat-total { font-size: var(--text-sm); }
+    .project-card__actions { gap: 8px; }
+    .section-toggle-bar { gap: 10px 18px; }
+    .section-toggle-bar label, .condition-options label, .tool-toggle { min-height: 40px; }
+    .section-toggle-bar input { width: 24px; height: 24px; }
+    .condition-options input, .tool-toggle input, .records-table input[type="checkbox"] { width: 22px; height: 22px; }
+    label { font-size: var(--text-sm); }
+    th { font-size: var(--text-xs); }
+    .field-hint { font-size: var(--text-sm); }
+    .step-label { font-size: var(--text-sm); }
+}
+@media (pointer: coarse) and (min-width: 1024px) {
+    /* Feste Statusspalte: Jede Zeile ist ein eigenes Raster, nur feste Spuren halten die Spalten über alle Zeilen bündig. */
+    .project-card__open { grid-template-columns: 100px minmax(150px, 1fr) minmax(130px, .8fr) 340px; }
+    .project-card__actions { margin-left: 12px; }
+}
+/* Breite Anzeige (Android-Tablet 1920×1200 mit Anzeigegrösse «klein», Laptop): Formularschritte dreispaltig,
+   damit Allgemein, Deckel und Schacht ohne Scrollen Platz haben. Die Dialoge bleiben zweispaltig. */
+@media (min-width: 1400px) {
+    .form-step .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .form-step .span-2 { grid-column: 1 / -1; }
+}
+/* Flaches Querformat: Das Android-Tablet 1920×1200 meldet je nach Anzeigegrösse 1280×800 oder 960×600
+   CSS-Pixel, nach Abzug der Browserleiste bleiben 520–720 px Höhe. Kopf, Seitenleiste und Navigation
+   werden knapper, damit der Schrittinhalt die Höhe bekommt. */
+@media (orientation: landscape) and (max-height: 820px) and (min-width: 761px) {
+    main { padding: 8px clamp(12px, 1.6vw, 24px); }
+    .page-heading { margin-bottom: 8px; }
+    h1 { font-size: clamp(var(--bkw-font-size-300), 2vw, var(--bkw-font-size-500)); }
+    .record-heading h1 { font-size: clamp(var(--bkw-font-size-300), 1.8vw, var(--bkw-font-size-400)); }
+    .eyebrow { margin-bottom: 2px; }
+    .form-topline { margin-bottom: 6px; }
+    .step-shell { grid-template-columns: 220px minmax(0, 1fr); }
+    .step-sidebar { padding: 10px; }
+    .progress-track { margin: 6px 0 8px; }
+    #step-list { gap: 1px; }
+    #step-list button { padding: 4px 6px; grid-template-columns: 26px 1fr auto; }
+    .step-number { width: 24px; height: 24px; }
+    .step-viewport { padding-block: 8px; }
+    .step-heading { margin-bottom: 8px; padding-bottom: 6px; }
+    .step-navigation { padding-block: 6px; }
+    .empty-state { min-height: 0; padding: 28px 24px; }
+    /* Zustandsprüfung: 11 Zeilen plus Schadenstufe sollen bei 1280×800 ohne Scrollen passen. */
+    .condition-group { padding-block: 1px; }
+    /* Überschreibt die Touch-Höhe (40 px); 36 px bleiben gut antippbar. */
+    .condition-options label { min-height: 36px; }
+    /* Skizze: Werkzeuge als Spalte links, damit die Zeichenfläche die ganze Höhe bekommt. */
+    .sketch-step:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; }
+    .sketch-step .step-heading { grid-column: 1 / -1; }
+    .sketch-toolbar { display: grid; grid-row: 2 / 4; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; margin: 0; }
+    .sketch-toolbar [data-sketch-tool="eraser"], .sketch-swatches { grid-column: span 2; }
+    .sketch-swatches { justify-content: space-between; }
+    .sketch-toolbar .tool-button--icon { width: auto; }
+    .sketch-toolbar .tool-button--danger { margin-left: 0; }
+    .sketch-toolbar .tool-toggle { padding-inline: 6px; }
+    .sketch-stage { grid-column: 2; min-height: 0; margin-bottom: 6px; }
+    .sketch-description { grid-column: 2; }
+}
+/* Schmale Tablets und iPad hochkant: Seitenleiste und Raster kompakter. */
+@media (max-width: 1100px) {
+    .step-shell { grid-template-columns: 210px minmax(0, 1fr); }
+    .step-sidebar { padding-inline: 12px; }
+    .condition-group { grid-template-columns: minmax(120px, 170px) minmax(0, 1fr); }
+    .photos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Telefon: einspaltig, das Dokument scrollt statt der Ansichten. */
+@media (max-width: 760px) {
+    html, body { height: auto; overflow: visible; overscroll-behavior: auto; }
+    body { display: block; }
+    .brand-mini { height: 32px; }
+    /* Das Dokument scrollt; die Speicherzeile bleibt trotzdem unten am Bildschirm, auch bei wenigen Projekten. */
+    #projects-view { min-height: calc(100dvh - 36px); }
+    .storage-status { margin-top: auto; }
+    main { padding: 18px 12px; }
+    .page-heading { align-items: flex-start; flex-direction: column; }
+    .toolbar { grid-template-columns: 1fr auto; }
+    .search-field { grid-column: 1 / -1; }
+    .filter-panel { grid-template-columns: 1fr; }
+    .export-options { grid-template-columns: 1fr; }
+    .records-table thead { display: none; }
+    .records-table, .records-table tbody, .records-table tr, .records-table td { display: block; width: 100%; }
+    .records-table tr { position: relative; padding: 14px 48px 14px 14px; border-bottom: 1px solid var(--color-border); }
+    .records-table td { padding: 3px 0; border: 0; }
+    .records-table td:first-child { position: absolute; top: 18px; right: 14px; width: auto; }
+    .record-actions { justify-content: flex-start; margin-top: 8px; }
+    .project-card__open { grid-template-columns: 1fr; row-gap: 3px; padding: 12px 14px; }
+    .project-card__stats { justify-self: start; margin-top: 2px; }
+    /* Zeile 1: Zurück und Einstellungen; Zeile 2: Titel mit Status und Ort. */
+    .form-topline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .form-back { justify-self: start; max-width: 100%; }
+    /* Das Zahnrad steht hier nicht ganz rechts; das Panel nimmt deshalb die ganze Kopfbreite. */
+    .page-heading, .form-topline { position: relative; }
+    .section-settings { position: static; }
+    .settings-panel { top: 100%; right: 0; left: 0; width: auto; max-width: none; }
+    .record-heading { grid-column: 1 / -1; grid-row: 2; }
+    .step-shell { display: block; }
+    .step-sidebar { padding: 14px; border-right: 0; border-bottom: 1px solid var(--color-border); }
+    #step-list { display: none; }
+    #step-position { display: flex; }
+    .progress-track { margin-bottom: 0; }
+    .step-main { --step-inline: 14px; }
+    .step-viewport { padding-block: 20px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .span-2 { grid-column: auto; }
+    .condition-group { grid-template-columns: 1fr; }
+    /* Das Dokument scrollt hier, die Bühne hat keine Resthöhe: Höhe aus der Breite. */
+    .sketch-stage { flex: none; min-height: 0; aspect-ratio: 3 / 2; }
+    .step-picker { display: block; }
+    .photos-grid, .review-content { grid-template-columns: 1fr; }
+    .trash-item { grid-template-columns: 1fr; }
+    .trash-item__actions { flex-wrap: wrap; }
+}
+/* Touch-Tablet im Hochformat: Stepper-Seitenleiste und Tabelle wie im Tablet-Layout, Dokument scrollt wie am Telefon. */
+@media (pointer: coarse) and (min-width: 700px) and (max-width: 760px) {
+    #step-list { display: grid; }
+    .step-picker, #step-position { display: none; }
+    .step-shell { display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+    .step-sidebar { border-right: 1px solid var(--color-border); border-bottom: 0; }
+    .records-table { display: table; }
+    .records-table thead { display: table-header-group; }
+    .records-table tbody { display: table-row-group; }
+    .records-table tr { display: table-row; position: static; padding: 0; border-bottom: 0; }
+    .records-table td { display: table-cell; padding: 14px 16px; border-bottom: 1px solid var(--color-border); }
+    .records-table td:first-child { position: static; width: 44px; }
+    .record-actions { justify-content: flex-end; margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { checkBackup } from '../scripts/check-backup.mjs';
 import { BACKUP_FORMAT, FORMAT_VERSION } from '../src/lib/backup/constants.js';
+import { DELIVERY_FORMAT, DELIVERY_VERSION } from '../src/lib/backup/delivery.js';
 import { SCHEMA_VERSION } from '../src/lib/config.js';
 import { BlobReader, BlobWriter, ZipWriter, sha256 } from '../src/lib/backup/generated/vendor.js';
 
@@ -17,6 +18,34 @@ after(() => {
 const project = { id: 'project-1', name: 'Prüfung', nummer: 'P-1' };
 const record = { id: 'record-1', projectId: project.id, allgemein: { nummer: '001' }, fotos: [{ id: 'photo-1', data: 'data:image/jpeg;base64,AA==' }], skizze: { image: null } };
 const checksum = bytes => [...sha256(bytes)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+
+test('Prüfskript prüft relative Medien im Übergabe-ZIP und lehnt fremde Zuordnungen ab', async () => {
+    const photo = 'Bilder_Skizze/foto_01.jpg';
+    const mediaPath = 'Projekt/Schacht/' + photo;
+    const jsonPath = 'Projekt/Schacht/schacht.json';
+    const shared = { format: DELIVERY_FORMAT, formatVersion: DELIVERY_VERSION };
+    const payload = {
+        ...shared, schema_version: SCHEMA_VERSION, projects: [project],
+        records: [{ ...record, fotos: [{ id: 'photo-1' }] }],
+        media: [{ path: photo, kind: 'photo', type: 'image/jpeg', index: 0, photoId: 'photo-1' }]
+    };
+    for (const foreign of [false, true]) {
+        const index = { ...shared, project, records: [record.id], files: [
+            { path: jsonPath, type: 'json', recordId: record.id },
+            { path: mediaPath, type: 'foto', recordId: foreign ? 'anderer-schacht' : record.id, size: 2 }
+        ] };
+        const zip = new ZipWriter(new BlobWriter(), { level: 0, useWebWorkers: false });
+        await zip.add('Projekt/manifest.json', new BlobReader(new Blob([JSON.stringify(index)])));
+        await zip.add(jsonPath, new BlobReader(new Blob([JSON.stringify(payload)])));
+        await zip.add(mediaPath, new BlobReader(new Blob([Uint8Array.of(4, 5)])));
+        const filename = path.join(folder, `uebergabe-${foreign}.zip`);
+        fs.writeFileSync(filename, new Uint8Array(await (await zip.close()).arrayBuffer()));
+        const result = await checkBackup(filename);
+        assert.equal(result.valid, !foreign, result.errors.join('\n'));
+        if (foreign) assert.match(result.errors.join('\n'), /falsch zugeordnet/);
+        else assert.equal(result.photos, 1);
+    }
+});
 
 test('Prüfskript erkennt widersprüchliche IDs in einem entpackten Altbackup und verändert keine Datei', async () => {
     const root = path.join(folder, 'legacy');

@@ -2,22 +2,33 @@
 import { CAMERA_MODE } from '../config.js';
 import { createId } from '../model.js';
 import { state } from './state.js';
-import { setOptionalText, $, $$ } from './dom.js';
+import { escapeHtml, optional, setOptionalText, $, $$ } from './dom.js';
 import { askConfirmation, removeWithUndo, toast } from './feedback.js';
 import { markEdited } from './form.js';
 
-export function revokePhotoUrls() { state.photoUrls.forEach(url => URL.revokeObjectURL(url)); state.photoUrls = []; }
+export function clearPhotoPreviews() {
+    $('#photos-grid').replaceChildren();
+    $('#photos-empty').hidden = false;
+    optional('#review-content')?.replaceChildren();
+    state.photoUrls.forEach(url => URL.revokeObjectURL(url));
+    state.photoUrls = [];
+}
+
+export function photoUrl(index) {
+    return state.photoUrls[index] ??= URL.createObjectURL(state.current.fotos[index].blob);
+}
 
 // Fotokarte: Antippen des Bildes öffnet das Vollbild, Ziehen am Bild sortiert (siehe bindPhotoDrag),
 // Löschen sitzt als Symbol oben rechts.
 export function renderPhotos() {
-    revokePhotoUrls();
+    clearPhotoPreviews();
+    if (state.currentStep !== 7) return;
     const photos = state.current?.fotos || [];
     $('#photos-empty').hidden = photos.length > 0;
     $('#photos-grid').innerHTML = photos.map((photo, index) => {
-        const url = URL.createObjectURL(photo.blob); state.photoUrls.push(url);
+        const url = photoUrl(index);
         const label = `Foto ${index + 1}`;
-        return `<figure class="photo-card" data-id="${photo.id}"><button type="button" class="photo-card__view" data-photo-view="${index}" data-id="${photo.id}" aria-label="${label} im Vollbild öffnen, mit Pfeiltasten sortieren"><img src="${url}" alt="${label}"></button><bkw-button variant="secondary" class="photo-card__delete button--danger" data-photo-action="delete" data-id="${photo.id}" title="Löschen" icon="trash" hide-label>${label} löschen</bkw-button></figure>`;
+        return `<figure class="photo-card" data-id="${escapeHtml(photo.id)}"><button type="button" class="photo-card__view" data-photo-view="${index}" data-id="${escapeHtml(photo.id)}" aria-label="${label} im Vollbild öffnen, mit Pfeiltasten sortieren"><img loading="lazy" decoding="async" src="${url}" alt="${label}"></button><bkw-button variant="secondary" class="photo-card__delete button--danger" data-photo-action="delete" data-id="${escapeHtml(photo.id)}" title="Löschen" icon="trash" hide-label>${label} löschen</bkw-button></figure>`;
     }).join('');
     if ($('#photo-viewer').open) showViewerPhoto(Math.min(state.viewerIndex, photos.length - 1));
 }
@@ -129,7 +140,7 @@ export function bindPhotoDrag() {
         if (!view || !direction) return;
         event.preventDefault();
         movePhoto(view.dataset.id, direction);
-        $(`#photos-grid .photo-card__view[data-id="${view.dataset.id}"]`)?.focus();
+        $(`#photos-grid .photo-card__view[data-id="${CSS.escape(view.dataset.id)}"]`)?.focus();
     });
 }
 

@@ -11,8 +11,14 @@
     "prebuild": "npm run clean:appledouble && npm run build:backup-vendor",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "npm run build && node tests/node-tests.mjs && node --test tests/backup-audit-tests.mjs && node tests/run-browser-tests.mjs",
+    "test": "npm run build && npm run test:types && npm run test:node && npm run test:browser",
+    "test:types": "tsc -p tsconfig.check.json",
+    "test:node": "node tests/node-tests.mjs && node --test tests/backup-audit-tests.mjs tests/schema-tests.mjs tests/storage-tests.mjs",
+    "test:browser": "node tests/run-browser-tests.mjs",
+    "test:media": "node tests/run-browser-tests.mjs --media-benchmark",
     "test:update": "node tests/update-tests.mjs",
+    "pretest:export:stress": "npm run build",
+    "test:export:stress": "node tests/run-browser-tests.mjs --export-stress --fail-fast",
     "pretest:backup:stress": "npm run build",
     "test:backup:stress": "node tests/run-browser-tests.mjs --backup-stress --fail-fast",
     "precheck:backup": "npm run build:backup-vendor",
@@ -23,5 +29,12 @@
     "@streamparser/json": "0.0.26",
     "@zip.js/zip.js": "2.25.0",
     "astro": "^7.4.4"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "fake-indexeddb": "6.2.9",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3"
   }
 }

@@ -1,16 +1,14 @@
 // Schachtübersicht: Suche, Filter, Auswahl, Verschieben und Löschen.
-import { moveRecordsToProject, moveRecordToTrash, restoreTrashRecord } from '../db.js';
-import { backupStatus } from '../model.js';
+import { moveRecordsToProject, moveRecordToTrash, recordSummaries, restoreTrashRecord } from '../db.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
 import { escapeHtml, formatDateTime, optional, setOptionalText, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
-import { projectRecords, refreshData } from './navigation.js';
+import { projectBackupStatus, projectRecords, refreshData } from './navigation.js';
 
 export const FILTER_SELECTS = ['#filter-gemeinde', '#filter-strasse'];
 
-// Suche, Gemeinde und Strasse gelten für Liste und Status-Chips; der Status nur für die Liste,
-// damit jeder Chip zeigt, wie viele Schächte er bei den übrigen Filtern ergäbe.
+// Suche, Gemeinde und Strasse grenzen die angezeigten Schächte ein.
 export function matchingRecords() {
     // Vor dem Laden der Fuse-Komponente ist value noch undefined.
     const search = ($('#filter-search').value || '').trim().toLocaleLowerCase('de-CH');
@@ -80,7 +78,7 @@ export function renderOverview() {
     $('#records-body').innerHTML = state.filteredRecords.map(record => {
         const data = record.allgemein || {};
         const number = escapeHtml(data.nummer || 'ohne Nummer');
-        return `<tr data-open="record" data-id="${record.id}"><td><input type="checkbox" data-select-id="${record.id}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${number} auswählen"></td><td><button type="button" class="record-open" data-open-trigger aria-label="Schacht ${number} öffnen"><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></button></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><bkw-button variant="ghost" class="button--danger" data-record-action="delete" data-id="${record.id}" title="Löschen" icon="trash" hide-label>Schacht ${number} löschen</bkw-button></div></td></tr>`;
+        return `<tr data-open="record" data-id="${escapeHtml(record.id)}"><td><input type="checkbox" data-select-id="${escapeHtml(record.id)}" ${state.selected.has(record.id) ? 'checked' : ''} aria-label="Schacht ${number} auswählen"></td><td><button type="button" class="record-open" data-open-trigger aria-label="Schacht ${number} öffnen"><strong class="record-number">${escapeHtml(data.nummer || 'Ohne Nummer')}</strong><span class="record-meta">${escapeHtml(dateDisplay(data.aufnahmedatum) || 'Kein Aufnahmedatum')}</span></button></td><td>${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || '–')}</td><td>${escapeHtml(formatDateTime(record.updatedAt))}</td><td><div class="record-actions"><bkw-button variant="ghost" class="button--danger" data-record-action="delete" data-id="${escapeHtml(record.id)}" title="Löschen" icon="trash" hide-label>Schacht ${number} löschen</bkw-button></div></td></tr>`;
     }).join('');
     $('#select-all').checked = state.filteredRecords.length > 0 && state.filteredRecords.every(record => state.selected.has(record.id));
     renderFilterToggle();
@@ -91,11 +89,13 @@ export function renderBackupHint() {
     const hint = optional('#backup-hint');
     if (!hint) return;
     const projectId = state.currentProject.id;
-    const { due, changed, days, lastBackupAt } = backupStatus(projectRecords(projectId), state.backups[projectId] || null);
+    const trash = state.trash.filter(record => record.projectId === projectId);
+    const { due, changed, days, lastBackupAt } = projectBackupStatus(state.currentProject, projectRecords(projectId), trash);
     hint.hidden = !due;
     if (!due) return;
     hint.headline = lastBackupAt ? `Letztes Backup vor ${days} Tagen` : `Noch kein Backup seit ${days} Tagen`;
-    hint.text = `${changed} ${changed === 1 ? 'Schacht' : 'Schächte'} seither geändert. Die Daten liegen nur auf diesem Gerät.`;
+    hint.text = changed ? `${changed} ${changed === 1 ? 'Schacht' : 'Schächte'} seither geändert. Die Daten liegen nur auf diesem Gerät.` :
+        'Projektdaten oder Papierkorb seither geändert. Die Daten liegen nur auf diesem Gerät.';
 }
 
 export function renderFilterToggle() {
@@ -124,14 +124,14 @@ export function openMoveDialog(ids) {
     if (!targets.length) { toast('Kein anderes Zielprojekt vorhanden.'); return; }
     state.moveIds = records.map(record => record.id);
     setOptionalText('#move-summary', `${records.length} ${records.length === 1 ? 'Schacht wird' : 'Schächte werden'} verschoben.`);
-    $('#move-project').innerHTML = targets.map(project => `<option value="${project.id}">${escapeHtml([project.nummer, project.name].filter(Boolean).join(' · '))}</option>`).join('');
+    $('#move-project').innerHTML = targets.map(project => `<option value="${escapeHtml(project.id)}">${escapeHtml([project.nummer, project.name].filter(Boolean).join(' · '))}</option>`).join('');
     $('#move-dialog').showModal();
 }
 
 export async function submitMove() {
     const targetId = $('#move-project').value;
     const records = state.records.filter(record => state.moveIds.includes(record.id));
-    const targetRecords = projectRecords(targetId);
+    const targetRecords = await recordSummaries('records', targetId);
     const movedNumbers = new Set();
     const conflicts = records.filter(record => {
         const number = String(record.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH');

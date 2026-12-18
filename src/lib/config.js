@@ -2,7 +2,8 @@ export const APP_VERSION = '2.1.0';
 export const SCHEMA_VERSION = 2;
 export const LEGACY_SCHEMA_MAX = 3;
 export const DB_NAME = 'schachtprotokollNext';
-export const DB_VERSION = 2;
+// Ältere App-Versionen müssen neu laden, bevor sie Projekte mit Revisionsprüfung bearbeiten.
+export const DB_VERSION = 4;
 export const TRASH_RETENTION_DAYS = 30;
 // Nach so vielen Tagen ohne vollständiges Projekt-Backup (ZIP oder JSON) erinnert die App daran.
 export const BACKUP_REMINDER_DAYS = 7;
@@ -37,6 +38,7 @@ export const STEPS = Object.freeze([
     { number: 8, id: 'kontrolle', label: 'Kontrolle', title: 'Kontrolle', always: true }
 ]);
 
+/** @type {ReadonlyArray<[string, string, string[]]>} */
 export const ZUSTAND_GRUPPEN = Object.freeze([
     ['schacht', 'Schacht', ['keine_mangel', 'uberdeckt', 'kann_nicht_geoffnet_werden']],
     ['schachtdeckel', 'Schachtdeckel', ['keine_mangel', 'verschraubt', 'defekt']],

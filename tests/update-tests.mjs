@@ -1,8 +1,8 @@
 import http from 'node:http';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 
 // Eigenes Browserprofil und eigener Webserver: Die produktive IndexedDB bleibt unberührt.
@@ -17,7 +17,6 @@ const chrome = [
     '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge'
 ].filter(Boolean).find(candidate => fs.existsSync(candidate));
 if (!chrome) throw Error('Chromium-Browser fehlt. Pfad über CHROMIUM_BROWSER setzen.');
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'schacht-update-check-'));
 const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.woff2':'font/woff2', '.ttf':'font/ttf' };
 let version = 'one';
 const legacy = process.argv.includes('legacy');
@@ -49,22 +48,32 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://localhost:${server.address().port}`;
-const child = spawn(chrome, ['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking',`--user-data-dir=${profile}`,'--remote-debugging-port=0','about:blank'], {windowsHide:true, stdio:'ignore'});
-let socket;
+let browser;
 try {
-    const portFile = path.join(profile, 'DevToolsActivePort');
-    for (let i = 0; !fs.existsSync(portFile); i++) { if (i > 100 || child.exitCode !== null) throw Error('Chrome konnte nicht starten'); await new Promise(r => setTimeout(r,100)); }
-    const [port, browserPath] = fs.readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
-    socket = new WebSocket(`ws://127.0.0.1:${port}${browserPath}`);
-    await new Promise((resolve,reject) => { socket.onopen=resolve; socket.onerror=reject; });
-    let id=0;
-    const pending=new Map();
-    socket.onmessage=event=>{ const msg=JSON.parse(event.data); if (!msg.id || !pending.has(msg.id)) return; const {resolve,reject}=pending.get(msg.id); pending.delete(msg.id); msg.error ? reject(Error(msg.error.message)) : resolve(msg.result); };
-    const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const callId=++id; pending.set(callId,{resolve,reject}); socket.send(JSON.stringify({id:callId,method,params,...(sessionId?{sessionId}:{})}));});
-    const {targetId}=await send('Target.createTarget',{url:origin+'/'});
-    const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
-    const evaluate=async (expression,awaitPromise=false)=>{const r=await send('Runtime.evaluate',{expression,awaitPromise,returnByValue:true},sessionId); if(r.exceptionDetails) throw Error(r.exceptionDetails.text); return r.result?.value;};
-    const waitFor=async (expression,label)=>{const end=Date.now()+30000; let value; while(Date.now()<end){try{value=await evaluate(expression); if(value) return value;}catch{} await new Promise(r=>setTimeout(r,150));} throw Error(label+': '+value);};
+    browser = await chromium.launch({ executablePath: chrome, headless: true });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors = [];
+    context.on('page', tab => tab.on('pageerror', error => errors.push(error.message)));
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(origin);
+    const evaluate = expression => page.evaluate(expression);
+    const waitFor = async (expression, label) => {
+        const end = Date.now() + 30000;
+        while (Date.now() < end) {
+            try { if (await evaluate(expression)) return; } catch { /* Dokument wechselt beim Update. */ }
+            await new Promise(resolve => setTimeout(resolve, 150));
+        }
+        const state = await evaluate(`({
+            build: document.documentElement.dataset.checkBuild,
+            phase: document.documentElement.dataset.appStage,
+            route: location.hash,
+            error: document.querySelector('#error-banner')?.hidden ? '' : document.querySelector('#error-message')?.textContent,
+            dialog: document.querySelector('dialog[open]')?.id,
+            updateDisabled: document.querySelector('#app-update')?.disabled
+        })`).catch(() => null);
+        throw Error(`Zeitüberschreitung bei «${label}» ${JSON.stringify(state)}`);
+    };
     await waitFor("document.documentElement.dataset.appReady==='true' && document.documentElement.dataset.offlineReady==='true' && navigator.serviceWorker.controller",'Erstinstallation');
     if (withoutDisplays) {
         const remaining = await evaluate(`${JSON.stringify(displayIds)}.filter(id => document.getElementById(id))`);
@@ -72,13 +81,13 @@ try {
         console.log(`${displayIds.length} Anzeigen entfernt; App gestartet`);
     }
     if (await evaluate("!document.querySelector('#app-update').hidden")) throw Error('Updateknopf erscheint ohne Update');
-    await evaluate("caches.keys().then(k=>caches.open(k.find(x=>x.startsWith('schachtprotokoll-next-')))).then(c=>c.put('/datei-aus-vorversion.js',new Response('Vorversion'))).then(()=>true)",true);
+    await evaluate("caches.keys().then(k=>caches.open(k.find(x=>x.startsWith('schachtprotokoll-next-')))).then(c=>c.put('/datei-aus-vorversion.js',new Response('Vorversion'))).then(()=>true)");
     console.log('Erstinstallation und Offline-Cache bereit');
     version='two';
-    await evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)",true);
+    await evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)");
     await waitFor("!document.querySelector('#app-update').hidden",'Updateknopf erscheint');
     if (await evaluate("document.documentElement.dataset.checkBuild") !== 'one') throw Error('Update wurde ohne Aktion geladen');
-    const waiting = await evaluate("navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)",true);
+    const waiting = await evaluate("navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)");
     if (!legacy && !waiting) throw Error('Neuer Worker wartet nicht');
     if (legacy && waiting) throw Error('Umstieg von älterem Worker blockiert');
     console.log(legacy ? 'Umstieg von älterer Version bereit' : 'Neue Version erkannt und wartet auf Bestätigung');
@@ -131,27 +140,53 @@ try {
     }
     await waitFor("document.documentElement.dataset.checkBuild==='two' && document.documentElement.dataset.appReady==='true' && !document.querySelector('#form-view').hidden",'Update installiert');
     if (await evaluate("document.querySelector('[data-field=\\\"allgemein.gemeinde\\\"]').value") !== 'Updateprüfung Gemeinde') throw Error('Änderung wurde nicht gespeichert');
-    if (await evaluate("fetch('/datei-aus-vorversion.js').then(r=>r.text())",true) !== 'Vorversion') throw Error('Datei für einen älteren Tab fehlt');
+    if (await evaluate("fetch('/datei-aus-vorversion.js').then(r=>r.text())") !== 'Vorversion') throw Error('Datei für einen älteren Tab fehlt');
     console.log('Update installiert; offene Eingabe nach Neustart erhalten');
-    await new Promise(resolve=>server.close(resolve));
-    await evaluate("window.__offlineCheckPreviousDocument = true");
-    await send('Page.reload',{},sessionId);
-    await waitFor("!window.__offlineCheckPreviousDocument && document.documentElement.dataset.checkBuild==='two' && document.documentElement.dataset.appReady==='true' && !document.querySelector('#form-view').hidden",'Offline-Neustart');
-    if (await evaluate("document.querySelector('[data-field=\\\"allgemein.gemeinde\\\"]').value") !== 'Updateprüfung Gemeinde') throw Error('Offline-Daten fehlen');
+
+    await waitFor("document.documentElement.dataset.offlineReady==='true'", 'Offline-Dateien der neuen Version');
+    if (!withoutDisplays && !legacy) {
+        const other = await context.newPage();
+        await other.goto(page.url());
+        await other.locator('html[data-app-ready=true]').waitFor();
+        const street = '[data-field="allgemein.strasse"]';
+        await other.locator(street).fill('Stand aus Tab B');
+        await other.locator('#form-view [data-action=show-overview]').click();
+        await other.locator('#overview-view').waitFor();
+        await page.locator(street).fill('Lokaler Entwurf');
+        await page.locator('#record-compare').click();
+        await page.locator('#conflict-load').waitFor();
+        const text = await page.locator('#conflict-rows').textContent();
+        assert.match(text, /Lokaler Entwurf/);
+        assert.match(text, /Stand aus Tab B/);
+        await page.locator('#conflict-load').click();
+        await page.locator('#confirm-dialog-submit').click();
+        await page.locator('#conflict-dialog').waitFor({ state: 'hidden' });
+        assert.equal(await page.locator(street).inputValue(), 'Stand aus Tab B');
+        await other.close();
+        console.log('Zwei Tabs im selben Kontext erkennen und lösen den Speicherkonflikt');
+    }
+    await context.setOffline(true);
+    await new Promise(resolve => server.close(resolve));
+    await page.reload();
+    await waitFor("document.documentElement.dataset.checkBuild==='two' && document.documentElement.dataset.appReady==='true' && !document.querySelector('#form-view').hidden",'Offline-Neustart');
+    assert.equal(await page.locator('[data-field="allgemein.gemeinde"]').inputValue(), 'Updateprüfung Gemeinde');
     console.log('Offline-Neustart nach Update bestanden');
+    assert.equal(await page.evaluate(() => Boolean(window.jspdf || window.XLSX)), false, 'Exportbibliotheken beim Start geladen');
+    await page.locator('#form-view [data-action=show-overview]').click();
+    for (const [mode, signature] of [['pdf-combined', '%PDF-'], ['xlsx', 'PK']]) {
+        await page.locator('#export-open').click();
+        const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            page.locator('[data-export="' + mode + '"]').click()
+        ]);
+        const bytes = fs.readFileSync(await download.path());
+        assert.equal(bytes.subarray(0, signature.length).toString(), signature);
+        if (mode === 'pdf-combined') assert.equal(await page.evaluate(() => Boolean(window.XLSX)), false);
+    }
+    assert.deepEqual(errors, []);
+    console.log('Erster PDF- und Excel-Export ohne Netzverbindung bestanden');
+    await context.close();
 } finally {
-    server.close();
-    if (socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify({id:999999,method:'Browser.close'}));
-    if (child.exitCode === null) {
-        await Promise.race([new Promise(resolve=>child.once('close',resolve)),new Promise(resolve=>setTimeout(resolve,5000))]);
-    }
-    if (child.exitCode === null) {
-        child.kill();
-        await Promise.race([new Promise(resolve=>child.once('close',resolve)),new Promise(resolve=>setTimeout(resolve,5000))]);
-    }
-    socket?.close();
-    if (path.dirname(profile)===os.tmpdir() && path.basename(profile).startsWith('schacht-update-check-')) {
-        try { await fs.promises.rm(profile,{recursive:true,force:true,maxRetries:20,retryDelay:500}); }
-        catch (error) { console.warn('Temporäres Testprofil konnte nicht entfernt werden:', profile, error.message); }
-    }
+    if (server.listening) server.close();
+    await browser?.close();
 }

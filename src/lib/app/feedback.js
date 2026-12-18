@@ -57,6 +57,7 @@ export const ERROR_MESSAGES = Object.freeze({
     QuotaExceededError: 'Der Gerätespeicher ist voll. Bitte Projekte exportieren und nicht mehr benötigte Fotos oder Schächte löschen.',
     NotAllowedError: 'Der Zugriff wurde verweigert. Bitte die Berechtigung in den Browsereinstellungen erlauben.',
     NotReadableError: 'Die Datei oder das Gerät konnte nicht gelesen werden. Bitte erneut versuchen.',
+    VersionError: 'Die lokale Datenbank wurde in einem anderen Fenster aktualisiert. Bitte die App neu laden.',
     UnknownError: 'Die lokale Datenbank meldet einen unbekannten Fehler. Bitte die App neu laden.'
 });
 

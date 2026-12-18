@@ -5,8 +5,9 @@ import { exportBackup, hashHex } from '../src/lib/backup/writer.js';
 import { blobDigest, importBackup } from '../src/lib/backup/reader.js';
 import { sha256 } from '../src/lib/backup/generated/vendor.js';
 import { finish, test } from './harness.js';
+import { requireTestOrigin } from './isolation.js';
 
-if (!new URL(location.href).searchParams.has('isolated')) throw new Error('Grössentest ausschliesslich über npm run test:backup:stress ausführen.');
+await requireTestOrigin();
 const MiB = 1024 * 1024;
 const report = { createdAt: new Date().toISOString(), userAgent: navigator.userAgent, blockBytes: BLOCK_BYTES, cases: [] };
 function assert(value, message) { if (!value) throw new Error(message); }
@@ -58,6 +59,11 @@ for (const sizeMiB of [100, 500, 1024]) await test(`${sizeMiB} MiB Originalmedie
         file = new File([await handle.getFile()], 'stress.zip', { type: 'application/zip' });
         assert(file.size >= sizeMiB * MiB, 'Die ZIP-Datei enthält nicht alle Originalbytes.');
         await clear();
+        progress({ sizeMiB, phase: 'Backup prüfen', archiveBytes: file.size });
+        const startVerify = performance.now();
+        const verification = await importBackup([file], { verifyOnly: true, onProgress: observe });
+        const verifyMs = Math.round(performance.now() - startVerify);
+        assert(verification.verified && verification.records === originals.size && verification.media === originals.size, 'Prüfung hat nicht alle Medien bestätigt.');
         progress({ sizeMiB, phase: 'Wiederherstellung starten', archiveBytes: file.size });
         const startImport = performance.now();
         const result = await importBackup([file], { onProgress: observe });
@@ -68,7 +74,7 @@ for (const sizeMiB of [100, 500, 1024]) await test(`${sizeMiB} MiB Originalmedie
             assert(await blobDigest(record.fotos[0].blob) === originals.get(record.id), 'Originalmedium wurde verändert.'); verified++;
         }
         assert(verified === originals.size && maxBlock <= BLOCK_BYTES, 'Daten fehlen oder die Verarbeitungsblöcke sind zu gross.');
-        const value = { sizeMiB, records: verified, archiveBytes: file.size, exportMs, importMs, maxBlockBytes: maxBlock,
+        const value = { sizeMiB, records: verified, archiveBytes: file.size, exportMs, verifyMs, importMs, maxBlockBytes: maxBlock,
             baselineJSHeapBytes: baseline, peakJSHeapBytes: peak, additionalJSHeapBytes: baseline !== null ? peak - baseline : null };
         report.cases.push(value); progress({ phase: 'Grössentest bestanden', ...value });
         const saved = await fetch('/tests/benchmark', { method: 'POST', body: JSON.stringify(report) });

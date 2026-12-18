@@ -1,0 +1,39 @@
+name: Grössentests
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Testumfang
+        type: choice
+        required: true
+        default: backup
+        options:
+          - backup
+          - export
+          - beide
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Projekt-Backup bis 1 GiB
+        if: inputs.suite != 'export'
+        run: npm run test:backup:stress
+      - name: Übergabe-ZIP mit 500 MiB Originalmedien
+        if: inputs.suite != 'backup'
+        run: npm run test:export:stress

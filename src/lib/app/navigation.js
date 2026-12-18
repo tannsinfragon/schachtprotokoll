@@ -1,6 +1,7 @@
 // Daten laden, Ansichten wechseln und Hash-Routing.
-import { projectsAll, projectTrashAll, recordSummaries } from '../db.js';
-import { createId, normaliseProject, normaliseRecord } from '../model.js';
+import { projectBackupChangeTimes, projectsAll, projectTrashAll, recordSummaries, settingGet } from '../db.js';
+import { backupStatus, createId, normaliseProject } from '../model.js';
+import { RETENTION_KEY } from '../backup/constants.js';
 import { state } from './state.js';
 import { optional, $, $$ } from './dom.js';
 import { renderStorageStatus } from './feedback.js';
@@ -8,17 +9,29 @@ import { openRecord, saveCurrent } from './form.js';
 import { openProject, renderProjects } from './projects.js';
 import { renderOverview } from './overview.js';
 import { renderTrash } from './trash.js';
+import { clearPhotoPreviews } from './photos.js';
 
-export async function refreshData() {
-    const [projects, projectTrash, records, trash] = await Promise.all([projectsAll(), projectTrashAll(), recordSummaries(), recordSummaries('trash')]);
+export async function refreshData(projectId = null) {
+    const [projects, projectTrash, records, trash, changes, backups, retention] = await Promise.all([
+        projectsAll(), projectTrashAll(), recordSummaries('records', projectId), recordSummaries('trash', projectId),
+        projectBackupChangeTimes(), settingGet('backups', {}), projectId ? null : settingGet(RETENTION_KEY, {})
+    ]);
     state.projects = (Array.isArray(projects) ? projects : []).map(normaliseProject);
     state.projectTrash = (Array.isArray(projectTrash) ? projectTrash : []).map(item => ({ ...normaliseProject(item), deletedAt: item.deletedAt }));
-    state.records = (Array.isArray(records) ? records : []).filter(record => record && typeof record === 'object').map(normaliseRecord);
+    state.records = records;
+    state.backupChanges = changes;
+    state.backups = backups;
+    if (retention) state.trashRetention = retention;
     state.trash = (Array.isArray(trash) ? trash : []).filter(record => record && typeof record === 'object');
     if (state.currentProject) state.currentProject = state.projects.find(project => project.id === state.currentProject.id) || null;
     const trashCount = state.trash.length + state.projectTrash.length;
     const badge = optional('#trash-count');
-    if (badge) { badge.textContent = String(trashCount); badge.hidden = trashCount === 0; }
+    if (!projectId && badge) { badge.textContent = String(trashCount); badge.hidden = trashCount === 0; }
+}
+
+export function projectBackupStatus(project, records, trash) {
+    return backupStatus([...records, ...trash], state.backups[project.id] || null, undefined, undefined,
+        { project, removedAt: state.backupChanges.get(project.id) });
 }
 
 export function projectRecords(projectId = state.currentProject?.id) {
@@ -37,12 +50,17 @@ export const DOCUMENT_ID = createId();
 // Jede Ansicht hat eine Adresse, damit Zurück-Geste und Reload in der App bleiben statt sie zu verlassen.
 export function routeFor(name) {
     if (name === 'trash') return '#/papierkorb';
-    if (name === 'overview' && state.currentProject) return `#/projekt/${state.currentProject.id}`;
-    if (name === 'form' && state.currentProject && state.current) return `#/projekt/${state.currentProject.id}/schacht/${state.current.id}`;
+    if (name === 'overview' && state.currentProject) return `#/projekt/${encodeURIComponent(state.currentProject.id)}`;
+    if (name === 'form' && state.currentProject && state.current) return `#/projekt/${encodeURIComponent(state.currentProject.id)}/schacht/${encodeURIComponent(state.current.id)}`;
     return '#/';
 }
 
 export function view(name) {
+    if (state.view === 'form' && name !== 'form') {
+        const viewer = $('#photo-viewer');
+        if (viewer.open) viewer.close();
+        clearPhotoPreviews();
+    }
     $('#projects-view').hidden = name !== 'projects';
     $('#overview-view').hidden = name !== 'overview';
     $('#trash-view').hidden = name !== 'trash';
@@ -59,14 +77,18 @@ export function view(name) {
 }
 
 export async function applyRoute() {
-    const [, kind, projectId, sub, recordId] = location.hash.split('/');
+    const [, kind, projectId, sub, recordId] = location.hash.split('/').map(segment => {
+        try { return decodeURIComponent(segment); } catch { return segment; }
+    });
     state.routing = true;
     try {
         if (kind === 'papierkorb') await showTrash();
         else if (kind === 'projekt' && projectId) {
             if (state.currentProject?.id !== projectId) await openProject(projectId);
             else if (!recordId) await showOverview();
-            if (state.currentProject?.id !== projectId) await showProjects();
+            if (state.currentProject?.id !== projectId) {
+                if (!state.dirty) await showProjects();
+            }
             else if (sub === 'schacht' && recordId) await openRecord(recordId);
         } else await showProjects();
         // Gelöschtes Projekt oder gelöschter Schacht: Adresse an die tatsächlich gezeigte Ansicht angleichen.
@@ -82,9 +104,15 @@ export function navigateUp(target, fallback) {
     return fallback();
 }
 
-export async function showProjects() {
+export async function prepareNavigation(projectId = null) {
     await saveCurrent();
-    await refreshData();
+    if (state.dirty) return false;
+    await refreshData(projectId);
+    return !state.dirty;
+}
+
+export async function showProjects() {
+    if (!await prepareNavigation()) return;
     state.current = null;
     state.currentProject = null;
     state.selected.clear();
@@ -94,16 +122,14 @@ export async function showProjects() {
 }
 
 export async function showOverview() {
-    await saveCurrent();
-    await refreshData();
-    if (!state.currentProject) { renderProjects(); view('projects'); return; }
+    if (!await prepareNavigation(state.currentProject?.id)) return;
+    if (!state.currentProject) return showProjects();
     renderOverview();
     view('overview');
 }
 
 export async function showTrash() {
-    await saveCurrent();
-    await refreshData();
+    if (!await prepareNavigation()) return;
     renderTrash();
     view('trash');
 }

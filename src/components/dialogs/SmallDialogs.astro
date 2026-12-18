@@ -1,3 +1,22 @@
+<dialog id="conflict-dialog" class="modal" aria-labelledby="conflict-title">
+  <div class="modal-card">
+    <div class="modal-heading"><h2 id="conflict-title">Änderungen vergleichen</h2></div>
+    <p id="conflict-message" role="status"></p>
+    <table class="conflict-table">
+      <thead><tr><th scope="col">Feld</th><th scope="col">Mein Entwurf</th><th scope="col">Gespeichert</th></tr></thead>
+      <tbody id="conflict-rows"></tbody>
+    </table>
+    <label id="conflict-target"><span>Zielprojekt für die Kopie</span><select id="conflict-project"></select></label>
+    <label id="conflict-new" hidden><span>Name für das neue Projekt</span><input id="conflict-name" type="text" maxlength="120" /></label>
+    <p id="conflict-error" role="alert" hidden></p>
+    <div class="modal-actions">
+      <bkw-button variant="ghost" data-action="close-conflict">Abbrechen</bkw-button>
+      <bkw-button id="conflict-load" variant="secondary" data-action="reload-record">Aktuellen Stand laden</bkw-button>
+      <bkw-button id="conflict-copy" variant="primary" data-action="copy-draft">Als Kopie speichern</bkw-button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="move-dialog" class="modal">
   <form method="dialog" id="move-form" class="modal-card modal-card--small">
     <div class="modal-heading">
@@ -66,6 +85,7 @@
     <div class="export-options">
       <bkw-button variant="primary" data-export="backup-zip">Projekt-Backup (ZIP)</bkw-button>
       <bkw-button variant="secondary" data-export="zip">ZIP komplett</bkw-button>
+      <bkw-button id="export-shaft-zip" variant="secondary" data-export="shaft-zip" hidden>Einzelschacht (ZIP)</bkw-button>
       <bkw-button variant="secondary" data-export="json">JSON-Backup</bkw-button>
       <bkw-button variant="secondary" data-export="pdf-preview"
         >PDF-Vorschau</bkw-button
@@ -85,9 +105,11 @@
   <div class="modal-card modal-card--small">
     <h2 id="backup-title">Datensicherung</h2>
     <p id="backup-progress" role="status" aria-live="polite">Vorbereiten …</p>
+    <ul id="backup-conflicts" hidden></ul>
     <div class="modal-actions">
       <button id="backup-download" type="button" class="button" hidden>Datei speichern</button>
       <button id="backup-continue" type="button" class="button" hidden>Download gestartet – weiter</button>
+      <button id="backup-apply" type="button" class="button" hidden>Wiederherstellen</button>
       <button id="backup-cancel" type="button" class="button button--quiet">Abbrechen</button>
     </div>
   </div>

@@ -1,23 +1,17 @@
-import { SCHEMA_VERSION } from '../config.js';
-import { createId, migrateLegacyRecord, newProject, normaliseProject, normaliseRecord } from '../model.js';
-import { BACKUP_FORMAT, BLOCK_BYTES, DATA_STORES, FORMAT_VERSION, MAX_JSON_BYTES, checkAbort, isInternalSetting } from './constants.js';
+import { LEGACY_SCHEMA_MAX, SCHEMA_VERSION } from '../config.js';
+import { createId, dataUrlToBlob, migrateLegacyRecord, newProject, normaliseProject, normaliseRecord } from '../model.js';
+import { BACKUP_FORMAT, BLOCK_BYTES, DATA_STORES, FORMAT_VERSION, MAX_ARCHIVE_FILES, MAX_BACKUP_PARTS, MAX_JSON_BYTES, checkAbort, isInternalSetting } from './constants.js';
 import { assertHeader, assertId, assertPath, packRecord, parseJson } from './format.js';
+import { DELIVERY_FORMAT, DELIVERY_VERSION, deliveryRecord, deliveryVersion } from './delivery.js';
+import { blobDigest, hashHex } from './digest.js';
+import { verifyLocalBackup } from './evidence.js';
 import { acquireLock } from './lock.js';
 import { checkStagedMedia, restoreStaged, stagedDetails, validateStaged } from './restore.js';
 import { clearStaging, stageGet, stageIterate, stagePut, stageRequest, stagedBlob, storeBlobChunks } from './storage.js';
 import { BlobReader, BlobWriter, JSONParser, Reader, ZipReader, configure, sha256 } from './generated/vendor.js';
-import { hashHex } from './writer.js';
 
 configure({ useWebWorkers: false, maxWorkers: 1, chunkSize: BLOCK_BYTES });
-
-export async function blobDigest(blob, signal) {
-    const hash = sha256.create();
-    for (let offset = 0; offset < blob.size; offset += BLOCK_BYTES) {
-        checkAbort(signal);
-        hash.update(new Uint8Array(await blob.slice(offset, offset + BLOCK_BYTES).arrayBuffer()));
-    }
-    return hashHex(hash);
-}
+export { blobDigest } from './digest.js';
 
 class PartsReader extends Reader {
     constructor(files) {
@@ -51,7 +45,7 @@ async function zipInput(files, signal) {
     }
     if (descriptor.size > MAX_JSON_BYTES) throw new Error('Das Verzeichnis der Sicherungsteile ist zu gross.');
     const info = parseJson(await descriptor.arrayBuffer(), descriptor.name);
-    if (info.format !== 'schachtprotokoll-backup-parts' || info.formatVersion !== 1 || !Array.isArray(info.parts) || !info.parts.length || info.parts.length > 10000) throw new Error('Ungültiges Verzeichnis der Sicherungsteile.');
+    if (info.format !== 'schachtprotokoll-backup-parts' || info.formatVersion !== 1 || !Array.isArray(info.parts) || !info.parts.length || info.parts.length > MAX_BACKUP_PARTS) throw new Error('Ungültiges Verzeichnis der Sicherungsteile.');
     assertId(info.backupId);
     const byName = new Map();
     for (const file of files) { if (byName.has(file.name)) throw new Error(`Dateiname mehrfach ausgewählt: ${file.name}.`); byName.set(file.name, file); }
@@ -93,7 +87,7 @@ async function readEntryToSink(entry, write, signal) {
     }
 }
 
-async function extract(entry, context, metadata, onProgress) {
+async function extract(entry, context, metadata, onProgress, { storeChunks = true } = {}) {
     let offset = 0;
     const hash = sha256.create();
     await readEntryToSink(entry, async bytes => {
@@ -102,7 +96,7 @@ async function extract(entry, context, metadata, onProgress) {
                 const chunk = bytes.subarray(index, index + BLOCK_BYTES);
                 if (offset + chunk.length > entry.uncompressedSize) throw new Error(`Die Datei überschreitet ihre angegebene Grösse: ${entry.filename}.`);
                 hash.update(chunk);
-                await stagePut('chunks', { jobId: context.jobId, path: entry.filename, offset, blob: new Blob([chunk]) });
+                if (storeChunks) await stagePut('chunks', { jobId: context.jobId, path: entry.filename, offset, blob: new Blob([chunk]) });
                 offset += chunk.length;
                 onProgress({ phase: 'Prüfen und einlesen', file: entry.filename, bytes: offset, blockBytes: chunk.length });
             }
@@ -148,7 +142,7 @@ async function stageHeader(context, header) {
     return header;
 }
 
-async function readNewArchive(entries, context, partsBackupId, onProgress) {
+async function readNewArchive(entries, context, partsBackupId, onProgress, verifyOnly) {
     const header = assertHeader(await entryJson(entries.get('backup.json'), context.signal));
     if (partsBackupId && partsBackupId !== header.backupId) throw new Error('Die Teildateien gehören zu einem anderen Backup.');
     const complete = await entryJson(entries.get('complete.json'), context.signal);
@@ -180,7 +174,7 @@ async function readNewArchive(entries, context, partsBackupId, onProgress) {
         if (['manifest.ndjson', 'complete.json'].includes(path)) continue;
         const file = await stageGet('files', [context.jobId, path]);
         if (!file) throw new Error(`Datei ist nicht im Verzeichnis aufgeführt: ${path}.`);
-        await extract(entry, context, file, onProgress);
+        await extract(entry, context, file, onProgress, { storeChunks: !(verifyOnly && file.kind === 'media') });
         if (['record', 'project', 'setting'].includes(file.kind)) {
             if (!DATA_STORES.includes(file.store) || (file.kind === 'record' && !['records', 'trash'].includes(file.store)) || (file.kind === 'project' && !['projects', 'projectTrash'].includes(file.store)) || (file.kind === 'setting' && file.store !== 'settings')) throw new Error('Ungültige Datensatzart im Dateiverzeichnis.');
             if (file.size > MAX_JSON_BYTES) throw new Error(`Schacht- oder Projektdatei zu gross: ${path}.`);
@@ -194,22 +188,6 @@ async function readNewArchive(entries, context, partsBackupId, onProgress) {
     return stageHeader(context, header);
 }
 
-function dataUrlBlob(value) {
-    if (value instanceof Blob) return value;
-    if (typeof value !== 'string' || !value.startsWith('data:')) throw new Error('Eingebettete Bilddaten fehlen oder sind ungültig.');
-    const comma = value.indexOf(',');
-    if (comma < 0) throw new Error('Ungültige eingebettete Bilddaten.');
-    const head = value.slice(5, comma), type = head.split(';')[0] || 'application/octet-stream';
-    if (!head.toLowerCase().includes(';base64')) return new Blob([decodeURIComponent(value.slice(comma + 1))], { type });
-    const body = value.slice(comma + 1).replace(/\s/g, ''), parts = [];
-    for (let offset = 0; offset < body.length; offset += 65536) {
-        const binary = atob(body.slice(offset, offset + 65536));
-        const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-        parts.push(new Blob([bytes]));
-    }
-    return new Blob(parts, { type });
-}
-
 async function stageLegacyRecord(context, raw, projectId, modern) {
     let record;
     if (modern) {
@@ -217,18 +195,18 @@ async function stageLegacyRecord(context, raw, projectId, modern) {
         record.id = assertId(raw.id || createId());
         for (const [index, photo] of (raw.fotos || []).entries()) {
             const { data, blob, ...metadata } = photo;
-            const original = blob instanceof Blob ? blob : dataUrlBlob(data);
+            const original = dataUrlToBlob(blob instanceof Blob ? blob : data, { required: true });
             record.fotos.push({ ...metadata, id: photo.id || createId(), name: photo.name || `foto_${index + 1}`, type: photo.type || original.type, order: photo.order ?? index, blob: original });
         }
-        record.skizze.image = raw.skizze?.image ? dataUrlBlob(raw.skizze.image) : null;
+        record.skizze.image = raw.skizze?.image ? dataUrlToBlob(raw.skizze.image, { required: true }) : null;
         record = normaliseRecord(record);
     } else {
         record = migrateLegacyRecord({ ...raw, fotos: [], skizze: null }, { projectId });
         for (const [index, photo] of (raw.fotos || []).entries()) {
-            const blob = dataUrlBlob(photo);
+            const blob = dataUrlToBlob(photo, { required: true });
             record.fotos.push({ id: createId(), name: `foto_${index + 1}`, type: blob.type, order: index, blob });
         }
-        record.skizze.image = raw.skizze ? dataUrlBlob(raw.skizze) : null;
+        record.skizze.image = raw.skizze ? dataUrlToBlob(raw.skizze, { required: true }) : null;
     }
     const { envelope, media } = packRecord(record);
     for (const entry of media) {
@@ -268,7 +246,7 @@ async function readLegacyJson(file, context, filename, onProgress) {
         onProgress({ phase: 'JSON einlesen', bytes: Math.min(file.size, offset + BLOCK_BYTES) });
     }
     if (!parser.isEnded) parser.end();
-    if (top.format === BACKUP_FORMAT || (Array.isArray(top.files) && top.createdAt)) throw new Error('Diese Verzeichnisdatei ist allein kein vollständiges Backup. Bitte das gesamte ZIP auswählen.');
+    if ([BACKUP_FORMAT, DELIVERY_FORMAT].includes(top.format) || (Array.isArray(top.files) && top.createdAt)) throw new Error('Diese JSON-Datei benötigt das vollständige Archiv. Bitte das gesamte ZIP auswählen.');
     const modern = top.app === 'schachtprotokoll-next';
     const projectAware = modern && hasProjects && Number(top.schema_version) === SCHEMA_VERSION;
     if (projectAware && !projects.length) throw new Error('Die Datei enthält keine Projekte.');
@@ -278,14 +256,14 @@ async function readLegacyJson(file, context, filename, onProgress) {
     if (!modern && !legacyShape) throw new Error('Die Datei ist kein Schachtprotokoll-Backup.');
     if (!modern) {
         const version = Number(top.schema_version || top.schemaVersion || 1);
-        if (!Number.isFinite(version) || version < 1 || version > 3) throw new Error(`Schema-Version ${version} wird nicht unterstützt.`);
+        if (!Number.isFinite(version) || version < 1 || version > LEGACY_SCHEMA_MAX) throw new Error(`Schema-Version ${version} wird nicht unterstützt.`);
     }
     const created = projectAware ? projects.map(raw => ({ ...raw, ...normaliseProject(raw) })) : [newProject({ name: filename.replace(/\.json$/i, '') || 'Import' })];
+    if (new Set(created.map(project => project.id)).size !== created.length) throw new Error('Doppelte Projekt-ID im Backup.');
     for (const project of created) await putItem(context, 'projects', project, [], true);
     if (!hasRecords) { await stagePut('items', { jobId: context.jobId, store: rawStore, id: String(index++).padStart(12, '0'), data: top }); }
     const ids = [];
-    for await (const item of stageIterate('items', context.jobId)) {
-        if (item.store !== rawStore) continue;
+    for await (const item of stageIterate('items', context.jobId, rawStore)) {
         checkAbort(context.signal);
         const projectId = projectAware ? assertId(item.data.projectId) : created[0].id;
         ids.push(await stageLegacyRecord(context, item.data, projectId, modern));
@@ -295,33 +273,51 @@ async function readLegacyJson(file, context, filename, onProgress) {
     return { ids, projects: created.map(project => project.id) };
 }
 
-async function readLegacyArchive(entries, context, onProgress) {
+async function readDeliveryArchive(entries, context, onProgress, verifyOnly) {
     const manifests = [...entries.values()].filter(entry => /(^|\/)manifest\.json$/i.test(entry.filename));
     if (manifests.length !== 1) throw new Error('Ein eindeutiges Projektmanifest fehlt im ZIP.');
     const manifest = await entryJson(manifests[0], context.signal);
-    if (!Array.isArray(manifest.records) || !Array.isArray(manifest.files) || !manifest.project?.id || new Set(manifest.records).size !== manifest.records.length) throw new Error('Das Projektmanifest ist ungültig.');
+    if (!Array.isArray(manifest.records) || !Array.isArray(manifest.files) || !manifest.project?.id) throw new Error('Das Projektmanifest ist ungültig.');
+    const version = deliveryVersion(manifest);
+    const recordIds = new Set(manifest.records);
+    if (recordIds.size !== manifest.records.length) throw new Error('Das Projektmanifest enthält doppelte Schacht-IDs.');
     await putItem(context, 'projects', { ...manifest.project, ...normaliseProject(manifest.project) }, [], true);
     const jsonFiles = manifest.files.filter(file => file.type === 'json');
     if (jsonFiles.length !== manifest.records.length || new Set(jsonFiles.map(file => file.recordId)).size !== jsonFiles.length) throw new Error('Das Projektmanifest enthält widersprüchliche Schachtzuordnungen.');
-    const paths = new Set();
+    const files = new Map();
     for (const file of manifest.files) {
         assertPath(file.path);
-        if (!entries.has(file.path) || paths.has(file.path)) throw new Error(`Datei fehlt oder ist mehrfach aufgeführt: ${file.path}.`);
-        paths.add(file.path);
+        if (!entries.has(file.path) || files.has(file.path)) throw new Error(`Datei fehlt oder ist mehrfach aufgeführt: ${file.path}.`);
+        files.set(file.path, file);
     }
+    const used = new Set();
     for (const file of jsonFiles) {
         checkAbort(context.signal);
-        if (!manifest.records.includes(file.recordId)) throw new Error('Eine Schachtdatei gehört nicht zum Projektmanifest.');
+        if (!recordIds.has(file.recordId)) throw new Error('Eine Schachtdatei gehört nicht zum Projektmanifest.');
         const entry = entries.get(file.path);
+        if (version === DELIVERY_VERSION) {
+            const payload = await entryJson(entry, context.signal);
+            const { record, media } = deliveryRecord(payload, file, manifest.project.id, files);
+            for (const ref of media) {
+                if (used.has(ref.path)) throw new Error(`Originalmedium mehrfach zugeordnet: ${ref.path}.`);
+                used.add(ref.path);
+                await extract(entries.get(ref.path), context, { kind: 'media', recordId: record.id, store: 'records', size: ref.size }, onProgress, { storeChunks: !verifyOnly });
+            }
+            await putItem(context, 'records', normaliseRecord(record), media);
+            continue;
+        }
         await extract(entry, context, { kind: 'legacy-source' }, onProgress);
         const blob = await stagedBlob(context.jobId, file.path);
         const result = await readLegacyJson(blob, context, 'schacht.json', onProgress);
         if (result.ids.length !== 1 || result.ids[0] !== file.recordId || result.projects.length !== 1 || result.projects[0] !== manifest.project.id) throw new Error(`Manifest und Schachtdatei stimmen nicht überein: ${file.path}.`);
     }
+    if (version === DELIVERY_VERSION && manifest.files.some(file => ['foto', 'skizze'].includes(file.type) && !used.has(file.path))) {
+        throw new Error('Im Übergabe-ZIP ist ein Originalmedium ohne Schachtzuordnung enthalten.');
+    }
     context.legacyCreatedAt = manifest.createdAt || context.legacyCreatedAt;
 }
 
-export async function importBackup(input, { signal, onProgress = () => {}, onApplied, verifyOnly = false } = {}) {
+export async function importBackup(input, { signal, onProgress = () => {}, onApplied, onPreview, verifyOnly = false, matchLocal = false } = {}) {
     const files = Array.from(input || []);
     if (!files.length) return null;
     const context = await acquireLock('restore');
@@ -343,21 +339,25 @@ export async function importBackup(input, { signal, onProgress = () => {}, onApp
                 checkAbort(context.signal);
                 if (entry.directory) continue;
                 assertPath(entry.filename);
-                if (entry.encrypted || entries.has(entry.filename) || entries.size >= 50000 || !Number.isSafeInteger(entry.uncompressedSize) || entry.uncompressedSize < 0) throw new Error('Das ZIP enthält verschlüsselte, doppelte oder zu viele Dateien.');
+                if (entry.encrypted || entries.has(entry.filename) || entries.size >= MAX_ARCHIVE_FILES || !Number.isSafeInteger(entry.uncompressedSize) || entry.uncompressedSize < 0) throw new Error('Das ZIP enthält verschlüsselte, doppelte oder zu viele Dateien.');
                 entries.set(entry.filename, entry); totalSize += entry.uncompressedSize;
             }
             const estimate = await globalThis.navigator?.storage?.estimate?.();
-            if (estimate?.quota && estimate.quota - (estimate.usage || 0) < totalSize * 2) throw new Error('Für Prüfung und Wiederherstellung ist zu wenig freier Browserspeicher verfügbar.');
-            if (entries.has('backup.json')) header = await readNewArchive(entries, context, source.backupId, onProgress);
-            else await readLegacyArchive(entries, context, onProgress);
+            const modern = entries.has('backup.json');
+            if (!(verifyOnly && modern) && estimate?.quota && estimate.quota - (estimate.usage || 0) < totalSize * 2) throw new Error('Für Prüfung und Wiederherstellung ist zu wenig freier Browserspeicher verfügbar.');
+            if (modern) header = await readNewArchive(entries, context, source.backupId, onProgress, verifyOnly);
+            else await readDeliveryArchive(entries, context, onProgress, verifyOnly);
         }
         if (!header) header = await stageHeader(context, { format: BACKUP_FORMAT, formatVersion: FORMAT_VERSION, schemaVersion: SCHEMA_VERSION, backupId: context.jobId, scope: 'all', createdAt: context.legacyCreatedAt || null, legacy: true });
         if (verifyOnly) {
-            await validateStaged(context, { includeExisting: false });
+            const catalog = await validateStaged(context, { includeExisting: false });
             await checkStagedMedia(context);
-            return { ...await stagedDetails(context, header), verified: true };
+            const details = await stagedDetails(context, header);
+            if (!matchLocal) return { ...details, verified: true };
+            onProgress({ phase: 'Lokalen Sicherungsstand prüfen' });
+            return { ...details, verified: true, localEvidence: await verifyLocalBackup(context, catalog, details) };
         }
-        const result = await restoreStaged(context, header, { onProgress, onApplied });
+        const result = await restoreStaged(context, header, { onProgress, onApplied, onPreview });
         return result;
     } finally {
         signal?.removeEventListener('abort', abort);

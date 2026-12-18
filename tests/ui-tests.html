@@ -4,16 +4,20 @@
 <link rel="stylesheet" href="./tests.css"></head>
 <body>
 <h1>Oberflächentests</h1>
-<p class="hinweis">Diese Tests bedienen die App im Rahmen unten und schreiben dabei in die lokale Datenbank dieses Browserprofils. Sie räumen ihre Daten am Ende über die Oberfläche wieder ab. Nicht auf einem Profil mit produktiven Aufnahmen ausführen.</p>
+<p class="hinweis">Der Browser-Runner öffnet die App in einem Wegwerfprofil.</p>
 <ol id="results"></ol>
 <h2>Getestete App</h2>
-<iframe id="app" src="../index.html" title="Schachtprotokoll unter Test"></iframe>
+<iframe id="app" title="Schachtprotokoll unter Test"></iframe>
 <script type="module">
 // Diese Seite öffnet bewusst keine eigene IndexedDB-Verbindung: eine zweite Verbindung
 // aus demselben Ursprung verschiebt das Transaktions-Timing der getesteten App.
 import { finish, test, until, watchErrors } from './harness.js';
+import { requireTestOrigin } from './isolation.js';
+
+await requireTestOrigin();
 
 const PROJEKT = 'Oberflächentest (automatisch)';
+const PROJEKT_ID = 'Alt/%2F &" data-probe="projekt';
 const frame = document.querySelector('#app');
 const laden = () => new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
 const pick = selector => frame.contentDocument.querySelector(selector);
@@ -39,7 +43,9 @@ const bestaetigen = async label => {
     pick('#confirm-dialog-submit').click();
 };
 
-if (frame.contentDocument?.readyState !== 'complete') await laden();
+const appLoaded = laden();
+frame.src = '../index.html';
+await appLoaded;
 await bereit();
 
 await test('App startet ohne Fehler', async () => {
@@ -74,12 +80,57 @@ await test('Projekt erstellen, Import und Papierkorb sind direkt sichtbar', asyn
     if (!pick('[data-action="show-trash"]')) throw new Error('«Papierkorb» fehlt');
 });
 
+await test('Beim letzten gelöschten Projekt werden neues Projekt und Kopie gemeinsam gespeichert', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, projectsAll, recordPut, recordsByProject, moveProjectToTrash, purgeTrashProject } = await import('../src/lib/db.js');
+    const source = newProject({ name: 'Letztes Projekt' });
+    const shaft = newRecord({ projectId: source.id, nummer: 'K5' });
+    await projectPut(source);
+    await recordPut(shaft);
+    const opening = laden();
+    frame.src = `../index.html?letztes#/projekt/${source.id}/schacht/${shaft.id}`;
+    await opening;
+    await bereit();
+    await moveProjectToTrash(source.id);
+    tippen('[data-field="allgemein.strasse"]', 'Entwurf K5');
+    await until(() => !pick('#record-compare').hidden, 'Konflikt beim letzten Projekt');
+    pick('#record-compare').click();
+    await until(() => !pick('#conflict-new').hidden, 'Neues Projekt möglich');
+    pick('#conflict-name').value = 'Ersatzprojekt';
+    const proto = frame.contentWindow.IDBObjectStore.prototype;
+    const add = proto.add;
+    try {
+        proto.add = function (...args) {
+            if (this.name === 'records') throw new DOMException('Test', 'QuotaExceededError');
+            return add.apply(this, args);
+        };
+        pick('#conflict-copy').click();
+        await until(() => !pick('#conflict-error').hidden, 'Schreibfehler beim Kopieren');
+        if ((await projectsAll()).length || !pick('#conflict-dialog').open) throw new Error('Leeres Projekt oder verlorener Entwurf.');
+    } finally { proto.add = add; }
+    pick('#conflict-copy').click();
+    await until(() => !pick('#conflict-dialog').open, 'Kopie beim zweiten Versuch gespeichert');
+    const projects = await projectsAll();
+    const [target] = projects;
+    if (projects.length !== 1 || target.name !== 'Ersatzprojekt' ||
+        (await recordsByProject(target.id))[0]?.allgemein.strasse !== 'Entwurf K5') throw new Error('Kopie fehlt im Ersatzprojekt.');
+    await moveProjectToTrash(target.id);
+    await purgeTrashProject(target.id);
+    await purgeTrashProject(source.id);
+    const back = laden();
+    frame.src = '../index.html';
+    await back;
+    await bereit();
+});
+
 await test('Projekt wird über den Dialog angelegt', async () => {
     pick('[data-action="new-project"]').click();
     await until(() => pick('#project-dialog').open, 'Projektdialog öffnet');
     pick('#project-name').value = PROJEKT;
+    pick('#project-id').value = PROJEKT_ID;
     pick('#project-form').requestSubmit();
     await until(() => pick('.project-card'), 'Projektkachel erscheint');
+    if (pick('[data-probe]') || pick('[data-open="project"]').dataset.id !== PROJEKT_ID) throw new Error('Projekt-ID hat das Markup verändert.');
 });
 
 await test('Projekt löschen ohne Rückfrage, «Rückgängig» holt es zurück', async () => {
@@ -93,13 +144,45 @@ await test('Projekt löschen ohne Rückfrage, «Rückgängig» holt es zurück',
 
 await test('Eingabe überlebt einen sofortigen Ansichtswechsel', async () => {
     await wechseln('[data-open="project"]', '#overview-view', () => `Schachtübersicht öffnet (Toast: "${pick('#toast')?.textContent || ''}", Banner: "${pick('#error-banner')?.textContent || ''}")`);
+    if (frame.contentWindow.location.hash !== '#/projekt/' + encodeURIComponent(PROJEKT_ID)) throw new Error('Projekt-ID im Verlauf verändert.');
     if (pick('#overview-view').getAttribute('aria-label') !== `Schachtübersicht: ${PROJEKT}`) throw new Error('Schachtübersicht hat keine passende barrierefreie Beschriftung');
     // Leeres Projekt: «Schacht erfassen» nur in der Mitte.
     if (!pick('#new-record-top').hidden || !pick('#records-empty [data-action="new-record"]')) throw new Error('Im leeren Projekt steht «Schacht erfassen» nicht nur in der Mitte');
     await wechseln('#records-empty [data-action="new-record"]', '#form-view', 'Formular öffnet');
-    tippen('[data-field="allgemein.gemeinde"]', 'Zollikofen');
-    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
+    const sketch = pick('#sketch-canvas');
+    const encode = sketch.toBlob;
+    let encodings = 0;
+    sketch.toBlob = (...args) => { encodings++; return encode.apply(sketch, args); };
+    try {
+        tippen('[data-field="allgemein.gemeinde"]', 'Zollikofen');
+        await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
+    } finally { sketch.toBlob = encode; }
+    if (encodings) throw new Error('Textänderung hat das Skizzenbild neu kodiert.');
     if (!pick('#records-body').textContent.includes('Zollikofen')) throw new Error('Eingabe ging beim Ansichtswechsel verloren');
+});
+
+await test('Ein Schreibfehler beim Verlassen erhält den Entwurf bis zum erneuten Speichern', async () => {
+    await wechseln('[data-open="record"] [data-open-trigger]', '#form-view', 'Erster Schacht geöffnet');
+    const fenster = frame.contentWindow;
+    const store = fenster.IDBObjectStore.prototype;
+    const put = store.put;
+    const feld = '[data-field="allgemein.notiz"]';
+    const text = 'Entwurf bei voller Speicherquote';
+    try {
+        store.put = function (...args) {
+            if (this.name === 'records') throw new fenster.DOMException('Test', 'QuotaExceededError');
+            return put.apply(this, args);
+        };
+        tippen(feld, text);
+        pick('#form-view [data-action="show-overview"]').click();
+        await until(() => !pick('#error-banner').hidden, 'Schreibfehler wird angezeigt');
+        if (pick('#form-view').hidden || pick(feld).value !== text) throw new Error('Entwurf nach Schreibfehler verloren.');
+    } finally { store.put = put; }
+    pick('[data-action="dismiss-error"]').click();
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Speichern erneut versucht');
+    await wechseln('[data-open="record"] [data-open-trigger]', '#form-view', 'Schacht erneut geöffnet');
+    if (pick(feld).value !== text) throw new Error('Erneutes Speichern hat den Entwurf verloren.');
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
 });
 
 await test('Zweiter Schacht wird gespeichert, ohne den ersten zu überschreiben', async () => {
@@ -438,6 +521,37 @@ await test('Fotos: Vollbild mit Wischen und Sortieren per Ziehen', async () => {
     if (reihenfolge() !== '2,3,1') throw new Error(`Nach dem Ziehen: ${reihenfolge()}`);
 });
 
+await test('Fotovorschauen erscheinen im gewählten Schritt und bleiben nach dem Wiederöffnen geordnet', async () => {
+    // Dieselben drei Bilddateien nochmals hinzufügen, damit die Übersicht auf fünf begrenzen muss.
+    const auswahl = new frame.contentWindow.DataTransfer();
+    for (const img of pick('#photos-grid').querySelectorAll('img')) {
+        const blob = await (await frame.contentWindow.fetch(img.src)).blob();
+        auswahl.items.add(new frame.contentWindow.File([blob], 'weiteres.png', { type: 'image/png' }));
+    }
+    const galerie = pick('#gallery-input');
+    galerie.files = auswahl.files;
+    galerie.dispatchEvent(ereignis('change', { bubbles: true }));
+    await until(() => pick('#photos-grid').childElementCount === 6, 'Sechs Fotokarten sichtbar');
+    const ids = [...pick('#photos-grid').children].map(card => card.dataset.id);
+    const route = frame.contentWindow.location.hash;
+    await wechseln('[data-go-step="1"]', '[data-step="1"]', 'Allgemein sichtbar');
+    if (pick('#photos-grid img')) throw new Error('Verdeckte Galerie enthält Vorschaubilder.');
+    await wechseln('[data-go-step="8"]', '[data-step="8"]', 'Kontrolle direkt geöffnet');
+    if (pick('#review-content')) {
+        const vorschau = pick('#review-content').querySelectorAll('img[alt^="Foto "]');
+        if (vorschau.length !== 5 || !pick('#review-content').textContent.includes('+1')) throw new Error('Falsche Fotovorschau in der Kontrolle.');
+        await Promise.all([...vorschau].map(img => img.decode()));
+    }
+    if (pick('#photos-grid img')) throw new Error('Kontrolle hat zusätzlich die Galerie aufgebaut.');
+    await wechseln('[data-go-step="7"]', '[data-step="7"]', 'Galerie wieder geöffnet');
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Schacht verlassen');
+    if (pick('#photos-grid img')) throw new Error('Fotokarten nach Verlassen des Schachts noch aktiv.');
+    const id = decodeURIComponent(route.split('/').at(-1));
+    await wechseln('[data-open="record"][data-id="' + CSS.escape(id) + '"] [data-open-trigger]', '#form-view', 'Schacht im gespeicherten Fotoschritt geöffnet');
+    const cards = [...pick('#photos-grid').children];
+    if (pick('[data-step="7"]').hidden || cards.map(card => card.dataset.id).join() !== ids.join()) throw new Error('Gespeicherter Fotoschritt oder Reihenfolge fehlt.');
+});
+
 await test('Mausklick markiert eine Schachtzeile, Doppelklick öffnet sie', async () => {
     await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Zurück in der Übersicht');
     const zeile = pick('#records-body tr');
@@ -491,6 +605,7 @@ await test('Reload stellt die geöffnete Ansicht wieder her', async () => {
 });
 
 await test('PDF-Schriften werden nur einmal geladen', async () => {
+    const { currentLock } = await import('../src/lib/backup/lock.js');
     const fenster = frame.contentWindow;
     const originalFetch = fenster.fetch;
     let schriftAufrufe = 0;
@@ -507,11 +622,42 @@ await test('PDF-Schriften werden nur einmal geladen', async () => {
             if (Math.abs(karte.left + karte.width / 2 - fenster.innerWidth / 2) > 1) throw new Error('Exportdialog ist nicht horizontal zentriert');
             pick('#export-dialog [data-export="pdf-preview"]').click();
             await until(() => pick('#pdf-dialog').open && pick('#pdf-frame').src.startsWith('blob:'), `PDF-Vorschau ${durchlauf}`, 200);
+            if (await currentLock()) throw new Error('Die geöffnete PDF-Vorschau blockiert das Speichern.');
             pick('[data-action="close-pdf-preview"]').click();
             await until(() => !pick('#pdf-dialog').open, `PDF-Vorschau ${durchlauf} schliesst`);
         }
     } finally { fenster.fetch = originalFetch; }
     if (schriftAufrufe !== 3) throw new Error(`${schriftAufrufe} Schriftabrufe statt 3 (Book, Bold, Extended)`);
+});
+
+await test('ZIP komplett speichert die Auswahl oder das ganze Projekt in einer Datei', async () => {
+    const { ZipReader, BlobReader, BlobWriter } = await import('../src/lib/backup/generated/vendor.js');
+    const fenster = frame.contentWindow;
+    const original = fenster.showSaveFilePicker;
+    try {
+        const checkbox = pick('#records-body [data-select-id]');
+        for (const selected of [true, false]) {
+            checkbox.click();
+            let file, calls = 0;
+            fenster.showSaveFilePicker = async () => {
+                calls++;
+                const output = new BlobWriter('application/zip');
+                return { async createWritable() { file = output.getData(); return output.writable; } };
+            };
+            pick('#export-open').click();
+            await until(() => pick('#export-dialog').open, 'Exportauswahl sichtbar');
+            pick('[data-export="zip"]').click();
+            await until(() => file && !pick('#backup-dialog').open, 'ZIP fertig');
+            const zip = new ZipReader(new BlobReader(await file));
+            try {
+                const entries = await zip.getEntries();
+                const manifest = entries.find(entry => entry.filename.endsWith('/manifest.json'));
+                const data = JSON.parse(await (await manifest.getData(new BlobWriter())).text());
+                if (calls !== 1 || data.records.length !== (selected ? 1 : 3)) throw new Error('Falscher Archivumfang');
+                if (selected && data.records[0] !== checkbox.dataset.selectId) throw new Error('Falscher Schacht exportiert');
+            } finally { await zip.close(); }
+        }
+    } finally { fenster.showSaveFilePicker = original; }
 });
 
 await test('Papierkorb zeigt das gelöschte Projekt mit Anzahl', async () => {
@@ -566,6 +712,440 @@ await test('Testdaten werden über die Oberfläche entfernt', async () => {
     await until(() => !pick('#project-trash-list').textContent.includes(PROJEKT), 'Projekt endgültig gelöscht');
     if (pick('#trash-list').textContent.includes('Zollikofen')) throw new Error('Schächte blieben im Papierkorb zurück');
     if (pick('#trash-count') && pick('#trash-count').textContent !== '0') throw new Error(`Papierkorb-Zähler steht auf ${pick('#trash-count').textContent}`);
+});
+
+await test('Autosave in zwei Fenstern erhält das neuere Foto und den abgewiesenen Entwurf', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, recordPut, recordGet } = await import('../src/lib/db.js');
+    const project = newProject({ name: 'Prüfung mit zwei Fenstern' });
+    const shaft = newRecord({ projectId: project.id, nummer: 'K12' });
+    await projectPut(project);
+    await recordPut(shaft);
+    const windows = [document.createElement('iframe'), document.createElement('iframe')];
+    try {
+        for (const view of windows) {
+            view.src = `../index.html#/projekt/${project.id}/schacht/${shaft.id}`;
+            document.body.append(view);
+        }
+        const [newer, older] = windows;
+        await until(() => windows.every(view => view.contentDocument.documentElement.dataset.appReady === 'true' &&
+            view.contentDocument.querySelector('#form-view')?.hidden === false), 'Schacht ist in beiden Fenstern geöffnet');
+        const win = newer.contentWindow;
+        const input = newer.contentDocument.querySelector('#gallery-input');
+        const selection = new win.DataTransfer();
+        selection.items.add(new win.File(['neues Foto'], 'neu.jpg', { type: 'image/jpeg' }));
+        input.files = selection.files;
+        input.dispatchEvent(new win.Event('change', { bubbles: true }));
+        await until(async () => (await recordGet(shaft.id)).fotos.length === 1, 'Das neuere Foto ist gespeichert');
+        const field = older.contentDocument.querySelector('[data-field="allgemein.strasse"]');
+        field.value = 'Lokaler Entwurf';
+        field.dispatchEvent(new older.contentWindow.Event('input', { bubbles: true }));
+        await until(() => older.contentDocument.querySelector('#error-message').textContent.includes('anderen Fenster'), 'Autosave-Konflikt angezeigt');
+        if (field.value !== 'Lokaler Entwurf') throw new Error('Der lokale Entwurf fehlt.');
+        const saved = await recordGet(shaft.id);
+        if (saved.allgemein.strasse || await saved.fotos[0]?.blob.text() !== 'neues Foto') throw new Error('Der neuere Stand wurde überschrieben.');
+        const find = selector => older.contentDocument.querySelector(selector);
+        find('#record-compare').click();
+        await until(() => find('#conflict-dialog').open && !find('#conflict-load').hidden, 'Vergleich geöffnet');
+        if (!find('#conflict-rows').textContent.includes('Lokaler Entwurf') || !find('#conflict-rows img[alt="neu.jpg"]')) {
+            throw new Error('Abweichende Adresse oder neues Foto im Vergleich fehlt.');
+        }
+        find('#conflict-load').click();
+        await until(() => find('#confirm-dialog').open, 'Verwerfen verlangt Bestätigung');
+        find('[data-action="confirm-cancel"]').click();
+        await until(() => !find('#conflict-load').disabled, 'Abbruch gibt Auswahl wieder frei');
+        if (!find('#conflict-dialog').open || field.value !== 'Lokaler Entwurf') throw new Error('Abbruch hat Entwurf verworfen.');
+        find('#conflict-load').click();
+        await until(() => find('#confirm-dialog').open, 'Erneute Bestätigung');
+        find('#confirm-dialog-submit').click();
+        await until(() => !find('#conflict-dialog').open && find('#record-compare').hidden, 'Aktueller Stand übernommen');
+        if (field.value || !older.contentWindow.dispatchEvent(new older.contentWindow.Event('beforeunload', { cancelable: true }))) {
+            throw new Error('Übernahme liess Entwurf oder Warnschutz zurück.');
+        }
+        field.value = 'Nach dem Konflikt';
+        field.dispatchEvent(new older.contentWindow.Event('input', { bubbles: true }));
+        await until(async () => (await recordGet(shaft.id)).allgemein.strasse === field.value, 'Bearbeiten mit neuer Revision');
+        if (await (await recordGet(shaft.id)).fotos[0]?.blob.text() !== 'neues Foto') throw new Error('Aktuelles Foto ging verloren.');
+    } finally { windows.forEach(view => view.remove()); }
+});
+
+await test('Gelöschtes Quellprojekt lässt eine Kopie mit lokalem Foto in einem aktiven Projekt zu', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, recordPut, recordGet, recordsByProject, moveProjectToTrash, trashAll } = await import('../src/lib/db.js');
+    const source = newProject({ name: 'Erfassung' }), target = newProject({ name: 'Kopien' });
+    const shaft = newRecord({ projectId: source.id, nummer: 'K17' });
+    shaft.zusatz = { wert: 42 };
+    await projectPut(source);
+    await projectPut(target);
+    await recordPut(shaft);
+    const opening = laden();
+    frame.src = `../index.html?entwurf#/projekt/${source.id}/schacht/${shaft.id}`;
+    await opening;
+    await bereit();
+    await moveProjectToTrash(source.id);
+    const win = frame.contentWindow;
+    const selection = new win.DataTransfer();
+    selection.items.add(new win.File(['lokale Bytes'], 'lokal.jpg', { type: 'image/jpeg' }));
+    pick('#gallery-input').files = selection.files;
+    pick('#gallery-input').dispatchEvent(ereignis('change', { bubbles: true }));
+    await until(() => !pick('#record-compare').hidden, 'Konflikt nach Projektlöschung');
+    tippen('[data-field="allgemein.strasse"]', 'Neue Strasse');
+    pick('#record-compare').click();
+    await until(() => !pick('#conflict-copy').hidden, 'Kopie möglich');
+    if (!pick('#conflict-load').hidden || pick('#conflict-project').value) throw new Error('Gelöschter Stand oder ungefragtes Ziel auswählbar.');
+    pick('#conflict-copy').click();
+    await until(() => !pick('#conflict-error').hidden, 'Zielprojekt erforderlich');
+    pick('#conflict-project').value = target.id;
+    pick('#conflict-copy').click();
+    await until(() => !pick('#conflict-dialog').open, 'Kopie wird geöffnet');
+    const copies = await recordsByProject(target.id);
+    const [copy] = copies;
+    if (copies.length !== 1 || copy.id === shaft.id || copy.allgemein.strasse !== 'Neue Strasse' || copy.zusatz?.wert !== 42 ||
+        await copy.fotos[0]?.blob.text() !== 'lokale Bytes' || !win.location.hash.endsWith(`/${target.id}/schacht/${copy.id}`)) {
+        throw new Error('Kopie, Medien oder Adresse unvollständig.');
+    }
+    if (await recordGet(shaft.id) || !(await trashAll()).some(item => item.id === shaft.id && !item.fotos.length)) {
+        throw new Error('Original im Papierkorb verändert.');
+    }
+});
+
+await test('Beim App-Wechsel wird eine Eingabe ohne Ablauf des Autosave-Timers gespeichert', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, recordPut, recordGet } = await import('../src/lib/db.js');
+    const project = newProject({ name: 'App-Wechsel' });
+    const record = newRecord({ projectId: project.id });
+    await projectPut(project);
+    await recordPut(record);
+    const opening = laden();
+    frame.src = `../index.html?wechsel#/projekt/${project.id}/schacht/${record.id}`;
+    await opening;
+    await bereit();
+    const win = frame.contentWindow, doc = frame.contentDocument;
+    const timeout = win.setTimeout;
+    let deferred = false;
+    try {
+        win.setTimeout = function (callback, ms, ...args) {
+            if (ms === 500) { deferred = true; return 0; }
+            return timeout.call(this, callback, ms, ...args);
+        };
+        Object.defineProperty(doc, 'visibilityState', { configurable: true, value: 'hidden' });
+        tippen('[data-field="allgemein.strasse"]', 'App-Wechsel');
+        doc.dispatchEvent(ereignis('visibilitychange'));
+        await until(async () => deferred && (await recordGet(record.id)).allgemein.strasse === 'App-Wechsel', 'Sofortiger Autosave');
+    } finally {
+        win.setTimeout = timeout;
+        delete doc.visibilityState;
+    }
+});
+
+await test('Der Projektdialog behält seine Eingaben nach dem Löschen in einem zweiten Fenster', async () => {
+    const { newProject } = await import('../src/lib/model.js');
+    const { projectPut, projectGet, projectTrashAll } = await import('../src/lib/db.js');
+    const project = newProject({ name: 'Projektkonflikt am Dialog' });
+    await projectPut(project);
+    const editor = document.createElement('iframe');
+    const other = document.createElement('iframe');
+    const query = (view, selector) => view.contentDocument.querySelector(selector);
+    try {
+        editor.src = `../index.html#/projekt/${project.id}`;
+        other.src = '../index.html#/';
+        document.body.append(editor, other);
+        const recordAction = `[data-project-action="delete"][data-id="${project.id}"]`;
+        await until(() => query(editor, '#overview-view')?.hidden === false && query(other, recordAction), 'Projekt steht in beiden Fenstern bereit');
+        query(editor, '[data-action="edit-current-project"]').click();
+        const field = query(editor, '#project-name');
+        field.value = 'Änderung im zweiten Fenster';
+        query(other, recordAction).click();
+        await until(async () => (await projectTrashAll()).some(item => item.id === project.id), 'Projekt wurde gelöscht');
+        query(editor, '#project-form').requestSubmit();
+        await until(() => query(editor, '#project-form-errors bkw-banner')?.getAttribute('headline')?.includes('anderen Fenster'), 'Projektkonflikt angezeigt');
+        if (!query(editor, '#project-dialog').open || field.value !== 'Änderung im zweiten Fenster' || await projectGet(project.id)) {
+            throw new Error('Der Entwurf ging verloren oder das Projekt wurde reaktiviert.');
+        }
+    } finally { editor.remove(); other.remove(); }
+});
+
+await test('Importvorschau zeigt Überschreibungen und lässt Abbruch oder Übernahme zu', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, recordPut, recordGet } = await import('../src/lib/db.js');
+    const { jsonBlob } = await import('../src/lib/export.js');
+    const project = newProject({ name: 'Importprüfung' });
+    const old = newRecord({ projectId: project.id, nummer: 'K12' });
+    old.updatedAt = '2026-10-01T00:00:00.000Z';
+    old.allgemein.strasse = 'Ältere Aufnahme';
+    const recent = { ...old, updatedAt: '2026-11-01T00:00:00.000Z', allgemein: { ...old.allgemein, strasse: 'Lokale Aufnahme' } };
+    const extra = newRecord({ projectId: project.id, nummer: 'K13' });
+    await projectPut(project);
+    await recordPut(recent);
+    const localCollision = newRecord({ projectId: project.id, nummer: 'K13' });
+    await recordPut(localCollision);
+    const archive = await jsonBlob(project, [old, extra]);
+
+    async function preview() {
+        const win = frame.contentWindow;
+        const input = pick('#import-input');
+        const selection = new win.DataTransfer();
+        selection.items.add(new win.File([archive], 'alter-stand.json', { type: 'application/json' }));
+        input.files = selection.files;
+        input.dispatchEvent(new win.Event('change', { bubbles: true }));
+        await until(() => !pick('#backup-apply').hidden, 'Importvorschau geöffnet');
+        const details = pick('#backup-conflicts').textContent;
+        if (!details.includes('Importprüfung · Schacht K12 · Lokal neuer') ||
+            !details.includes('Gleiche Nummer beim Zusammenführen') || !details.includes(localCollision.id) ||
+            !pick('#backup-progress').textContent.includes('Schächte · Neu 1 · Geändert 1 · Davon lokal neuer 1')) {
+            throw new Error('Die Vorschau enthält nicht alle Änderungen.');
+        }
+    }
+
+    await preview();
+    pick('#backup-cancel').click();
+    await until(() => !pick('#backup-dialog').open, 'Import abgebrochen');
+    if ((await recordGet(old.id)).allgemein.strasse !== 'Lokale Aufnahme' || await recordGet(extra.id)) throw new Error('Abbruch hat Arbeitsdaten verändert.');
+    await preview();
+    pick('#backup-apply').click();
+    await until(() => !pick('#backup-dialog').open, 'Import abgeschlossen');
+    if ((await recordGet(old.id)).allgemein.strasse !== 'Ältere Aufnahme' ||
+        !(await recordGet(extra.id)) || !(await recordGet(localCollision.id))) throw new Error('Die Übernahme stimmt nicht mit der Vorschau überein.');
+});
+
+await test('Ein reiner Schrittwechsel bleibt nach Neuladen gespeichert und ändert keinen Fachstand', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, recordPut, recordGet } = await import('../src/lib/db.js');
+    const project = newProject({ name: 'Schritt ohne Fachänderung' });
+    const shaft = newRecord({ projectId: project.id });
+    await projectPut(project);
+    await recordPut(shaft);
+    const before = await recordGet(shaft.id);
+    const opening = laden();
+    frame.src = `../index.html?schritt-test#/projekt/${project.id}/schacht/${shaft.id}`;
+    await opening;
+    await bereit();
+    await wechseln('[data-go-step="2"]', '[data-step="2"]', 'Schritt 2 geöffnet');
+    const reloading = laden();
+    frame.contentWindow.location.reload();
+    await reloading;
+    await bereit();
+    if (pick('[data-step="2"]').hidden) throw new Error('Der letzte Schritt ging beim Neuladen verloren.');
+    const after = await recordGet(shaft.id);
+    if (after.updatedAt !== before.updatedAt || after._recordRevision !== before._recordRevision) throw new Error('Der Schrittwechsel hat den Schacht geschrieben.');
+});
+
+await test('Neuer Schacht verwendet projektbezogene Adressen und leere Parzelle', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, recordPut, settingSet } = await import('../src/lib/db.js');
+    const old = newProject({ name: 'Anderes Projekt', gemeinde: 'Bern' });
+    const project = newProject({ name: 'Aktuelles Projekt', gemeinde: 'Thun' });
+    await projectPut(old);
+    await projectPut(project);
+    await recordPut(newRecord({ projectId: old.id, suggestions: { strasse: 'Alte Strasse' } }));
+    await recordPut(newRecord({ projectId: project.id, suggestions: { strasse: 'Neue Strasse' } }));
+    await settingSet('suggestions', { gemeinde: 'Bern', strasse: 'Alte Strasse', parzelle: '123', visum: 'AB' });
+    const opening = laden();
+    frame.src = `../index.html?adress-test#/projekt/${project.id}`;
+    await opening;
+    await bereit();
+    await wechseln('#new-record-top', '#form-view', 'Neuer Schacht im aktuellen Projekt');
+    const field = name => pick(`[data-field="allgemein.${name}"]`).value;
+    if (field('gemeinde') !== 'Thun' || field('strasse') ||
+        field('parzelle') || field('visum') !== 'AB') throw new Error('Falsche Vorbelegung.');
+    const streets = [...pick('#strasse-options').options].map(option => option.value);
+    if (streets.join() !== 'Neue Strasse') throw new Error('Vorschläge enthalten eine fremde Strasse.');
+});
+
+await test('Importierte Zusatzfelder bleiben nach Projekt- und Leitungsbearbeitung im Export', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectGet, recordGet } = await import('../src/lib/db.js');
+    const { importBackup } = await import('../src/lib/backup/reader.js');
+    const { jsonBlob } = await import('../src/lib/export.js');
+    const project = newProject({ name: 'Import mit Zusatzfeldern', zusatz: { name: 'Projektattribut', werte: [1, 2] } });
+    const shaft = newRecord({ projectId: project.id, nummer: 'Z12' });
+    shaft.leitungen = [{ id: 'leitung-zusatz', richtung: 'Einlauf', notiz: 'Alt', zusatz: { werte: ['a', 'b'] } }];
+    await importBackup([new File([await jsonBlob(project, [shaft])], 'zusatzfelder.json')]);
+    frame.src = '../index.html?zusatz-test#/';
+    await until(() => frame.contentWindow.location.search === '?zusatz-test' &&
+        frame.contentDocument.documentElement.dataset.appReady === 'true', 'App für Zusatzfelder geöffnet');
+    await wechseln(`[data-open="project"][data-id="${project.id}"]`, '#overview-view', 'Importiertes Projekt geöffnet');
+    pick('[data-action="edit-current-project"]').click();
+    pick('#project-name').value = 'Bearbeitetes Projekt';
+    pick('#project-form').requestSubmit();
+    await until(() => !pick('#project-dialog').open, 'Projekt gespeichert');
+    await wechseln('[data-open="record"] [data-open-trigger]', '#form-view', 'Importierter Schacht geöffnet');
+    await wechseln('[data-go-step="4"]', '[data-step="4"]', 'Leitungen geöffnet');
+    pick('[data-line-action="edit"]').click();
+    pick('#line-notiz').value = 'Neue Notiz';
+    pick('#line-form').requestSubmit();
+    await wechseln('#form-view [data-action="show-overview"]', '#overview-view', 'Leitung gespeichert');
+    const output = JSON.parse(await (await jsonBlob(await projectGet(project.id), [await recordGet(shaft.id)])).text());
+    const [savedProject] = output.projects;
+    const [line] = output.records[0].leitungen;
+    if (savedProject.id !== project.id || savedProject.name !== 'Bearbeitetes Projekt' ||
+        JSON.stringify(savedProject.zusatz) !== JSON.stringify(project.zusatz) || line.id !== 'leitung-zusatz' || line.notiz !== 'Neue Notiz' ||
+        JSON.stringify(line.zusatz) !== JSON.stringify(shaft.leitungen[0].zusatz)) throw new Error('Zusatzdaten oder neue Eingaben fehlen im Export.');
+});
+
+await test('Der Schutz beim Schliessen bleibt bis zum letzten bestätigten Autosave aktiv', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, recordPut, recordGet } = await import('../src/lib/db.js');
+    const project = newProject({ name: 'Offener Autosave' });
+    const shaft = newRecord({ projectId: project.id, nummer: 'S12' });
+    await projectPut(project);
+    await recordPut(shaft);
+    const opening = laden();
+    frame.src = `../index.html?autosave-schutz#/projekt/${project.id}/schacht/${shaft.id}`;
+    await opening;
+    await bereit();
+    await wechseln('[data-go-step="6"]', '[data-step="6"]', 'Skizze geöffnet');
+    const win = frame.contentWindow;
+    await new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    const canvas = pick('#sketch-canvas');
+    const encode = canvas.toBlob;
+    const transaction = win.IDBDatabase.prototype.transaction;
+    const completion = Object.getOwnPropertyDescriptor(win.IDBTransaction.prototype, 'oncomplete');
+    const pending = [];
+    let releaseSketch;
+    const closingWarns = () => !win.dispatchEvent(new win.Event('beforeunload', { cancelable: true }));
+    try {
+        canvas.toBlob = (callback, ...args) => encode.call(canvas, blob => { releaseSketch = () => callback(blob); }, ...args);
+        win.IDBDatabase.prototype.transaction = function (stores, mode, ...args) {
+            const tx = transaction.call(this, stores, mode, ...args);
+            if (mode === 'readwrite' && Array.from(tx.objectStoreNames).includes('records')) {
+                Object.defineProperty(tx, 'oncomplete', {
+                    set(handler) { completion.set.call(this, event => pending.push(() => handler.call(this, event))); }
+                });
+            }
+            return tx;
+        };
+        const rect = canvas.getBoundingClientRect();
+        const pointer = clientX => ({ bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, clientX, clientY: rect.top + 25 });
+        canvas.dispatchEvent(new win.PointerEvent('pointerdown', pointer(rect.left + 20)));
+        canvas.dispatchEvent(new win.PointerEvent('pointermove', pointer(rect.left + 50)));
+        canvas.dispatchEvent(new win.PointerEvent('pointerup', pointer(rect.left + 50)));
+        await until(() => releaseSketch, 'Skizzenaufbereitung wartet');
+        if (!closingWarns()) throw new Error('Der Schutz beim Schliessen fehlt während der Skizzenaufbereitung.');
+        releaseSketch();
+        await until(() => pending.length === 1, 'Erste Schreibbestätigung wartet');
+        if (!closingWarns()) throw new Error('Der Schutz beim Schliessen fehlt vor der Schreibbestätigung.');
+        const description = '[data-field="skizze.description"]';
+        tippen(description, 'Zweite Eingabe während des Schreibens');
+        pending.shift()();
+        await until(() => pending.length === 1, 'Zweite Schreibbestätigung wartet');
+        if (!closingWarns() || !pick('#save-status').textContent.startsWith('Speichert')) {
+            throw new Error('Die Speicheranzeige hat die zweite Eingabe vorzeitig als gespeichert gemeldet.');
+        }
+        pending.shift()();
+        await until(() => !closingWarns() && pick('#save-status').textContent.startsWith('Gespeichert'), 'Letzte Speicherung bestätigt');
+        const saved = await recordGet(shaft.id);
+        if (!saved.skizze.image?.size || saved.skizze.strokes.length !== 1 || saved.skizze.description !== 'Zweite Eingabe während des Schreibens') {
+            throw new Error('Die letzte Eingabe oder die Skizze fehlt.');
+        }
+    } finally {
+        canvas.toBlob = encode;
+        win.IDBDatabase.prototype.transaction = transaction;
+        releaseSketch?.();
+        for (const release of pending) release();
+    }
+    const reloading = laden();
+    frame.contentWindow.location.reload();
+    await reloading;
+    await bereit();
+    if (pick('[data-field="skizze.description"]').value !== 'Zweite Eingabe während des Schreibens') throw new Error('Die letzte Eingabe fehlt nach dem Neuladen.');
+});
+
+await test('Ein neu exportierter alter Projektstand setzt den lokalen Backup-Nachweis nicht zurück', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { projectPut, recordPut, saveBackupEvidence, settingGet } = await import('../src/lib/db.js');
+    const { jsonBlob } = await import('../src/lib/export.js');
+    const project = newProject({ name: 'Nachweis durch Inhaltsvergleich' });
+    const shaft = newRecord({ projectId: project.id, nummer: 'N12' });
+    shaft.allgemein.notiz = 'Aktueller Feldstand';
+    await projectPut(project);
+    await recordPut(shaft);
+    const earlier = '2026-10-10T09:00:00.000Z';
+    await saveBackupEvidence([project.id], earlier, 'bisher', 'verified');
+    const opening = laden();
+    frame.src = '../index.html?backup-nachweis#/';
+    await opening;
+    await bereit();
+    const win = frame.contentWindow;
+    const input = pick('#import-input');
+    input.click = () => {};
+    async function verify(record) {
+        const file = new win.File([await jsonBlob(project, [record])], 'nachweis.json', { type: 'application/json' });
+        const selection = new win.DataTransfer();
+        selection.items.add(file);
+        pick('[data-action="check-backup"]').click();
+        input.files = selection.files;
+        input.dispatchEvent(new win.Event('change', { bubbles: true }));
+        await until(() => !pick('#backup-dialog').open && pick('#toast').textContent.includes('geprüft'), 'Archivprüfung abgeschlossen');
+        return (await settingGet('backups'))[project.id];
+    }
+    if (await verify({ ...shaft, allgemein: { ...shaft.allgemein, notiz: 'Älterer Feldstand' } }) !== earlier) {
+        throw new Error('Eine ältere Fassung mit gleicher ID wurde als aktuelle Sicherung übernommen.');
+    }
+    if (!pick('#toast').textContent.includes('weicht ab')) throw new Error('Die Abweichung fehlt in der Rückmeldung.');
+    if (await verify(shaft) <= earlier) throw new Error('Das vollständig übereinstimmende Archiv hat keinen Nachweis erhalten.');
+});
+
+await test('Papierkorb zeigt die verlängerte Frist für importierte Projekte und Schächte', async () => {
+    const { newProject, newRecord } = await import('../src/lib/model.js');
+    const { openDatabase, settingSet, settingGet } = await import('../src/lib/db.js');
+    const { RETENTION_KEY } = await import('../src/lib/backup/constants.js');
+    const project = newProject({ name: 'Frist prüfen' });
+    const deleted = newProject({ name: 'Altes Projekt' });
+    const record = newRecord({ projectId: project.id, nummer: 'Alt-12' });
+    const deletedAt = '2020-01-01T00:00:00Z';
+    const db = await openDatabase();
+    await new Promise((resolve, reject) => {
+        const tx = db.transaction(['projects', 'projectTrash', 'trash'], 'readwrite');
+        tx.objectStore('projects').put(project);
+        tx.objectStore('projectTrash').put({ ...deleted, deletedAt });
+        tx.objectStore('trash').put({ ...record, deletedAt });
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+    });
+    const expires = Date.now() + 30 * 86400000;
+    await settingSet(RETENTION_KEY, { ...await settingGet(RETENTION_KEY, {}),
+        ['trash/' + record.id]: expires, ['projectTrash/' + deleted.id]: expires });
+    const opening = laden();
+    frame.src = '../index.html?frist#/papierkorb';
+    await opening;
+    await bereit();
+    for (const item of [deleted, record]) {
+        const entry = pick(`[data-id="${item.id}"]`)?.closest('.trash-item');
+        if (!entry?.textContent.includes(new Date(expires).toLocaleDateString('de-CH'))) throw new Error('Falsches Löschdatum im Papierkorb.');
+    }
+});
+
+await test('Cache-Reparatur und ?nosw erhalten die zweite App unter demselben Ursprung', async () => {
+    const workers = navigator.serviceWorker;
+    const scope = new URL('/zweite-app/', location.href).href;
+    const foreign = await workers.register('/service-worker.js', { scope });
+    const key = 'schachtprotokoll-next-' + encodeURIComponent(scope) + '-probe';
+    try {
+        await until(() => foreign.active?.state === 'activated', 'Zweite App registriert', 200);
+        const cache = await caches.open(key);
+        await cache.put(scope, new Response('Zweite App'));
+        const assertForeign = async () => {
+            if ((await workers.getRegistration(scope))?.scope !== scope || !(await caches.keys()).includes(key)) {
+                throw new Error('Registrierung oder Cache der zweiten App entfernt.');
+            }
+        };
+        const reload = laden();
+        pick('#error-repair').click();
+        await reload;
+        await bereit();
+        await until(() => frame.contentDocument.documentElement.dataset.offlineReady === 'true', 'App wieder offline bereit', 200);
+        await assertForeign();
+        const opening = laden();
+        frame.src = '../index.html?nosw';
+        await opening;
+        await bereit();
+        await until(async () => !(await workers.getRegistration('/')), 'Eigene Registrierung entfernt');
+        await assertForeign();
+    } finally {
+        await foreign.unregister();
+        await caches.delete(key);
+    }
 });
 
 finish();

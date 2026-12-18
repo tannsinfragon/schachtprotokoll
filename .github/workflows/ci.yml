@@ -1,0 +1,38 @@
+name: Schachtprotokoll prüfen
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BROWSER: /usr/bin/google-chrome
+      CHROMIUM_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build, Typprüfung, Node- und Browsertests
+        run: npm test
+      - name: Zwei Tabs, Update und Offline-Exporte
+        run: npm run test:update
+      - name: Umstieg von früherer App-Version
+        run: npm run test:update -- legacy
+      - name: App ohne optionale Anzeigen
+        run: npm run test:update -- optional

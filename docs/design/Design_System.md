@@ -1,6 +1,8 @@
 # Design System
-BKW Digital CI/CD Brief 
-https://fuse.bkw.com/?path=/docs/welcome--docs
+BKW Digital CI/CD Brief
+[BKW Fuse](https://fuse.bkw.com/?path=/docs/welcome--docs)
+
+Die Vorlage beschreibt das externe BKW-Designsystem. Pfade unter `packages/` beziehen sich auf das Fuse-Repository. Die vier Referenzbilder aus `/design-brief/` sind in dieser Arbeitskopie nicht enthalten. Die lokale Umsetzung ist im [UI-Handbuch](../ui-ux-system.md) dokumentiert.
 
 ## 1. Visual Theme & Atmosphere
 
@@ -17,11 +19,11 @@ This brand language should work across both corporate and product-facing touchpo
 
 ## 2. Color Palette & Roles
 
-![BKW color overview](/design-brief/colors.png)
+[Lokale Farbpalette und Design-Tokens](../../public/vendor/fuse/design-system.css)
 
 Figma source summary:
 
-> Die Markenfarben verbinden Herkunft, positive Energie und Menschlichkeit. Orange steht fÃ¼r Tatkraft und Dynamik. Die BlautÃ¶ne verweisen auf unsere Schweizer Wurzeln und betonen StabilitÃ¤t und VerlÃ¤sslichkeit.
+> Die Markenfarben verbinden Herkunft, positive Energie und Menschlichkeit. Orange steht für Tatkraft und Dynamik. Die Blautöne verweisen auf unsere Schweizer Wurzeln und betonen Stabilität und Verlässlichkeit.
 
 ### Core palette
 
@@ -40,11 +42,11 @@ Figma source summary:
 
 ### Semantic color usage
 
-![BKW semantic token example](/design-brief/semantic-tokens.png)
+[Verwendung der Tokens in der App](../../src/styles/theme.css)
 
 Figma source summary:
 
-> Die Semantic Tokens weisen den Farben der Palette eine Funktion zu. Dies ermÃ¶glicht einfaches Theming und gewÃ¤hrleistet Konsistenz Ã¼ber alle Produkte hinweg.
+> Die Semantic Tokens weisen den Farben der Palette eine Funktion zu. Dies ermöglicht einfaches Theming und gewährleistet Konsistenz über alle Produkte hinweg.
 
 Implementation guidance:
 
@@ -55,7 +57,7 @@ Implementation guidance:
 
 ## 3. Typography Rules
 
-![BKW Favorit typography reference](/design-brief/typography.png)
+[Lokal eingebundene Schriften](../../public/vendor/fuse/assets/fonts/)
 
 Figma source summary:
 
@@ -79,7 +81,7 @@ Figma source summary:
 
 Figma source summary:
 
-> Die Typescale umfasst alle SchriftrÃ¶ÃŸen, die bei der BKW an digitalen Touchpoints eingesetzt werden kÃ¶nnen.
+> Die Typescale umfasst alle Schriftgrössen, die bei der BKW an digitalen Touchpoints eingesetzt werden können.
 
 The digital typescale should be reused consistently across pages and components. Typography should be token-led, not manually improvised per screen.
 
@@ -87,11 +89,11 @@ The digital typescale should be reused consistently across pages and components.
 
 ### Logo
 
-![BKW logo reference](/design-brief/logo.png)
+[Logo in der Projektübersicht](../../public/assets/logo/BEN_Infragon_qur.svg)
 
 Figma source summary:
 
-> Das neue Logo Ã¼bersetzt die Transformation der BKW in eine klare, kraftvolle Form. Die Verbindung der drei Buchstaben steht fÃ¼r unser Zusammenwachsen, das BÃ¼ndeln unserer KrÃ¤fte â€“ und den Anspruch, vorwÃ¤rts zu machen fÃ¼r eine lebenswerte Welt.
+> Das neue Logo übersetzt die Transformation der BKW in eine klare, kraftvolle Form. Die Verbindung der drei Buchstaben steht für unser Zusammenwachsen, das Bündeln unserer Kräfte – und den Anspruch, vorwärts zu machen für eine lebenswerte Welt.
 
 Logo rules:
 
@@ -251,13 +253,13 @@ Reference snippet:
 
 Use these pages to validate how the current repo expresses the token system.
 
-- Colors, core palette: [/?path=/story/design-tokens-colors--colors-core](/story/design-tokens-colors--colors-core)
-- Colors, semantic roles: [?path=/story/design-tokens-colors--colors-semantic](/story/design-tokens-colors--colors-semantic)
-- Spacing, core scale: [/?path=/story/design-tokens-spacing--spacing-core](/story/design-tokens-spacing--spacing-core)
-- Spacing, semantic aliases: [/?path=/story/design-tokens-spacing--spacing-semantic](/story/design-tokens-spacing--spacing-semantic)
-- Typography, core tokens: [/?path=/story/design-tokens-typography--typography-core](/story/design-tokens-typography--typography-core)
-- Typography, semantic tokens: [/?path=/story/design-tokens-typography--typography-semantic](/story/design-tokens-typography--typography-semantic)
-- Border tokens: [/?path=/story/design-tokens-border--border-tokens](/story/design-tokens-border--border-tokens)
+- [Colors, core palette](https://fuse.bkw.com/?path=/story/design-tokens-colors--colors-core)
+- [Colors, semantic roles](https://fuse.bkw.com/?path=/story/design-tokens-colors--colors-semantic)
+- [Spacing, core scale](https://fuse.bkw.com/?path=/story/design-tokens-spacing--spacing-core)
+- [Spacing, semantic aliases](https://fuse.bkw.com/?path=/story/design-tokens-spacing--spacing-semantic)
+- [Typography, core tokens](https://fuse.bkw.com/?path=/story/design-tokens-typography--typography-core)
+- [Typography, semantic tokens](https://fuse.bkw.com/?path=/story/design-tokens-typography--typography-semantic)
+- [Border tokens](https://fuse.bkw.com/?path=/story/design-tokens-border--border-tokens)
 
 ## Agent Guidance
 

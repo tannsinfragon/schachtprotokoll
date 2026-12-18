@@ -1,0 +1,27 @@
+{
+  "measuredAt": "2026-12-17T13:58:32.138Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "records": 25,
+  "mediumBytes": 4194304,
+  "photosPerRecord": 5,
+  "samples": [
+    {
+      "run": 1,
+      "readyMs": 72049,
+      "archiveBytes": 1226049484,
+      "verifiedPhotos": 125
+    },
+    {
+      "run": 2,
+      "readyMs": 66984,
+      "archiveBytes": 1226049484,
+      "verifiedPhotos": 125
+    },
+    {
+      "run": 3,
+      "readyMs": 69013,
+      "archiveBytes": 1226049484,
+      "verifiedPhotos": 125
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { openDatabase, iterateStore, recordGet, recordPut, settingGet, settingSet, cleanupTrash } from '../src/lib/db.js';
+import { openDatabase, iterateStore, projectGet, projectPut, recordGet, recordPut, saveBackupEvidence, settingGet, settingSet, cleanupTrash } from '../src/lib/db.js';
 import { createId, newProject, newRecord } from '../src/lib/model.js';
 import { jsonBlob } from '../src/lib/export.js';
 import { BLOCK_BYTES, DATA_STORES, LOCK_KEY, RETENTION_KEY, THEME_KEY, isInternalSetting } from '../src/lib/backup/constants.js';
@@ -10,6 +10,9 @@ import { acquireLock, currentLock, lockUpdate } from '../src/lib/backup/lock.js'
 import { applyChanges, recoverInterruptedTransfer } from '../src/lib/backup/restore.js';
 import { BlobReader, BlobWriter, ZipReader, ZipWriter } from '../src/lib/backup/generated/vendor.js';
 import { finish, test } from './harness.js';
+import { requireTestOrigin } from './isolation.js';
+
+await requireTestOrigin();
 
 function assert(value, message) { if (!value) throw new Error(message); }
 async function rejects(operation, pattern) {
@@ -93,10 +96,42 @@ await test('Vollbackup enthält Originalmedien, Zusatzfelder und beide Papierkö
     assert(await currentLock() === null, 'Exportsperre wurde nicht aufgehoben.');
 });
 
-await test('Backupprüfung verändert keine Aufnahmen, Projekte, Papierkörbe oder Einstellungen', async () => {
+await test('Fehler nach dem Backup-Kopf erhält die Zieldatei und verhindert den Abschluss der Teilsicherung', async () => {
+    const directory = await navigator.storage.getDirectory();
+    const name = 'abbruch-' + createId() + '.zip';
+    const handle = await directory.getFileHandle(name, { create: true });
+    const initial = await handle.createWritable();
+    await initial.write('vorhandene Sicherung');
+    await initial.close();
+    await recordPut({ ...record, fotos: [{ id: 'fehlend' }] });
+    try {
+        const target = await handle.createWritable();
+        let bytes = 0;
+        await rejects(() => exportBackup({ writable: target, onProgress(event) { bytes = event.bytes; } }), /Originalfoto/);
+        assert(bytes > 0 && await (await handle.getFile()).text() === 'vorhandene Sicherung', 'Bestehende Zieldatei beschädigt.');
+        const names = [];
+        const parts = createPartsOutput({ filename: name, backupId: createId(), partBytes: 1024, onPart(_, part) { names.push(part); } });
+        await rejects(() => exportBackup({ writable: parts.writable }), /Originalfoto/);
+        assert(!names.some(part => part.endsWith('.parts.json')), 'Abgebrochene Sicherung erhielt ein Teileverzeichnis.');
+        assert(await currentLock() === null, 'Abgebrochene Sicherung hält die Übertragungssperre.');
+    } finally {
+        await recordPut(record);
+        await directory.removeEntry(name);
+    }
+});
+
+await test('Backupprüfung verifiziert Originale ohne temporäre Medienkopie und ohne Änderungen am Bestand', async () => {
     const before = await signature();
-    const result = await importBackup([full.file], { verifyOnly: true });
-    assert(result.verified && result.media === 2, 'Backup wurde nicht vollständig geprüft.');
+    const put = IDBObjectStore.prototype.put;
+    let mediaWrites = 0;
+    try {
+        IDBObjectStore.prototype.put = function (value, ...args) {
+            if (this.name === 'chunks' && value.path.startsWith('media/')) mediaWrites++;
+            return put.call(this, value, ...args);
+        };
+        const result = await importBackup([full.file], { verifyOnly: true });
+        assert(result.verified && result.media === 2 && mediaWrites === 0, 'Medienprüfung hat Daten ausgelassen oder kopiert.');
+    } finally { IDBObjectStore.prototype.put = put; }
     assert(await signature() === before, 'Die reine Prüfung hat Arbeitsdaten verändert.');
 });
 
@@ -128,6 +163,7 @@ await test('Projekt-Backup enthält keine fremden Projekte oder globalen Einstel
 await test('Geänderte oder fehlende Originalmedien werden vor Änderungen am Arbeitsbestand erkannt', async () => {
     const before = await signature();
     const corrupt = await rewriteZip(full.file, (path, blob) => path.includes('/fotos/') ? new Blob([new Uint8Array([255]), blob.slice(1)]) : blob);
+    await rejects(() => importBackup([corrupt], { verifyOnly: true }), /Prüfsumme/);
     await rejects(() => importBackup([corrupt]), /Prüfsumme/);
     assert(await signature() === before, 'Beschädigtes Backup hat Arbeitsdaten verändert.');
     const incomplete = await rewriteZip(full.file, (path, blob) => path.includes('/fotos/') ? null : blob);
@@ -176,6 +212,18 @@ await test('Bisherige Projekt-JSONs und Komplett-ZIPs werden schrittweise eingel
     await rejects(() => importBackup([mismatch]), /stimmen nicht überein/);
 });
 
+await test('Projekt-JSON erhält Fotokommentar, Zusatzfelder, Reihenfolge und Originalbytes beim Rückimport', async () => {
+    const photo = { ...record.fotos[0], zusatz: { kategorien: ['Deckel', 'Übersicht'] } };
+    const copy = { ...record, id: createId(), fotos: [photo] };
+    const json = await jsonBlob(project, [copy]);
+    await importBackup([new File([json], 'fotodaten.json')]);
+    const [restored] = (await recordGet(copy.id)).fotos;
+    assert(restored.kommentar === photo.kommentar && JSON.stringify(restored.zusatz) === JSON.stringify(photo.zusatz),
+        'Fotokommentar oder Zusatzfelder gingen verloren.');
+    assert(restored.id === photo.id && restored.name === photo.name && restored.order === photo.order && restored.type === photo.type &&
+        await blobDigest(restored.blob) === await blobDigest(original), 'Foto oder Zuordnung verändert.');
+});
+
 await test('Teilsicherungen werden ohne Zusammenbau der Gesamtdatei geprüft', async () => {
     const files = [];
     const output = createPartsOutput({ filename: 'geteilt.zip', backupId: full.header.backupId, partBytes: 65536,
@@ -192,4 +240,188 @@ await test('Teilsicherungen werden ohne Zusammenbau der Gesamtdatei geprüft', a
 
 await seed([], true);
 localStorage.removeItem(THEME_KEY);
+await test('Gleiche Schacht- und Projektnummern bleiben mit eigenen IDs und Originalmedien erhalten', async () => {
+    const sameNumberProject = newProject({ name: 'Projekt mit bestehender Nummer', nummer: project.nummer });
+    const ids = [newRecord({ projectId: project.id, nummer: 'K12' }), newRecord({ projectId: project.id, nummer: 'K12' })];
+    for (const [index, shaft] of ids.entries()) {
+        shaft.fotos.push({ id: createId(), blob: new Blob([`Originalfoto ${index}`], { type: 'image/jpeg' }), order: 0 });
+    }
+    await seed([['projects', project], ['projects', sameNumberProject], ...ids.map(shaft => ['records', shaft])], true);
+    const backup = await archive();
+    assert((await importBackup([backup.file], { verifyOnly: true })).records === 2, 'Sicherung wurde abgelehnt.');
+    await seed([], true);
+    await importBackup([backup.file]);
+    assert((await projectGet(project.id)).nummer === (await projectGet(sameNumberProject.id)).nummer, 'Projekte wurden zusammengelegt.');
+    for (const shaft of ids) {
+        const restored = await recordGet(shaft.id);
+        assert(restored?.projectId === project.id && restored.allgemein.nummer === 'K12', 'Schacht oder Zuordnung fehlt.');
+        assert(await blobDigest(restored.fotos[0].blob) === await blobDigest(shaft.fotos[0].blob), 'Foto gehört zum falschen Schacht.');
+    }
+});
+
+await test('Doppelte interne IDs und fehlende Projekte bleiben Importfehler', async () => {
+    const before = await signature();
+    const duplicateId = await jsonBlob(project, [record, record]);
+    const missingProject = await jsonBlob(project, [{ ...record, projectId: createId() }]);
+    for (const [backup, message] of [[duplicateId, /Doppelte Datensatz-ID/], [missingProject, /Projektzuordnung/]]) {
+        const file = new File([backup], 'ungueltig.json', { type: 'application/json' });
+        await rejects(() => importBackup([file], { verifyOnly: true }), message);
+        await rejects(() => importBackup([file]), message);
+    }
+    assert(await signature() === before, 'Die abgelehnten Dateien haben Arbeitsdaten geändert.');
+});
+
+await test('Ein Import invalidiert einen offenen Entwurf auch bei gleichem fachlichem Zeitstempel', async () => {
+    await seed([['projects', project], ['records', record]], true);
+    const backup = await archive();
+    await projectPut({ ...project, name: 'Lokaler Projektname' }, { requireCurrent: true });
+    await recordPut(record);
+    const projectDraft = await projectGet(project.id);
+    const draft = await recordGet(record.id);
+    await importBackup([backup.file]);
+    await rejects(() => projectPut({ ...projectDraft, name: 'Veralteter Projektentwurf' }, { requireCurrent: true }), /anderen Fenster/);
+    draft.allgemein.strasse = 'Veralteter Entwurf';
+    await rejects(() => recordPut(draft, { requireCurrent: true }), /anderen Fenster/);
+    assert((await projectGet(project.id)).name === project.name &&
+        (await recordGet(record.id)).allgemein.strasse !== draft.allgemein.strasse, 'Entwurf hat die Wiederherstellung überschrieben.');
+});
+
+await test('Voll- und Projektbackup schützen die Zieldatei bei gleichzeitig aktivem und gelöschtem Projekt', async () => {
+    const duplicate = { ...project, deletedAt: new Date().toISOString() };
+    await seed([['projects', project], ['projectTrash', duplicate], ['records', record]], true);
+    const directory = await navigator.storage.getDirectory();
+    const name = 'projektkonflikt-' + createId() + '.zip';
+    const handle = await directory.getFileHandle(name, { create: true });
+    const initial = await handle.createWritable();
+    await initial.write('vorhandene Sicherung');
+    await initial.close();
+    try {
+        for (const scope of ['all', 'project']) {
+            let started = false;
+            await rejects(async () => exportBackup({ writable: await handle.createWritable(), scope, projectId: project.id,
+                onProgress() { started = true; } }), /gleichzeitig aktiv und im Papierkorb/);
+            assert(!started && await (await handle.getFile()).text() === 'vorhandene Sicherung', 'Die widersprüchliche Sicherung hat die Zieldatei verändert.');
+        }
+    } finally {
+        await directory.removeEntry(name);
+        await seed([], true);
+    }
+});
+
+await test('Backup weist verwaiste Schächte vor dem ersten Byte ab und erlaubt gültige Projektpapierkörbe', async () => {
+    try {
+        for (const rows of [
+            [['records', record]],
+            [['trash', deletedRecord]],
+            [['projectTrash', { ...project, deletedAt: deletedProject.deletedAt }], ['records', record]]
+        ]) {
+            await seed(rows, true);
+            for (const scope of ['all', 'project']) {
+                let written = false, aborted = false;
+                const writable = new WritableStream({
+                    write() { written = true; }, close() { written = true; }, abort() { aborted = true; }
+                });
+                await rejects(() => exportBackup({ writable, scope, projectId: project.id }), /Projektzuordnung/);
+                assert(aborted && !written && !await currentLock(), 'Ungültiger Export hat geschrieben oder die Sperre behalten.');
+            }
+        }
+        await seed([['projectTrash', deletedProject], ['trash', projectRecord]], true);
+        const backup = await archive({ scope: 'project', projectId: deletedProject.id });
+        await seed([], true);
+        const result = await importBackup([backup.file]);
+        assert(result.projectTrash === 1 && result.trash === 1, 'Projektpapierkorb wurde nicht übernommen.');
+    } finally { await seed([], true); }
+});
+
+await test('Backup-Nachweis vergleicht Projektkopf, Papierkorb und Originalbytes unter der Übertragungssperre', async () => {
+    const snapshot = [
+        ['projects', project], ['records', record], ['trash', deletedRecord]
+    ];
+    await seed(snapshot, true);
+    const backup = await archive({ scope: 'project', projectId: project.id });
+    const earlier = '2025-03-01T12:00:00.000Z';
+    const extra = { ...newRecord({ projectId: project.id, nummer: '0410' }), deletedAt: deletedRecord.deletedAt };
+    const wrongPhoto = new Blob([Uint8Array.of(255), original.slice(1)], { type: original.type });
+    const differences = [
+        [['records', { ...record, fotos: [{ ...record.fotos[0], blob: wrongPhoto }] }]],
+        [['projects', { ...project, beschreibung: 'Ergänzter Projektkopf' }]],
+        [['trash', extra]]
+    ];
+    for (const changed of differences) {
+        await seed([...snapshot, ...changed], true);
+        await saveBackupEvidence([project.id], earlier, 'bisher', 'verified');
+        const result = await importBackup([backup.file], { verifyOnly: true, matchLocal: true });
+        assert(result.verified && result.localEvidence.different.includes(project.id), 'Abweichender Projektstand wurde als gesichert erkannt.');
+        assert((await settingGet('backups'))[project.id] === earlier && (await settingGet('backupEvidence'))[project.id].backupId === 'bisher',
+            'Prüfung hat einen bestehenden Nachweis ersetzt.');
+    }
+
+    const reorderedProject = Object.fromEntries(Object.entries(project).reverse());
+    await seed([...snapshot, ['projects', { ...reorderedProject, _projectRevision: createId() }],
+        ['records', { ...record, currentStep: 8, _recordRevision: createId() }]], true);
+    let concurrentWrite;
+    const matched = await importBackup([backup.file], { verifyOnly: true, matchLocal: true, onProgress(progress) {
+        if (progress.phase === 'Lokalen Sicherungsstand prüfen') {
+            concurrentWrite = rejects(() => recordPut(record), /anderen Fenster/);
+        }
+    } });
+    assert(concurrentWrite, 'Der konkurrierende Schreibversuch wurde nicht ausgelöst.');
+    await concurrentWrite;
+    assert(matched.localEvidence.matching.includes(project.id) && !matched.localEvidence.different.length &&
+        (await settingGet('backupEvidence'))[project.id].backupId === matched.backupId,
+        'Gleiche Inhalte mit anderem Gerätezustand haben keinen Nachweis erhalten.');
+});
+
+await test('Eine Teilwiederherstellung übernimmt keine fremden Sicherungsnachweise', async () => {
+    const unrelated = newProject({ name: 'Anderer Bestand' });
+    const otherRecord = newRecord({ projectId: project.id, nummer: 'Zusätzliche Aufnahme' });
+    const prior = '2025-01-01T12:00:00.000Z';
+    const imported = '2040-01-01T12:00:00.000Z';
+    const evidence = { [project.id]: { backupId: 'fremd' }, [unrelated.id]: { backupId: 'fremd' } };
+    await seed([['projects', project], ['records', record],
+        ['settings', { key: 'backups', value: { [project.id]: imported, [unrelated.id]: imported } }],
+        ['settings', { key: 'backupEvidence', value: evidence }]], true);
+    const partial = await archive();
+    await seed([['projects', { ...project, name: 'Lokaler Projektkopf' }], ['projects', unrelated],
+        ['records', record], ['records', otherRecord]], true);
+    await saveBackupEvidence([project.id, unrelated.id], prior, 'lokal', 'verified');
+    await importBackup([partial.file]);
+    const dates = await settingGet('backups');
+    assert(dates[unrelated.id] === prior && !dates[project.id] && await recordGet(otherRecord.id) &&
+        (await settingGet('backupEvidence'))[unrelated.id].backupId === 'lokal',
+        'Teilwiederherstellung hat einen Nachweis für einen unvollständigen oder anderen Bestand übernommen.');
+
+    const complete = await archive({ scope: 'project', projectId: project.id });
+    await seed([], true);
+    const result = await importBackup([complete.file]);
+    assert((await settingGet('backupEvidence'))[project.id].backupId === result.backupId,
+        'Vollständig wiederhergestelltes Projekt hat keinen Nachweis aus dem geprüften Archiv erhalten.');
+});
+
+await test('Ein direkt gespeichertes Backup meldet die gesicherten Projekte vor der Freigabe der Sperre', async () => {
+    await seed([['projects', project], ['records', record]], true);
+    let stored = false;
+    const backup = await archive({ async onStored(projectIds, header, token) {
+        assert(projectIds.length === 1 && projectIds[0] === project.id && (await currentLock())?.token === token, 'Aufruf ohne passenden Bestand oder Übertragungssperre.');
+        await rejects(() => recordPut(record), /anderen Fenster/);
+        await saveBackupEvidence(projectIds, header.createdAt, header.backupId, 'saved', { token });
+        stored = true;
+    } });
+    assert(stored && (await settingGet('backupEvidence'))[project.id].backupId === backup.header.backupId,
+        'Das gespeicherte Archiv hat keinen Nachweis erhalten.');
+});
+
+await test('Ein Altbackup der Version 3 stellt eingebettete Medien blockweise wieder her', async () => {
+    const expected = 'Altbestand '.repeat(12000);
+    const base64 = btoa(expected);
+    const file = new File([JSON.stringify({ schema_version: 3, records: [{
+        nummer: 'L3', fotos: [`data:image/jpeg;base64,${base64.slice(0, 65536)}\n${base64.slice(65536)}`],
+        skizze: 'data:image/svg+xml,%3Csvg%20id%3D%22a,b%22%2F%3E'
+    }] })], 'Altbackup.json');
+    const result = await importBackup([file]);
+    const restored = await recordGet(result.recordIds[0]);
+    assert(restored.allgemein.nummer === 'L3' && await restored.fotos[0].blob.text() === expected &&
+        await restored.skizze.image.text() === '<svg id="a,b"/>', 'Altmedien wurden fehlerhaft umgewandelt.');
+});
+
 finish();

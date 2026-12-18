@@ -1,7 +1,7 @@
 import { createId } from '../model.js';
-import { settingGet, settingSet } from '../db.js';
+import { saveBackupEvidence } from '../db.js';
 import { importBackup } from '../backup/reader.js';
-import { createBackupOutput } from '../backup/output.js';
+import { createZipOutput } from '../backup/output.js';
 import { exportBackup } from '../backup/writer.js';
 import { state } from './state.js';
 import { $, dateStamp, formatBytes, setOptionalText } from './dom.js';
@@ -11,19 +11,24 @@ import { refreshData, view } from './navigation.js';
 import { renderProjects } from './projects.js';
 import { renderOverview } from './overview.js';
 
-function beginTransfer(title) {
+export function beginTransfer(title) {
     if (state.transfer) throw new Error('Es läuft bereits eine Übertragung.');
     const controller = new AbortController();
     state.transfer = controller;
     const dialog = $('#backup-dialog');
     $('#backup-title').textContent = title;
     $('#backup-progress').textContent = 'Vorbereiten …';
-    const cancel = () => controller.abort(new DOMException('Vorgang abgebrochen.', 'AbortError'));
-    $('#backup-cancel').onclick = cancel;
+    const cancelButton = $('#backup-cancel');
+    const cancel = () => {
+        if (!cancelButton.disabled) controller.abort(new DOMException('Vorgang abgebrochen.', 'AbortError'));
+    };
+    cancelButton.onclick = cancel;
     dialog.oncancel = event => { event.preventDefault(); cancel(); };
     return { signal: controller.signal, show() { if (!dialog.open) dialog.showModal(); },
+        setCancellable(enabled) { cancelButton.disabled = !enabled; },
         finish() {
             dialog.close(); dialog.oncancel = null;
+            cancelButton.disabled = false;
             for (const id of ['backup-cancel', 'backup-download', 'backup-continue']) $(`#${id}`).onclick = null;
             $('#backup-download').hidden = $('#backup-continue').hidden = true;
             state.transfer = null;
@@ -35,7 +40,48 @@ function progress(value) {
     setOptionalText('#backup-progress', `${value.phase}${detail ? ` · ${detail}` : ''}`);
 }
 
-async function provideDownload(blob, filename, signal) {
+async function confirmRestore(preview, signal) {
+    const summary = `Schächte · Neu ${preview.added} · Geändert ${preview.changed} · Davon lokal neuer ${preview.locallyNewer}`;
+    $('#backup-progress').textContent = summary;
+    if (!preview.rows.length && !preview.numberConflicts.length) return;
+
+    const conflicts = $('#backup-conflicts'), apply = $('#backup-apply');
+    function append(text) {
+        const row = document.createElement('li');
+        row.textContent = text;
+        conflicts.append(row);
+    }
+    function label(row, showId = false) {
+        const number = row.number || 'Ohne Nummer';
+        const id = showId || !row.number ? ` (${row.id})` : '';
+        return row.projectId ? `${row.projectName} · Schacht ${number}${id}` : `Projekt ${row.name} · ${number}${id}`;
+    }
+    const count = new Map();
+    for (const row of preview.rows) count.set(label(row), (count.get(label(row)) || 0) + 1);
+    for (const row of preview.rows) {
+        const fromTrash = row.previousStore === 'trash' || row.previousStore === 'projectTrash';
+        const toTrash = row.store === 'trash' || row.store === 'projectTrash';
+        const trash = fromTrash === toTrash ? '' : toTrash ? ' · In den Papierkorb' : ' · Aus dem Papierkorb';
+        append(`${label(row, count.get(label(row)) > 1)} · ${row.time}${trash}`);
+    }
+    for (const group of preview.numberConflicts) append('Gleiche Nummer beim Zusammenführen · ' + group.map(row => label(row, true)).join(' / '));
+
+    conflicts.hidden = apply.hidden = false;
+    try {
+        await new Promise((resolve, reject) => {
+            const cancel = () => reject(signal.reason);
+            apply.onclick = () => { signal.removeEventListener('abort', cancel); resolve(); };
+            if (signal.aborted) cancel();
+            else signal.addEventListener('abort', cancel, { once: true });
+        });
+    } finally {
+        conflicts.replaceChildren();
+        conflicts.hidden = apply.hidden = true;
+        apply.onclick = null;
+    }
+}
+
+export async function provideDownload(blob, filename, signal) {
     const download = $('#backup-download'), next = $('#backup-continue');
     $('#backup-progress').textContent = `Datei speichern: ${filename} (${formatBytes(blob.size)})`;
     download.hidden = false; next.hidden = true;
@@ -60,19 +106,6 @@ async function provideDownload(blob, filename, signal) {
     });
 }
 
-async function rememberBackup(projectIds, timestamp, backupId, status) {
-    if (!timestamp || !Number.isFinite(Date.parse(timestamp))) return;
-    const dates = await settingGet('backups', {});
-    const evidence = await settingGet('backupEvidence', {});
-    for (const id of projectIds) {
-        dates[id] = new Date(Math.min(Date.parse(timestamp), Date.now())).toISOString();
-        evidence[id] = { backupId, status, createdAt: timestamp };
-    }
-    await settingSet('backups', dates);
-    await settingSet('backupEvidence', evidence);
-    state.backups = dates;
-}
-
 export async function runBackupExport({ scope = 'all', projectId = state.currentProject?.id } = {}) {
     let transfer, output;
     try {
@@ -80,19 +113,19 @@ export async function runBackupExport({ scope = 'all', projectId = state.current
         transfer = beginTransfer(scope === 'all' ? 'Vollständiges Backup' : 'Projekt-Backup');
         const backupId = createId(), filename = `Schachtprotokoll_Backup_${dateStamp()}_${backupId}.zip`;
         // Der Dateidialog muss unmittelbar aus der Benutzeraktion geöffnet werden.
-        output = await createBackupOutput({ filename, backupId, signal: transfer.signal, onPart: (file, name) => provideDownload(file, name, transfer.signal) });
+        output = await createZipOutput({ filename, backupId, signal: transfer.signal, onPart: (file, name) => provideDownload(file, name, transfer.signal) });
         transfer.show();
         await saveCurrent();
         if (state.dirty) throw new Error('Änderungen konnten nicht gespeichert werden. Das Backup wurde abgebrochen.');
-        const header = await exportBackup({ writable: output.writable, backupId, scope, projectId, signal: transfer.signal, onProgress: progress });
+        await exportBackup({
+            writable: output.writable, backupId, scope, projectId, signal: transfer.signal, onProgress: progress,
+            onStored: output.direct ? async (projectIds, header, token) => {
+                if (!projectIds.length) return;
+                try { state.backups = await saveBackupEvidence(projectIds, header.createdAt, header.backupId, 'saved', { token }); }
+                catch (error) { showError(error); }
+            } : undefined
+        });
         const result = await output.finish();
-        if (result.saved) {
-            const ids = [];
-            // Während der Sicherung waren alle Datenbankänderungen gesperrt; der Zeitpunkt ist der Sicherungsbeginn.
-            if (scope === 'project') ids.push(projectId);
-            else ids.push(...state.projects.map(project => project.id));
-            await rememberBackup(ids, header.createdAt, header.backupId, 'saved');
-        }
         toast(result.saved ? 'Backup gespeichert.' : 'Backup zum Speichern bereitgestellt. Über «Backup prüfen» kontrollieren.');
         renderProjects(); renderOverview();
     } catch (error) {
@@ -110,17 +143,16 @@ export async function importBackupFiles(files, { verifyOnly = false } = {}) {
         transfer.show();
         await saveCurrent();
         if (state.dirty) throw new Error('Änderungen konnten nicht gespeichert werden. Der Import wurde abgebrochen.');
-        const result = await importBackup(files, { signal: transfer.signal, onProgress: progress, verifyOnly });
+        const result = await importBackup(files, { signal: transfer.signal, onProgress: progress, onPreview: confirmRestore, verifyOnly, matchLocal: verifyOnly });
         if (verifyOnly) {
-            // Nur wenn alle aktuellen Schächte des Projekts enthalten sind, gilt das Projekt als gesichert.
-            const ids = new Set(result.recordIds);
-            const covered = result.projectIds.filter(id => state.records.filter(record => record.projectId === id).every(record => ids.has(record.id)));
-            await rememberBackup(covered, result.createdAt, result.backupId, 'verified');
-            toast(`Backup vollständig geprüft: ${result.records + result.trash} Schächte, ${result.media} Medien.`);
+            const { dates, different } = result.localEvidence;
+            if (dates) state.backups = dates;
+            toast(different.length ? 'Archiv geprüft. Der lokale Projektstand weicht ab.' :
+                `Backup vollständig geprüft: ${result.records + result.trash} Schächte, ${result.media} Medien.`);
             renderProjects(); renderOverview();
         } else {
             state.current = null; state.dirty = false; state.selected.clear();
-            await refreshData(); state.backups = await settingGet('backups', {});
+            await refreshData();
             renderProjects(); view('projects');
             toast(`${result.projects + result.projectTrash} Projekte und ${result.records + result.trash} Schächte wiederhergestellt.`);
         }

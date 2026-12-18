@@ -1,0 +1,44 @@
+.table-card { margin-top: 16px; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; }
+/* Tabellenkopf wie bkw-table: leicht grau, Extended Medium in Textfarbe. */
+th { background: var(--color-surface-subtle); color: var(--color-text); font: var(--weight-medium) var(--text-sm) / 1.15 var(--font-display); letter-spacing: -.03em; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--_bkw-color-action-neutral-hover); }
+.select-column { width: 44px; }
+.record-number { display: block; color: var(--color-text); font-size: var(--text-md); }
+.record-meta { color: var(--color-text-muted); font-size: var(--text-xs); }
+.record-actions { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+/* Zeilen und Karten öffnen per Doppelklick (Maus) bzw. Tippen; ein Einfachklick markiert. */
+[data-open] { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.record-open { display: grid; justify-items: start; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.record-open:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+tbody tr.is-highlighted td { background: var(--_bkw-color-action-neutral-active); }
+/* Markiert wie die hervorgehobene Fuse-Karte: orange Verlaufslinie statt des grauen Balkens. */
+.project-card:has(> .project-card__open.is-highlighted) { border-top-color: transparent; background: var(--color-surface-muted); }
+.project-card:has(> .project-card__open.is-highlighted)::before { position: absolute; top: -4px; right: 0; left: 0; height: 4px; border-radius: var(--radius-md) var(--radius-md) 0 0; background: linear-gradient(to right, var(--color-accent), transparent); content: ''; }
+.breadcrumb-button { margin: 0 0 2px; }
+.project-search { display: block; }
+.projects-grid { display: grid; align-content: start; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+.project-card { position: relative; display: flex; align-items: center; }
+.project-card__open { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(84px, auto) minmax(160px, 1.4fr) minmax(160px, 1.1fr) minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 10px 16px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.project-card:hover { background: var(--color-surface-muted); }
+.project-card__open:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -4px; }
+.project-card__number { margin: 0; color: var(--color-text-muted); font: var(--weight-medium) var(--text-sm) / 1.2 var(--font-display); letter-spacing: -.03em; }
+.project-card h2 { margin: 0; font-size: var(--text-md); line-height: 1.25; }
+.project-card__meta { display: flex; flex-direction: column; min-width: 0; margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.2; }
+/* Mehrere Badges brechen um, statt die Aktionsbuttons aus der Zeile zu schieben. */
+.project-card__stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; justify-self: end; gap: 4px 8px; }
+.project-stat-total { color: var(--color-text-muted); font: var(--weight-medium) var(--text-xs) / 1.2 var(--font-display); white-space: nowrap; }
+.project-card__actions { display: flex; flex-shrink: 0; gap: 4px; margin-right: 10px; }
+/* Hinweise wie «Backup fällig» als bkw-tag (Gletscherblau) mit Fuse-Icon. */
+bkw-tag { flex-shrink: 0; white-space: nowrap; }
+bkw-tag bkw-icon-ui { margin-inline-end: 6px; vertical-align: -3px; --_bkw-icon-color: currentColor; }
+.backup-hint { display: block; margin-bottom: 10px; }
+
+.trash-list { display: grid; gap: 10px; }
+#trash-records-section { margin-top: 26px; }
+.trash-item { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; padding: 20px 24px; }
+.trash-item h3 { margin: 0 0 4px; }
+.trash-item p { margin: 0; color: var(--color-text-muted); }
+.trash-item__actions { display: flex; gap: 8px; }

@@ -4,19 +4,24 @@
 <link rel="stylesheet" href="./tests.css"></head>
 <body>
 <h1>Datenbanktests</h1>
-<p class="hinweis">Diese Tests schreiben in die lokale Datenbank dieses Browserprofils und räumen ihre Daten am Ende wieder ab. Nicht auf einem Profil mit produktiven Aufnahmen ausführen.</p>
+<p class="hinweis">Der Browser-Runner führt diese Tests in einer separaten Testdatenbank aus.</p>
 <ol id="results"></ol>
 <script type="module">
 import {
-    importProjectData, moveProjectToTrash, moveRecordToTrash, openDatabase, projectPut, projectsAll,
-    projectTrashAll, purgeTrashProject, recordPut, recordsByProject, restoreTrashProject, trashAll
+    iterateStore, moveProjectToTrash, moveRecordToTrash, openDatabase, projectPut, projectsAll,
+    projectTrashAll, purgeTrashProject, recordGet, recordPut, recordsByProject, restoreTrashProject, restoreTrashRecord,
+    moveRecordsToProject, projectBackupChangeTimes, saveBackupEvidence, settingGet, trashAll, trashDelete
 } from '../src/lib/db.js';
 import { DB_NAME, DB_OPEN_TIMEOUT_MS, DB_VERSION } from '../src/lib/config.js';
 import { newProject, newRecord } from '../src/lib/model.js';
+import { jsonBlob } from '../src/lib/export.js';
+import { importBackup } from '../src/lib/backup/reader.js';
 import { finish, test } from './harness.js';
+import { requireTestOrigin } from '/tests/isolation.js';
 
 const NAME = 'Datenbanktest (automatisch)';
-await openDatabase();
+await requireTestOrigin();
+if (DB_NAME !== 'schachtprotokollNextDatabaseTest') throw new Error('Die separate Datenbank für diesen Test fehlt.');
 
 const projekt = newProject({ name: NAME, nummer: 'T-1' });
 const schachtA = newRecord({ projectId: projekt.id, nummer: '001' });
@@ -25,8 +30,37 @@ const aktiveSchaechte = () => recordsByProject(projekt.id);
 const imPapierkorb = async () => (await trashAll()).filter(item => item.projectId === projekt.id);
 let einzelLoeschung = '';
 
+await test('Eine offene ältere Verbindung muss nach dem Upgrade aktualisiert werden', async () => {
+    let oldClosed = false;
+    const old = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION - 1);
+        request.onupgradeneeded = () => {
+            request.result.createObjectStore('projects', { keyPath: 'id' }).put(projekt);
+            const records = request.result.createObjectStore('records', { keyPath: 'id' });
+            records.createIndex('status', 'status');
+            records.put(schachtA);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+    old.onversionchange = () => { old.close(); oldClosed = true; };
+    try {
+        const current = await openDatabase();
+        const legacy = await recordGet(schachtA.id);
+        if (!oldClosed || legacy?._recordRevision) throw new Error('Die alte Verbindung oder Aufnahme wurde falsch übernommen.');
+        if (current.transaction('records').objectStore('records').indexNames.contains('status')) throw new Error('Der alte Statusindex ist noch vorhanden.');
+        await recordPut(legacy, { requireCurrent: true });
+        const oldError = await new Promise(resolve => {
+            const request = indexedDB.open(DB_NAME, DB_VERSION - 1);
+            request.onerror = () => resolve(request.error?.name);
+            request.onsuccess = () => { request.result.close(); resolve(null); };
+        });
+        if (oldError !== 'VersionError') throw new Error('Ein alter Tab kann erneut auf die Datenbank zugreifen.');
+    } finally { old.close(); }
+});
+
 await test('Projekt und Schächte werden angelegt', async () => {
-    await projectPut(projekt);
+    await projectPut(projekt, { requireCurrent: true });
     await recordPut(schachtA);
     await recordPut(schachtB);
     const eigene = await aktiveSchaechte();
@@ -69,7 +103,8 @@ await test('Erneutes Löschen und Wiederherstellen reaktiviert keinen gelöschte
 });
 
 await test('Projekt-Backup wird importiert', async () => {
-    const ergebnis = await importProjectData([projekt], [{ ...schachtA, projectId: projekt.id }]);
+    const file = new File([await jsonBlob(projekt, [schachtA])], 'test-backup.json', { type: 'application/json' });
+    const ergebnis = await importBackup([file]);
     if (ergebnis.records !== 1 || ergebnis.projects !== 1) throw new Error('Import meldet falsche Anzahl');
     if ((await trashAll()).some(item => item.id === schachtA.id)) throw new Error('Importierter Schacht blieb im Papierkorb');
     if ((await projectTrashAll()).some(item => item.id === projekt.id)) throw new Error('Projekt blieb im Papierkorb');
@@ -82,6 +117,142 @@ await test('Endgültiges Löschen räumt alle Stores', async () => {
     if ((await imPapierkorb()).length) throw new Error('Papierkorb-Einträge blieben zurück');
     if ((await projectTrashAll()).some(item => item.id === projekt.id)) throw new Error('Projekt blieb im Papierkorb');
     if ((await projectsAll()).some(item => item.name === NAME)) throw new Error('Testprojekt blieb aktiv');
+});
+
+await test('Projektindex liest bei zehnfachem Fremdbestand nur die eigenen Schächte und setzt über Seitengrenzen fort', async () => {
+    const projects = ['Auswahl', 'Fremdbestand'].map(name => newProject({ name }));
+    const records = projects.flatMap((project, group) => Array.from({ length: group ? 330 : 33 }, () => newRecord({ projectId: project.id })));
+    const db = await openDatabase();
+    await new Promise((resolve, reject) => {
+        const tx = db.transaction(['projects', 'records'], 'readwrite');
+        for (const project of projects) tx.objectStore('projects').put(project);
+        for (const record of records) tx.objectStore('records').put(record);
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+    });
+    const descriptor = Object.getOwnPropertyDescriptor(IDBCursorWithValue.prototype, 'value');
+    const read = [];
+    let measuring = false;
+    try {
+        Object.defineProperty(IDBCursorWithValue.prototype, 'value', { ...descriptor, get() {
+            const value = descriptor.get.call(this);
+            if (measuring && value.projectId) read.push(value.projectId);
+            return value;
+        } });
+        for (const store of ['records', 'trash']) {
+            const ids = [];
+            measuring = true;
+            for await (const row of iterateStore(store, { projectId: projects[0].id })) ids.push(row.id);
+            measuring = false;
+            const expected = records.slice(0, 33).map(row => row.id).sort();
+            if (ids.join() !== expected.join()) throw new Error('Schächte fehlen oder wurden mehrfach gelesen.');
+            if (store === 'records') for (const project of projects) await moveProjectToTrash(project.id);
+        }
+        if (read.length !== 66 || read.some(id => id !== projects[0].id)) throw new Error('Unerwartete Anzahl oder Herkunft der gelesenen Schächte.');
+    } finally {
+        Object.defineProperty(IDBCursorWithValue.prototype, 'value', descriptor);
+        for (const project of projects) {
+            if ((await projectsAll()).some(row => row.id === project.id)) await moveProjectToTrash(project.id);
+            await purgeTrashProject(project.id);
+        }
+    }
+});
+
+await test('Parallele Projektspeicherung prüft die Nummer auch gegen den Papierkorb', async () => {
+    const first = newProject({ name: 'Paralleles Projekt A', nummer: 'P-TEST' });
+    const second = newProject({ name: 'Paralleles Projekt B', nummer: 'p-test' });
+    const results = await Promise.allSettled([projectPut(first), projectPut(second)]);
+    if (results.filter(result => result.status === 'fulfilled').length !== 1 ||
+        !results.some(result => /Projektnummer/.test(result.reason?.message))) throw new Error('Beide Projektnummern wurden angenommen.');
+    const saved = [first, second][results.findIndex(result => result.status === 'fulfilled')];
+    const rejected = saved.id === first.id ? second : first;
+    await moveProjectToTrash(saved.id);
+    const result = await projectPut(rejected).catch(error => error);
+    if (!/Projektnummer/.test(result?.message)) throw new Error('Die Projektnummer aus dem Papierkorb wurde nicht geprüft.');
+    await purgeTrashProject(saved.id);
+});
+
+await test('Ein alter Projektdialog kann ein gelöschtes Projekt nicht reaktivieren', async () => {
+    const project = newProject({ name: 'Projekt mit zwei Fenstern' });
+    const shaft = newRecord({ projectId: project.id, nummer: 'K12' });
+    await projectPut(project);
+    await recordPut(shaft);
+    const old = (await projectsAll()).find(item => item.id === project.id);
+    const draft = { ...old, name: 'Entwurf aus dem alten Dialog' };
+    await moveProjectToTrash(project.id);
+    const result = await projectPut(draft, { requireCurrent: true }).catch(error => error);
+    if (!/anderen Fenster/.test(result?.message)) throw new Error('Der alte Dialog konnte das gelöschte Projekt speichern.');
+    if ((await projectsAll()).some(item => item.id === project.id) ||
+        (await projectTrashAll()).filter(item => item.id === project.id).length !== 1 ||
+        !(await trashAll()).some(item => item.id === shaft.id && item.projectId === project.id)) {
+        throw new Error('Projekt oder Schachtzuordnung im Papierkorb wurde verändert.');
+    }
+    await restoreTrashProject(project.id);
+    const restored = (await projectsAll()).find(item => item.id === project.id);
+    const afterRestore = await projectPut(draft, { requireCurrent: true }).catch(error => error);
+    if (!/anderen Fenster/.test(afterRestore?.message)) throw new Error('Wiederherstellung liess den alten Projektstand zu.');
+    await projectPut({ ...restored, name: 'Neuer Name aus dem ersten Fenster' }, { requireCurrent: true });
+    for (const snapshot of [old, restored]) {
+        const conflict = await projectPut({ ...snapshot, name: draft.name }, { requireCurrent: true }).catch(error => error);
+        if (!/anderen Fenster/.test(conflict?.message)) throw new Error('Veralteter Projektstand wurde angenommen.');
+    }
+    if ((await recordsByProject(project.id)).length !== 1 ||
+        (await projectsAll()).find(item => item.id === project.id)?.name !== 'Neuer Name aus dem ersten Fenster') {
+        throw new Error('Aktiver Projektstand wurde verändert.');
+    }
+});
+
+await test('Eine veraltete Übersicht kann keine Schächte in einem gelöschten Projekt anlegen', async () => {
+    const project = newProject({ name: 'Veraltete Projektübersicht' });
+    await projectPut(project);
+    const shaft = newRecord({ projectId: project.id });
+    for (const remove of [moveProjectToTrash, purgeTrashProject]) {
+        await remove(project.id);
+        const error = await recordPut(shaft).catch(error => error);
+        if (!/Projekt ist nicht mehr aktiv/.test(error?.message) || await recordGet(shaft.id)) {
+            throw new Error('Schacht ohne aktives Projekt gespeichert.');
+        }
+    }
+});
+
+await test('Autosave lehnt einen durch Verschieben oder Papierkorb veralteten Stand ab', async () => {
+    const first = newProject({ name: 'Quelle Revision' });
+    const second = newProject({ name: 'Ziel Revision' });
+    const shaft = newRecord({ projectId: first.id, nummer: 'K12' });
+    await projectPut(first);
+    await projectPut(second);
+    await recordPut(shaft);
+    const old = await recordGet(shaft.id);
+    async function expectConflict() {
+        const result = await recordPut(old, { requireCurrent: true }).catch(error => error);
+        if (!/anderen Fenster/.test(result?.message)) throw new Error('Veralteter Stand wurde übernommen.');
+    }
+    await moveRecordsToProject([shaft.id], second.id);
+    await expectConflict();
+    await moveRecordsToProject([shaft.id], first.id);
+    await expectConflict();
+    await moveRecordToTrash(shaft.id);
+    await expectConflict();
+    if (await recordGet(shaft.id)) throw new Error('Gelöschter Schacht wurde reaktiviert.');
+    await restoreTrashRecord(shaft.id);
+    await expectConflict();
+});
+
+await test('Verschieben und endgültiges Löschen hinterlassen einen Sicherungsstand pro Projekt', async () => {
+    const first = newProject({ name: 'Sicherung Quelle' });
+    const second = newProject({ name: 'Sicherung Ziel' });
+    await projectPut(first);
+    await projectPut(second);
+    const shaft = newRecord({ projectId: first.id });
+    await recordPut(shaft);
+    await moveRecordsToProject([shaft.id], second.id);
+    await moveRecordToTrash(shaft.id);
+    await trashDelete(shaft.id);
+    const changes = await projectBackupChangeTimes();
+    if (!changes.get(first.id) || !changes.get(second.id)) throw new Error('Eine Änderung ohne verbleibenden Schacht ging verloren.');
+    await saveBackupEvidence([first.id], '2026-11-01T00:00:00Z', 'neu', 'verified');
+    await saveBackupEvidence([first.id], '2026-10-01T00:00:00Z', 'alt', 'verified');
+    if ((await settingGet('backupEvidence'))[first.id]?.backupId !== 'neu') throw new Error('Ein älterer Nachweis hat den neueren ersetzt.');
 });
 
 // Muss zuletzt laufen: dieser Test blockiert und löscht die Datenbank.

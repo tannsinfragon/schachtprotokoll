@@ -1,0 +1,128 @@
+/* Tokens nach dem BKW-Designsystem Fuse (vendor/fuse/design-system.css). Die App spricht nur --color-*, --text-*,
+   --space-* und --radius-* an; diese zeigen auf Fuse. Farben über die Varianten mit Unterstrich (--_bkw-color-*):
+   nur sie wechseln mit data-theme="light|dark", die öffentlichen --bkw-color-* bleiben immer hell.
+   Flächen wie in Fuse: weisse Seite, Karten als graue Fläche ohne Rand mit 4-px-Balken oben, Titel schwarz;
+   Petrol nur für Aktionen und Links, Orange nur als Marker.
+   Eigen sind nur die Warnfarbe (Fuse kennt als «warning» nur Rot, das hier «danger» ist), der kräftigere Rand
+   für Eingaben und die Darstellung «Sonne». */
+:root {
+    color-scheme: light;
+
+    --color-bg: var(--_bkw-color-background);
+    --color-surface: var(--_bkw-color-surface-default);
+    --color-surface-subtle: var(--_bkw-color-surface-subtle);
+    --color-surface-muted: var(--_bkw-color-surface-muted);
+    --color-text: var(--_bkw-color-foreground-primary);
+    --color-text-muted: var(--_bkw-color-foreground-secondary);
+    --color-border: var(--_bkw-color-border-primary);
+    --color-border-strong: var(--bkw-color-neutral-600);
+    --color-brand: var(--_bkw-color-action-primary);
+    --color-brand-hover: var(--_bkw-color-action-primary-hover);
+    --color-on-brand: var(--_bkw-color-foreground-on-primary);
+    /* Orange (#ff4100) hat auf Weiss nur 3.5:1 – nur für Marker und Balken, nie für Text. */
+    --color-accent: var(--_bkw-color-accent);
+    --color-success: var(--_bkw-color-foreground-success);
+    --color-danger: var(--_bkw-color-foreground-warning);
+    --color-danger-surface: var(--_bkw-color-surface-warning);
+    --color-on-danger-surface: var(--bkw-color-red-800);
+    --color-warning: #9e4115;
+    --color-warning-surface: #fff0b3;
+    --color-on-warning-surface: var(--bkw-color-neutral-1000);
+    --color-focus: var(--_bkw-color-focus);
+
+    /* Typografie: BKW XFavorit für Text, XFavorit Extended für Titel, Schritte und Chips. */
+    --font-body: var(--bkw-font-family-xfavorit), system-ui, sans-serif;
+    --font-display: var(--bkw-font-family-xfavorit-extended), var(--bkw-font-family-xfavorit), system-ui, sans-serif;
+    --text-xs: var(--bkw-font-size-100);
+    --text-sm: var(--bkw-font-size-150);
+    --text-md: var(--bkw-font-size-200);
+    --text-lg: var(--bkw-font-size-300);
+    --text-xl: clamp(var(--bkw-font-size-400), 2.4vw, var(--bkw-font-size-600));
+    /* XFavorit kennt Book und Bold, Extended dazu Medium – andere Gewichte würde der Browser runden. */
+    --weight-book: var(--bkw-font-weight-book);
+    --weight-medium: var(--bkw-font-weight-medium);
+    --weight-bold: var(--bkw-font-weight-bold);
+
+    /* Abstand, Form und Tiefe */
+    --space-1: var(--bkw-spacing-core-1);
+    --space-2: var(--bkw-spacing-core-2);
+    --space-3: var(--bkw-spacing-core-3);
+    --space-4: var(--bkw-spacing-core-4);
+    --space-5: var(--bkw-spacing-core-5);
+    --space-6: var(--bkw-spacing-core-6);
+    --space-8: var(--bkw-spacing-core-8);
+    --space-10: var(--bkw-spacing-core-10);
+    /* Fuse rundet Buttons und Chips voll; Felder, Karten und Tabellen bleiben kantig (2 bzw. 4 px). Flächen
+       trennen sich über Linien und den Wechsel Grau/Weiss; nur Dialoge heben sich mit einem Schatten ab. */
+    --radius-sm: var(--bkw-radius-border-core-200);
+    --radius-md: var(--bkw-radius-border-core-300);
+    --radius-lg: var(--bkw-radius-border-core-300);
+    --radius-full: var(--bkw-radius-border-core-full);
+    --border-width: var(--bkw-border-core-100);
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-overlay: var(--bkw-shadow-strong);
+    --shadow-raised: var(--bkw-shadow-subtle);
+    --control-height: 44px;
+    --content-max: 1880px;
+}
+
+
+/* Darstellung pro Gerät (localStorage), gewählt über die Umschaltung «Hell / Dunkel / Sonne». Die Wahl steht in
+   data-darstellung; data-theme trägt nur light/dark für Fuse («Sonne» ist hell). Ohne eigene Wahl setzt das
+   Inline-Skript im <head> «hell» oder «dunkel» nach der Systemeinstellung. */
+
+/* Dunkel: die Grautöne von Fuse, Gletscherblau als Marke; Primärbuttons hell mit dunkler Schrift. Seite und
+   Flächen kommen schon über --_bkw-color-* aus Fuse. */
+:root[data-darstellung="dunkel"] {
+    color-scheme: dark;
+    --color-border-strong: var(--bkw-color-neutral-500);
+    --color-on-danger-surface: var(--bkw-color-red-100);
+    --color-warning: #ffb066;
+    --color-warning-surface: #4a3a00;
+    --color-on-warning-surface: #ffe680;
+}
+
+/* Sonne: reines Schwarz auf Weiss, schwarze Linien, fette Labels, keine Halbtöne. Orange bleibt nur als Marker
+   (Fortschritt, aktiver Schritt), nie als Text. */
+:root[data-darstellung="sonne"] {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #ffffff;
+    --color-surface-muted: #e4e4e4;
+    --color-text: #000000;
+    --color-text-muted: #1c1c1c;
+    --color-border: #000000;
+    --color-border-strong: #000000;
+    --color-brand: var(--bkw-color-petrol-900);
+    --color-brand-hover: #000000;
+    --color-on-brand: #ffffff;
+    --color-success: var(--bkw-color-green-800);
+    --color-warning: #7a2e00;
+    --color-danger: var(--bkw-color-red-800);
+    --shadow-overlay: 0 0 0 3px #000;
+    /* Dieselben Regeln für die Fuse-Komponenten (Suche, Chips, Banner). */
+    --_bkw-color-foreground-primary: #000000;
+    --_bkw-color-foreground-secondary: #1c1c1c;
+    --_bkw-color-surface-subtle: #ffffff;
+    --_bkw-color-border-primary: #000000;
+    --_bkw-color-action-neutral-default: #ffffff;
+    --_bkw-color-action-neutral-hover: #e4e4e4;
+}
+/* Der aktive Chip färbt seinen Text wie den Fliesstext; Schwarz gefüllt braucht deshalb den Part. */
+:root[data-darstellung="sonne"] bkw-filter-tag::part(filter-tag) { border: 2px solid #000; }
+:root[data-darstellung="sonne"] bkw-filter-tag[active]::part(filter-tag) { background: #000; color: #fff; }
+:root[data-darstellung="sonne"] label, :root[data-darstellung="sonne"] .segmented-field > legend, :root[data-darstellung="sonne"] th { font-weight: var(--weight-bold); }
+:root[data-darstellung="sonne"] input, :root[data-darstellung="sonne"] select, :root[data-darstellung="sonne"] textarea, :root[data-darstellung="sonne"] .button, :root[data-darstellung="sonne"] .segmented__option span { border-width: 2px; }
+:root[data-darstellung="sonne"] input::placeholder, :root[data-darstellung="sonne"] textarea::placeholder { color: #3a3a3a; opacity: 1; }
+:root[data-darstellung="sonne"] dialog::backdrop { background: rgba(0, 0, 0, .85); }
+:root[data-darstellung="sonne"] bkw-tag { --_tag-bg: #000000; --_tag-color: #ffffff; }
+:root[data-darstellung="sonne"] #step-list button.is-active, :root[data-darstellung="sonne"] .tool-button.is-active { background: #000000; color: #ffffff; }
+:root[data-darstellung="sonne"] .tool-button { border: 2px solid #000; }
+:root[data-darstellung="sonne"] .card, :root[data-darstellung="sonne"] .empty-state, :root[data-darstellung="sonne"] .inline-empty { border: 2px solid #000; }
+.shortcut-list { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 0; }
+.shortcut-list dt { white-space: nowrap; }
+.shortcut-list dd { margin: 0; color: var(--color-text-muted); }
+kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--color-border-strong); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--color-surface-subtle); font: var(--weight-bold) var(--text-sm) var(--font-body); text-align: center; }
+/* Darstellung als Fuse-Filter-Tags (ThemeSwitch.astro). */
+.theme-switch::part(filter-tags) { gap: var(--space-1); }

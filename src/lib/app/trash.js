@@ -1,6 +1,6 @@
 // Papierkorb: Wiederherstellen und endgültiges Löschen.
 import { TRASH_RETENTION_DAYS } from '../config.js';
-import { purgeTrashProject, restoreTrashProject, restoreTrashRecord, trashDelete } from '../db.js';
+import { purgeTrashProject, restoreTrashProject, restoreTrashRecord, trashDelete, trashExpiry } from '../db.js';
 import { state } from './state.js';
 import { escapeHtml, setOptionalText, $ } from './dom.js';
 import { askConfirmation, showError, toast } from './feedback.js';
@@ -15,15 +15,15 @@ export function renderTrash() {
     $('#trash-projects-section').hidden = state.projectTrash.length === 0;
     $('#trash-records-section').hidden = standaloneRecords.length === 0;
     $('#project-trash-list').innerHTML = state.projectTrash.sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt))).map(project => {
-        const expiry = new Date(Date.parse(project.deletedAt) + TRASH_RETENTION_DAYS * 86400000);
+        const expiry = new Date(trashExpiry('projectTrash', project, state.trashRetention));
         const recordCount = state.trash.filter(record => record.projectId === project.id).length;
-        return `<article class="trash-item"><div><h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.nummer || 'Ohne Projektnummer')} · ${recordCount} zugehörige Schächte · endgültige Löschung ab ${expiry.toLocaleDateString('de-CH')}</p></div><div class="trash-item__actions"><bkw-button variant="secondary" data-project-trash-action="restore" data-id="${project.id}">Wiederherstellen</bkw-button><bkw-button variant="secondary" class="button--danger" data-project-trash-action="purge" data-id="${project.id}">Endgültig löschen</bkw-button></div></article>`;
+        return `<article class="trash-item"><div><h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.nummer || 'Ohne Projektnummer')} · ${recordCount} zugehörige Schächte · endgültige Löschung ab ${expiry.toLocaleDateString('de-CH')}</p></div><div class="trash-item__actions"><bkw-button variant="secondary" data-project-trash-action="restore" data-id="${escapeHtml(project.id)}">Wiederherstellen</bkw-button><bkw-button variant="secondary" class="button--danger" data-project-trash-action="purge" data-id="${escapeHtml(project.id)}">Endgültig löschen</bkw-button></div></article>`;
     }).join('');
     $('#trash-list').innerHTML = standaloneRecords.sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt))).map(record => {
         const data = record.allgemein || {};
         const project = state.projects.find(item => item.id === record.projectId);
-        const expiry = new Date(Date.parse(record.deletedAt) + TRASH_RETENTION_DAYS * 86400000);
-        return `<article class="trash-item"><div><h3>Schacht ${escapeHtml(data.nummer || 'ohne Nummer')}</h3><p>${escapeHtml(project?.name || 'Projekt nicht verfügbar')} · ${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || 'Ohne Ortsangabe')} · endgültige Löschung ab ${expiry.toLocaleDateString('de-CH')}</p></div><div class="trash-item__actions"><bkw-button variant="secondary" data-trash-action="restore" data-id="${record.id}">Wiederherstellen</bkw-button><bkw-button variant="secondary" class="button--danger" data-trash-action="purge" data-id="${record.id}">Endgültig löschen</bkw-button></div></article>`;
+        const expiry = new Date(trashExpiry('trash', record, state.trashRetention));
+        return `<article class="trash-item"><div><h3>Schacht ${escapeHtml(data.nummer || 'ohne Nummer')}</h3><p>${escapeHtml(project?.name || 'Projekt nicht verfügbar')} · ${escapeHtml([data.gemeinde, data.strasse].filter(Boolean).join(' · ') || 'Ohne Ortsangabe')} · endgültige Löschung ab ${expiry.toLocaleDateString('de-CH')}</p></div><div class="trash-item__actions"><bkw-button variant="secondary" data-trash-action="restore" data-id="${escapeHtml(record.id)}">Wiederherstellen</bkw-button><bkw-button variant="secondary" class="button--danger" data-trash-action="purge" data-id="${escapeHtml(record.id)}">Endgültig löschen</bkw-button></div></article>`;
     }).join('');
 }
 

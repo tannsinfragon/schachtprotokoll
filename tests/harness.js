@@ -38,7 +38,9 @@ export function finish() {
     const summary = `Durchlauf beendet: ${protocol.length} Prüfungen, ${failed} Fehler`;
     line(failed === 0, summary);
     protocol.push(`ENDE  ${summary}`);
-    try { navigator.sendBeacon('/tests/result', protocol.join('\n')); } catch { /* ohne Runner nicht nötig */ }
+    if (window.top === window) {
+        try { navigator.sendBeacon('/tests/result', protocol.join('\n')); } catch { /* ohne Runner nicht nötig */ }
+    }
 }
 
 // Meldet Laufzeitfehler eines Fensters als fehlgeschlagene Prüfung – für die Testseite selbst

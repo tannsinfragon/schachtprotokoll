@@ -33,6 +33,7 @@ const sections = [['deckel', 'Deckel'], ['schacht', 'Schacht'], ['leitungen', 'L
     <div class="step-shell">
         <aside class="step-sidebar" aria-label="Formularschritte">
             <div class="progress-copy"><span id="step-counter">Schritt 1 von 8</span><span id="save-status" role="status" aria-live="polite">Gespeichert</span></div>
+            <button id="record-compare" class="button" type="button" data-action="compare-draft" hidden>Änderungen vergleichen</button>
             <label class="step-picker"><span class="sr-only">Schritt wählen</span><select id="step-picker"></select></label>
             <div id="progress-track" class="progress-track" role="progressbar" aria-label="Formularfortschritt" aria-valuemin="1"><span id="progress-bar"></span></div>
             <ol id="step-list"></ol>

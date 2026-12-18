@@ -43,5 +43,5 @@ export function formatBytes(bytes) {
 }
 
 // Status und Hinweise als Fuse-Tag mit Icon (bkw-tag, bkw-icon-ui).
-export const tagContent = (label, icon) => `<bkw-icon-ui name="${icon}" size="sm" decorative></bkw-icon-ui>${escapeHtml(label)}`;
+const tagContent = (label, icon) => `<bkw-icon-ui name="${icon}" size="sm" decorative></bkw-icon-ui>${escapeHtml(label)}`;
 export const statusTag = (label, icon) => `<bkw-tag class="status-tag">${tagContent(label, icon)}</bkw-tag>`;

@@ -1,5 +1,5 @@
 import {
-    legacyPayloadRecords, migrateLegacyRecord, newProject, newRecord, normaliseRecord, numberLines,
+    migrateLegacyRecord, newProject, newRecord, normaliseRecord, numberLines,
     validationHints, validationHintsProject
 } from '../src/lib/model.js';
 import { SECTION_DEFAULTS } from '../src/lib/config.js';
@@ -60,10 +60,6 @@ await test('Hinweise zu Fotos und Zustand nur für aktive Bereiche', () => {
     record.enabledSections.fotos = false;
     record.enabledSections.zustand = false;
     if (fields().includes('fotos.anzahl') || fields().includes('zustand.gruppen')) throw new Error('Ausgeblendete Bereiche erzeugen Hinweise.');
-});
-
-await test('Legacy-Payload bis Schema-Version 3 wird erkannt', () => {
-    equal(legacyPayloadRecords({ schema_version: 3, records: [{ nummer: '1' }] }).length, 1);
 });
 
 finish();

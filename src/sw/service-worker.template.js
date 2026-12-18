@@ -1,7 +1,8 @@
 // Vorlage: Die Integration service-worker.mjs ersetzt beim Build die Platzhalter durch den Inhalts-Hash
 // und die Dateiliste aus dist/. Ein neuer Build mit geänderten Dateien ergibt automatisch eine neue VERSION.
 const VERSION = '__VERSION__';
-const CACHE = `schachtprotokoll-next-${VERSION}`;
+const CACHE_PREFIX = `schachtprotokoll-next-${encodeURIComponent(self.registration.scope)}-`;
+const CACHE = CACHE_PREFIX + VERSION;
 const SHELL = __SHELL__;
 const MEDIA = __MEDIA__;
 
@@ -22,20 +23,34 @@ function supportsManualUpdates(worker) {
     });
 }
 
+async function fillCache(cache) {
+    // cache: 'reload' umgeht den HTTP-Cache: sonst kann ein neuer Stand neben veralteten Dateien landen.
+    const fresh = url => new Request(url, { cache: 'reload' });
+    await cache.addAll(SHELL.map(fresh));
+    await Promise.all(MEDIA.map(asset => cache.add(fresh(asset)).catch(error => console.warn(`Nicht zwischengespeichert: ${asset}`, error))));
+}
+
 self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE).then(async cache => {
-        // cache: 'reload' umgeht den HTTP-Cache: sonst kann ein neuer Stand neben veralteten Dateien landen.
-        const fresh = url => new Request(url, { cache: 'reload' });
-        await cache.addAll(SHELL.map(fresh));
-        await Promise.all(MEDIA.map(asset => cache.add(fresh(asset)).catch(error => console.warn(`Nicht zwischengespeichert: ${asset}`, error))));
+    event.waitUntil(caches.open(CACHE).then(fillCache).then(async () => {
         if (!await supportsManualUpdates(self.registration.active)) await self.skipWaiting();
     }));
 });
 
+async function previousCaches() {
+    const result = [];
+    for (const key of await caches.keys()) {
+        if (key === CACHE || !key.startsWith('schachtprotokoll-next-')) continue;
+        if (key.startsWith(CACHE_PREFIX)) result.push(key);
+        // Frühere Builds hatten nur einen Inhaltshash im Namen. Zugehörigkeit am Startpfad prüfen.
+        else if (/^schachtprotokoll-next-[a-f0-9]{12}$/.test(key) &&
+            await (await caches.open(key)).match(self.registration.scope, { ignoreVary: true })) result.push(key);
+    }
+    return result;
+}
+
 self.addEventListener('activate', event => {
-    event.waitUntil(caches.keys().then(keys => {
+    event.waitUntil(previousCaches().then(old => {
         // Eine ältere Version behalten, solange andere offene Tabs noch deren Dateien benötigen können.
-        const old = keys.filter(key => key.startsWith('schachtprotokoll-next-') && key !== CACHE);
         return Promise.all(old.slice(0, -1).map(key => caches.delete(key)));
     }).then(() => self.clients.claim()));
 });
@@ -44,6 +59,16 @@ self.addEventListener('activate', event => {
 // benötigten Startdateien in seinem eigenen Cache findet.
 self.addEventListener('message', event => {
     if (event.data?.type === 'ACTIVATE_UPDATE') { event.waitUntil(self.skipWaiting()); return; }
+    if (event.data?.type === 'CLAIM_CLIENT') {
+        // Ein weiteres Fenster kann den Worker nach der Cache-Reparatur aktiv halten.
+        // Die erneute Registrierung führt dann weder install noch activate aus.
+        event.waitUntil((async () => {
+            const cache = await caches.open(CACHE);
+            if (!await cache.match(self.registration.scope, { ignoreVary: true })) await fillCache(cache);
+            await self.clients.claim();
+        })());
+        return;
+    }
     if (event.data?.type !== 'CHECK_OFFLINE_READY' || !event.ports[0]) return;
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE);
@@ -67,7 +92,7 @@ self.addEventListener('fetch', event => {
         const cached = await current.match(event.request, { ignoreSearch, ignoreVary: true });
         if (cached) return cached;
         if (!ignoreSearch) {
-            const keys = (await caches.keys()).filter(key => key.startsWith('schachtprotokoll-next-') && key !== CACHE);
+            const keys = await previousCaches();
             for (const key of keys.reverse()) {
                 const old = await caches.open(key);
                 const previous = await old.match(event.request, { ignoreVary: true });

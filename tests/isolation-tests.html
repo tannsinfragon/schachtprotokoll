@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de-CH">
+<head><meta charset="utf-8"><title>Trennung der Testdaten</title><link rel="stylesheet" href="./tests.css"></head>
+<body>
+<h1>Trennung der Testdaten</h1>
+<ol id="results"></ol>
+<script type="module">
+import { requireTestOrigin } from './isolation.js';
+import { finish, test, until } from './harness.js';
+import { openDatabase, projectPut, recordGet, recordPut } from '../src/lib/db.js';
+import { newProject, newRecord } from '../src/lib/model.js';
+
+await requireTestOrigin();
+
+async function expectBlocked(page, reason) {
+    const frame = document.createElement('iframe');
+    frame.hidden = true;
+    frame.src = page;
+    document.body.append(frame);
+    try {
+        await until(() => frame.contentDocument.querySelector('[data-test-blocked]'), page);
+        if (!frame.contentDocument.querySelector('[data-test-blocked]').textContent.includes(reason)) {
+            throw new Error(`Falscher Sperrgrund bei ${page}`);
+        }
+        if (frame.contentDocument.querySelector('#app[src]')) throw new Error('Die App wurde trotz Sperre geladen.');
+    } finally { frame.remove(); }
+}
+
+await test('Direkter Testaufruf ohne Runner bleibt gesperrt', async () => {
+    await expectBlocked('/tests/ui-tests.html', 'Browser-Runner');
+});
+
+const project = newProject({ name: 'Arbeitsbestand zur Isolationsprüfung' });
+const record = newRecord({ projectId: project.id, nummer: 'K12' });
+const bytes = [1, 3, 2, 4];
+record.fotos.push({ id: 'marker', blob: new Blob([Uint8Array.from(bytes)], { type: 'image/png' }) });
+await projectPut(project);
+await recordPut(record);
+
+const run = new URL(location.href).searchParams.get('testRun');
+for (const page of [
+    '/tests/db-tests.html', '/db-test/tests/db-tests.html', '/tests/ui-tests.html',
+    '/tests/backup-tests.html', '/tests/export-tests.html',
+    '/tests/backup-stress.html?isolated=1', '/tests/export-tests.html?stress&isolated=1',
+    '/tests/record-benchmark.html?profile=desktop',
+]) {
+    await test(`Arbeitsbestand sperrt ${page}`, async () => {
+        const url = new URL(page, location.origin);
+        url.searchParams.set('testRun', run);
+        await expectBlocked(url.href, 'Arbeitsdatenbank');
+        const saved = await recordGet(record.id);
+        if (saved?.allgemein.nummer !== 'K12' || saved.projectId !== project.id ||
+            String(new Uint8Array(await saved.fotos[0].blob.arrayBuffer())) !== String(bytes)) {
+            throw new Error('Arbeitsbestand wurde verändert.');
+        }
+    });
+}
+
+(await openDatabase()).close();
+finish();
+</script>
+</body>
+</html>

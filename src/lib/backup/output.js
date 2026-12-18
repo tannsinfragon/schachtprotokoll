@@ -1,34 +1,58 @@
-import { PART_BYTES, checkAbort } from './constants.js';
-import { sha256 } from './generated/vendor.js';
-import { hashHex } from './writer.js';
+import { MAX_BACKUP_PARTS, PART_BYTES, checkAbort } from './constants.js';
+import { BlobWriter, sha256 } from './generated/vendor.js';
+import { hashHex } from './digest.js';
 
-export async function createBackupOutput({ filename, backupId, signal, onPart, partBytes = PART_BYTES }) {
+export async function createZipOutput({ filename, backupId, signal, onPart, singleFile = false, partBytes = PART_BYTES }) {
     if (typeof globalThis.showSaveFilePicker === 'function') {
-        const handle = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'Schachtprotokoll-Backup', accept: { 'application/zip': ['.zip'] } }] });
+        const handle = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'ZIP-Archiv', accept: { 'application/zip': ['.zip'] } }] });
         const writable = await handle.createWritable();
-        return { writable, async finish() { return { saved: true, multipart: false }; }, async abort() { try { await writable.abort(); } catch { /* Bereits geschlossen. */ } } };
+        return { writable, direct: true, async finish() { return { saved: true, multipart: false }; }, async abort() { try { await writable.abort(); } catch { /* Bereits geschlossen. */ } } };
     }
     if (globalThis.navigator?.storage?.getDirectory) {
-        const directory = await navigator.storage.getDirectory();
-        // Downloads haben kein Abschlussereignis. Dateiverweise erst bei einem späteren Vorgang bereinigen.
-        for await (const [entryName, entry] of directory.entries()) if (entry.kind === 'file' && /^schacht-backup-[a-f0-9-]+\.tmp$/.test(entryName)) {
-            const file = await entry.getFile();
-            if (file.lastModified < Date.now() - 86400000) await directory.removeEntry(entryName);
+        try {
+            const temporary = await temporaryZipOutput(filename, backupId, onPart);
+            if (temporary) return temporary;
+        } catch (error) {
+            // Manche Browser stellen die API bereit, sperren sie aber im aktuellen Profil.
+            if (!['SecurityError', 'NotSupportedError', 'InvalidStateError', 'NotAllowedError'].includes(error.name)) throw error;
         }
-        const name = `schacht-backup-${backupId}.tmp`;
-        const handle = await directory.getFileHandle(name, { create: true });
-        const writable = await handle.createWritable();
+    }
+    if (singleFile) {
+        const writer = new BlobWriter('application/zip');
         return {
-            writable,
-            async finish() {
-                const file = await handle.getFile();
-                await onPart(file, filename);
-                return { saved: false, multipart: false };
-            },
-            async abort() { try { await writable.abort(); } catch { /* Bereits geschlossen. */ } await directory.removeEntry(name).catch(() => {}); }
+            writable: writer.writable,
+            async finish() { await onPart(await writer.getData(), filename); return { saved: false, multipart: false }; },
+            async abort() { await writer.writable.abort(); }
         };
     }
     return createPartsOutput({ filename, backupId, signal, onPart, partBytes });
+}
+
+async function temporaryZipOutput(filename, backupId, onPart) {
+    const directory = await navigator.storage.getDirectory();
+    // Downloads haben kein Abschlussereignis. Dateiverweise erst bei einem späteren Vorgang bereinigen.
+    for await (const [entryName, entry] of directory.entries()) if (entry.kind === 'file' && /^schacht-backup-[a-f0-9-]+\.tmp$/.test(entryName)) {
+        const file = await entry.getFile();
+        if (file.lastModified < Date.now() - 86400000) await directory.removeEntry(entryName);
+    }
+    const name = `schacht-backup-${backupId}.tmp`;
+    const handle = await directory.getFileHandle(name, { create: true });
+    if (typeof handle.createWritable !== 'function') {
+        await directory.removeEntry(name);
+        return null;
+    }
+    let writable;
+    try { writable = await handle.createWritable(); }
+    catch (error) { await directory.removeEntry(name).catch(() => {}); throw error; }
+    return {
+        writable,
+        async finish() {
+            const file = await handle.getFile();
+            await onPart(file, filename);
+            return { saved: false, multipart: false };
+        },
+        async abort() { try { await writable.abort(); } catch { /* Bereits geschlossen. */ } await directory.removeEntry(name).catch(() => {}); }
+    };
 }
 
 export function createPartsOutput({ filename, backupId, signal, onPart, partBytes = PART_BYTES }) {
@@ -47,6 +71,7 @@ export function createPartsOutput({ filename, backupId, signal, onPart, partByte
     }
     const writable = new WritableStream({
         async write(bytes) {
+            if (Math.ceil((totalSize + bytes.length) / partBytes) > MAX_BACKUP_PARTS) throw new Error("Die Sicherung überschreitet die Grenze von 10'000 Teilen.");
             let offset = 0;
             while (offset < bytes.length) {
                 checkAbort(signal);
@@ -60,6 +85,7 @@ export function createPartsOutput({ filename, backupId, signal, onPart, partByte
         },
         async close() {
             await flush();
+            checkAbort(signal);
             const descriptor = { format: 'schachtprotokoll-backup-parts', formatVersion: 1, backupId, totalSize, parts };
             await onPart(new Blob([JSON.stringify(descriptor)], { type: 'application/json' }), filename.replace(/\.zip$/i, '.parts.json'));
         },

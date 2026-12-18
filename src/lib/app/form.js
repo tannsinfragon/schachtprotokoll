@@ -1,16 +1,16 @@
 // Schacht-Formular: Anlegen, Füllen, Schrittnavigation, Autosave, Zustandsprüfung und Zusammenfassung.
 import { OPTION_LABELS, SECTION_DEFAULTS, STEPS, ZUSTAND_GRUPPEN } from '../config.js';
-import { recordGet, recordPut, recordSummary, settingGet, settingSet } from '../db.js';
-import { newRecord, normaliseRecord, suggestionsFromRecord, validationHints } from '../model.js';
+import { RecordConflictError, recordGet, recordPut, recordSummary, settingGet, settingSet } from '../db.js';
+import { newRecord, normaliseRecord, validationHints } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
 import { escapeHtml, formatDateTime, getPath, optional, setOptionalText, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
-import { refreshData, scrollToTop, view } from './navigation.js';
+import { scrollToTop, view } from './navigation.js';
 import { openProjectDialog, openRecordProjectDialog } from './projects.js';
 import { fillSuggestionLists, renderOverview } from './overview.js';
 import { renderLines } from './lines.js';
-import { renderPhotos } from './photos.js';
+import { clearPhotoPreviews, photoUrl, renderPhotos } from './photos.js';
 
 export function activeSteps(record = state.current) {
     if (!record) return STEPS;
@@ -35,38 +35,48 @@ export async function createRecord() {
         }
     }
     await saveCurrent();
+    if (state.dirty) return;
     const [preset, suggestions] = await Promise.all([
         settingGet('sectionPreset', SECTION_DEFAULTS),
         settingGet('suggestions', {})
     ]);
     const record = newRecord({
         projectId: state.currentProject.id,
-        suggestions: { ...suggestions, gemeinde: state.currentProject.gemeinde || suggestions.gemeinde || '' },
+        suggestions: { gemeinde: state.currentProject.gemeinde, visum: suggestions.visum },
         enabledSections: preset
     });
-    await recordPut(record);
+    await recordPut(record, { insertOnly: true });
     state.records.push(recordSummary(record));
     await openRecord(record.id);
+    return state.current?.id === record.id;
 }
 
-// Feldablauf: Der aktuelle Schacht ist per Autosave gespeichert; createRecord sichert den letzten Stand
-// und übernimmt Gemeinde, Strasse und Visum als Vorschlag. Die Schacht-Nummer bleibt leer: Sie enthält
-// oft Buchstaben (z. B. «K12a») und folgt im Feld keiner festen Reihe.
+// Der nächste Schacht verwendet die Projektgemeinde, das letzte Visum und die Strassenvorschläge des Projekts.
 export async function createNextRecord() {
     const previous = state.current?.allgemein?.nummer;
-    await createRecord();
+    if (!await createRecord()) return;
     toast(`${previous ? `Schacht ${previous}` : 'Schacht'} gespeichert – neuer Schacht.`);
     $('#allgemein-nummer').focus();
 }
 
 export async function openRecord(id) {
     await saveCurrent();
-    await refreshData();
+    if (state.dirty) return;
     const record = await recordGet(id);
+    if (state.dirty) return;
     if (!record || record.projectId !== state.currentProject?.id) { toast('Schacht wurde im geöffneten Projekt nicht gefunden.'); return; }
+    await displayRecord(record);
+}
+
+export async function displayRecord(record) {
     state.current = normaliseRecord(record);
-    state.currentStep = activeSteps(state.current).some(step => step.number === state.current.currentStep) ? state.current.currentStep : 1;
+    let lastStep = state.current.currentStep;
+    try { lastStep = Number(localStorage.getItem(`schachtprotokoll.schritt.${record.id}`)) || lastStep; } catch { /* Gerätespeicher verweigert */ }
+    state.currentStep = activeSteps(state.current).some(step => step.number === lastStep) ? lastStep : 1;
     state.dirty = false;
+    state.recordConflict = false;
+    $('#record-compare').hidden = true;
+    updateSaveStatus('Gespeichert', 'saved');
     await fillForm();
     renderForm();
     view('form');
@@ -100,7 +110,7 @@ export async function fillForm() {
     $$('[data-section-toggle]').forEach(input => { input.checked = state.current.enabledSections[input.dataset.sectionToggle] !== false; });
     renderConditions();
     renderLines();
-    renderPhotos();
+    clearPhotoPreviews();
     await state.sketch.load(state.current.skizze);
     $('#sketch-grid').checked = state.current.skizze.grid !== false;
     syncSegmented();
@@ -110,6 +120,11 @@ export async function fillForm() {
 
 export function renderForm() {
     if (!state.current) return;
+    renderFormHeading();
+    renderStepNavigation();
+}
+
+export function renderFormHeading() {
     const general = state.current.allgemein;
     const title = general.nummer ? `Schacht ${general.nummer}` : 'Schacht ohne Nummer';
     if (!setOptionalText('#form-title', title)) {
@@ -121,8 +136,6 @@ export function renderForm() {
     const location = [general.gemeinde, general.strasse].filter(Boolean).join(' · ');
     const locationLabel = setOptionalText('#form-location', location);
     if (locationLabel) locationLabel.hidden = !location;
-    renderStepNavigation();
-    if (state.currentStep === 8) renderReview();
 }
 
 // Ausfüllstand eines Schritts für Schrittliste und Schrittauswahl. Es gibt keine Pflichtfelder:
@@ -148,7 +161,13 @@ export function stepProgress(step, record = state.current) {
 export function renderStepNavigation() {
     const steps = activeSteps();
     if (!steps.some(step => step.number === state.currentStep)) state.currentStep = steps[0].number;
-    $$('.form-step').forEach(section => { section.hidden = Number(section.dataset.step) !== state.currentStep; });
+    $$('.form-step').forEach(section => {
+        const number = Number(section.dataset.step);
+        const hide = number !== state.currentStep;
+        if (!section.hidden && hide && (number === 7 || number === 8)) clearPhotoPreviews();
+        section.hidden = hide;
+    });
+    if (state.currentStep === 7 && $('#photos-grid').childElementCount !== state.current.fotos.length) renderPhotos();
     // Zählung über die aktiven Schritte: Ausgeblendete Bereiche zählen weder für die Position noch für den Fortschritt.
     const index = steps.findIndex(step => step.number === state.currentStep);
     const position = index + 1;
@@ -184,8 +203,7 @@ export async function goToStep(number) {
     const steps = activeSteps();
     if (!steps.some(step => step.number === number)) return;
     state.currentStep = number;
-    state.current.currentStep = number;
-    state.dirty = true;
+    try { localStorage.setItem(`schachtprotokoll.schritt.${state.current.id}`, String(number)); } catch { /* Gerätespeicher verweigert */ }
     renderStepNavigation();
     await saveCurrent();
     scrollToTop('smooth');
@@ -208,9 +226,11 @@ function updateSaveStatus(message, status) {
 export function markEdited() {
     if (!state.current) return;
     state.dirty = true;
-    updateSaveStatus('Speichert …', 'saving');
     clearTimeout(state.autosaveTimer);
-    state.autosaveTimer = setTimeout(() => saveCurrent(), 500);
+    if (!state.recordConflict) {
+        updateSaveStatus('Speichert …', 'saving');
+        state.autosaveTimer = setTimeout(() => saveCurrent(), 500);
+    }
     // Leitungen, Fotos, Zustand und Skizze ändern den Ausfüllstand, ohne über renderForm zu laufen.
     renderStepNavigation();
 }
@@ -219,31 +239,45 @@ export async function saveCurrent() {
     clearTimeout(state.autosaveTimer);
     if (!state.current) return;
     while (state.saving) await state.saving;
-    if (!state.dirty) return;
+    if (!state.dirty || state.recordConflict) return;
     state.saving = persistCurrent();
     try { await state.saving; } finally { state.saving = null; }
 }
 
-export async function persistCurrent() {
+export async function captureSketch(record) {
+    const revision = state.sketch.revision;
+    if (revision !== state.sketch.savedRevision) {
+        const sketchData = state.sketch.serialize();
+        const image = await state.sketch.toBlob();
+        if (!image) throw new Error('Das Skizzenbild konnte nicht gespeichert werden.');
+        Object.assign(record.skizze, sketchData, { image });
+    }
+    return revision;
+}
+
+async function persistCurrent() {
     const record = state.current;
     state.dirty = false;
     try {
-        const sketchData = state.sketch.serialize();
-        record.skizze.strokes = sketchData.strokes;
-        record.skizze.grid = sketchData.grid;
-        record.skizze.image = await state.sketch.toBlob();
-        record.currentStep = state.currentStep;
+        const revision = await captureSketch(record);
         record.updatedAt = new Date().toISOString();
-        await recordPut(record);
+        record._recordRevision = await recordPut(record, { requireCurrent: true });
+        state.sketch.savedRevision = revision;
         await Promise.all([
             settingSet('sectionPreset', record.enabledSections),
-            settingSet('suggestions', suggestionsFromRecord(record))
+            settingSet('suggestions', { visum: record.allgemein?.visum || '' })
         ]);
         const index = state.records.findIndex(item => item.id === record.id);
         if (index >= 0) state.records[index] = recordSummary(record);
-        updateSaveStatus(`Gespeichert ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`, 'saved');
+        if (!state.dirty) {
+            updateSaveStatus(`Gespeichert ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`, 'saved');
+        }
     } catch (error) {
         state.dirty = true;
+        if (error instanceof RecordConflictError) {
+            state.recordConflict = true;
+            $('#record-compare').hidden = false;
+        }
         updateSaveStatus('Nicht gespeichert', 'error');
         showError(error);
     }
@@ -295,8 +329,8 @@ export function reviewStepBody(step) {
     if (fields.length) parts.push(reviewList(fields));
     if (step.id === 'skizze' && state.sketch.strokes.length) parts.push(`<div class="review-media"><img src="${state.sketch.canvas.toDataURL('image/png')}" alt="Skizze"></div>`);
     if (step.id === 'fotos' && record.fotos.length) {
-        const shown = state.photoUrls.slice(0, 5).map((url, index) => `<img src="${url}" alt="Foto ${index + 1}">`).join('');
-        const more = record.fotos.length - Math.min(5, state.photoUrls.length);
+        const shown = record.fotos.slice(0, 5).map((_, index) => `<img src="${photoUrl(index)}" alt="Foto ${index + 1}">`).join('');
+        const more = Math.max(0, record.fotos.length - 5);
         parts.push(`<div class="review-media">${shown}${more > 0 ? `<span>+${more}</span>` : ''}</div>`);
     }
     return parts.join('') || '<p class="review-empty">Nichts erfasst.</p>';

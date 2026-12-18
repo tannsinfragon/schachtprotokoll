@@ -9,6 +9,8 @@ export class SketchPad {
         this.layer.height = canvas.height;
         this.layerContext = this.layer.getContext('2d');
         this.onChange = onChange;
+        this.revision = 0;
+        this.savedRevision = 0;
         this.strokes = [];
         this.redoStack = [];
         this.active = null;
@@ -51,7 +53,7 @@ export class SketchPad {
         this.strokes.push(this.active);
         this.active = null;
         this.render();
-        this.onChange?.();
+        this.changed();
     }
 
     drawGrid() {
@@ -112,12 +114,16 @@ export class SketchPad {
     }
 
     setTool(tool, color = this.color) { this.tool = tool; this.color = color; }
-    setGrid(enabled) { this.grid = Boolean(enabled); this.render(); this.onChange?.(); }
-    undo() { if (!this.strokes.length) return; this.redoStack.push(this.strokes.pop()); this.render(); this.onChange?.(); }
-    redo() { if (!this.redoStack.length) return; this.strokes.push(this.redoStack.pop()); this.render(); this.onChange?.(); }
-    clear() { this.strokes = []; this.redoStack = []; this.baseImage = null; this.render(); this.onChange?.(); }
+    changed() { this.revision++; this.onChange?.(); }
+    setGrid(enabled) { this.grid = Boolean(enabled); this.render(); this.changed(); }
+    undo() { if (!this.strokes.length) return; this.redoStack.push(this.strokes.pop()); this.render(); this.changed(); }
+    redo() { if (!this.redoStack.length) return; this.strokes.push(this.redoStack.pop()); this.render(); this.changed(); }
+    clear() { this.strokes = []; this.redoStack = []; this.baseImage = null; this.render(); this.changed(); }
     async load(data = {}) {
+        this.savedRevision = ++this.revision;
         this.strokes = structuredClone(data.strokes || []);
+        // Importierte Striche ohne Vorschaubild beim nächsten Speichern einmal rendern.
+        if (this.strokes.length && !data.image) this.revision++;
         this.grid = data.grid !== false;
         this.redoStack = [];
         this.baseImage = null;

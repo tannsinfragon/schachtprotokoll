@@ -33,13 +33,14 @@ export const stagePut = (name, value) => stageRequest(name, store => store.put(v
 export const stageGet = (name, key) => stageRequest(name, store => store.get(key), 'readonly');
 
 // Frische kurze Transaktion pro Element: kein await auf Dateizugriffe in einer offenen IDB-Transaktion.
-export async function* stageIterate(name, jobId) {
+export async function* stageIterate(name, jobId, store) {
     const db = await openStaging();
+    const prefix = store === undefined ? [jobId] : [jobId, store];
     let previous;
     while (true) {
         const row = await new Promise((resolve, reject) => {
             const tx = db.transaction(name, 'readonly');
-            const range = previous ? IDBKeyRange.lowerBound(previous, true) : IDBKeyRange.lowerBound([jobId]);
+            const range = IDBKeyRange.bound(previous || prefix, [...prefix, []], Boolean(previous), true);
             const request = tx.objectStore(name).openCursor(range);
             request.onsuccess = () => {
                 const cursor = request.result;

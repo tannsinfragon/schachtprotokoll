@@ -1,4 +1,4 @@
-import { BACKUP_REMINDER_DAYS, LEGACY_SCHEMA_MAX, SCHEMA_VERSION, SECTION_DEFAULTS, ZUSTAND_GRUPPEN } from './config.js';
+import { BACKUP_REMINDER_DAYS, SCHEMA_VERSION, SECTION_DEFAULTS, ZUSTAND_GRUPPEN } from './config.js';
 
 // crypto.randomUUID gibt es nur in sicheren Kontexten (HTTPS, localhost). Über eine LAN-Adresse wie
 // http://192.168.… fehlt es; getRandomValues ist dort verfügbar und liefert eine gleichwertige UUID v4.
@@ -13,7 +13,12 @@ export function createId() {
 
 const clone = value => structuredClone(value);
 const now = () => new Date().toISOString();
-const today = () => new Date().toISOString().slice(0, 10);
+export function localCalendarDate(date = new Date()) {
+    const year = String(date.getFullYear()).padStart(4, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
 
 function recordTemplate(projectId = '') {
     const timestamp = now();
@@ -22,11 +27,11 @@ function recordTemplate(projectId = '') {
         projectId,
         schemaVersion: SCHEMA_VERSION,
         currentStep: 1,
-        enabledSections: { ...SECTION_DEFAULTS },
+        enabledSections: /** @type {Record<keyof typeof SECTION_DEFAULTS, boolean>} */ ({ ...SECTION_DEFAULTS }),
         createdAt: timestamp,
         updatedAt: timestamp,
         allgemein: {
-            gemeinde: '', strasse: '', nummer: '', parzelle: '', aufnahmedatum: today(), visum: '', notiz: ''
+            gemeinde: '', strasse: '', nummer: '', parzelle: '', aufnahmedatum: localCalendarDate(), visum: '', notiz: ''
         },
         deckel: { form: '', durchmesser: '', material: '', verschluss: '', oberflaechenzulauf: '', zugaenglichkeit: '', baujahr: '' },
         schacht: { typ: '', medium: '', material: '', dimension: '', sohle: '', einstieg: '', einstieghilfe: '', eigentuemer: '', baujahr: '', zustand: '' },
@@ -50,6 +55,7 @@ export function normaliseProject(input) {
     const timestamp = now();
     const project = input && typeof input === 'object' ? clone(input) : {};
     return {
+        ...project,
         id: project.id || createId(), schemaVersion: SCHEMA_VERSION,
         name: String(project.name || '').trim(), nummer: String(project.nummer || '').trim(),
         auftraggeber: String(project.auftraggeber || '').trim(), gemeinde: String(project.gemeinde || '').trim(),
@@ -61,9 +67,12 @@ export function normaliseProject(input) {
 export function validationHintsProject(project, projects = [], projectTrash = []) {
     const hints = [];
     const name = String(project?.name || '').trim();
-    const nummer = String(project?.nummer || '').trim().toLocaleLowerCase('de-CH');
+    const numberKey = value => String(value ?? '').trim().toLocaleLowerCase('de-CH');
+    const nummer = numberKey(project?.nummer);
+    const all = [...projects, ...projectTrash];
+    const existing = all.find(other => other.id === project?.id);
     if (!name) hints.push({ field: 'name', text: 'Projektname ist erforderlich.' });
-    if (nummer && [...projects, ...projectTrash].some(other => other.id !== project.id && String(other.nummer || '').trim().toLocaleLowerCase('de-CH') === nummer)) {
+    if (nummer && nummer !== numberKey(existing?.nummer) && all.some(other => other.id !== project.id && numberKey(other.nummer) === nummer)) {
         hints.push({ field: 'nummer', text: 'Diese Projektnummer ist bereits vorhanden.' });
     }
     if (project?.startdatum && project?.enddatum && project.enddatum < project.startdatum) {
@@ -72,6 +81,10 @@ export function validationHintsProject(project, projects = [], projectTrash = []
     return hints;
 }
 
+/**
+ * @param {{ projectId?: string, suggestions?: {gemeinde?: string, strasse?: string, parzelle?: string, visum?: string},
+ *   enabledSections?: Partial<Record<keyof typeof SECTION_DEFAULTS, boolean>>, nummer?: string }} [options]
+ */
 export function newRecord({ projectId, suggestions = {}, enabledSections = SECTION_DEFAULTS, nummer = '' } = {}) {
     if (!projectId) throw new Error('Für einen neuen Schacht ist ein Projekt erforderlich.');
     const record = recordTemplate(projectId);
@@ -126,23 +139,25 @@ export function validationHints(record, records = [], projectId = record?.projec
     const hints = [];
     const add = (field, text) => hints.push({ field, text });
     const general = record.allgemein || {};
+    const enabled = section => record.enabledSections?.[section] !== false;
     if (!general.gemeinde) add('allgemein.gemeinde', 'Gemeinde ist leer.');
     if (!general.aufnahmedatum) add('allgemein.aufnahmedatum', 'Aufnahmedatum ist leer.');
     if (general.nummer && records.some(other => other.id !== record.id && other.projectId === projectId && String(other.allgemein?.nummer || '').trim().toLocaleLowerCase('de-CH') === general.nummer.trim().toLocaleLowerCase('de-CH'))) {
         add('allgemein.nummer', 'Diese Schacht-Nummer ist bereits vorhanden.');
     }
-    [['deckel.baujahr', record.deckel?.baujahr], ['schacht.baujahr', record.schacht?.baujahr]].forEach(([field, value]) => {
-        if (!value) return;
+    for (const section of ['deckel', 'schacht']) {
+        const value = record[section]?.baujahr;
+        if (!enabled(section) || !value) continue;
         const year = Number(value);
-        if (!/^\d{4}$/.test(value) || year < 1800 || year > new Date().getFullYear() + 1) add(field, 'Das Baujahr ist ausserhalb des erwarteten Bereichs.');
-    });
-    record.leitungen?.forEach((line, index) => {
-        if (!line.richtung) add(`leitungen.${index}.richtung`, `Leitung ${index + 1}: Richtung ist leer.`);
-        const depth = Number(String(line.tiefe || '').replace(',', '.'));
-        if (line.tiefe && (!Number.isFinite(depth) || depth < 0 || depth > 3000)) add(`leitungen.${index}.tiefe`, `Leitung ${index + 1}: Tiefe ist ausserhalb des erwarteten Bereichs.`);
-    });
-    // Ausgeblendete Bereiche werden nicht erfasst und erzeugen deshalb auch keinen Hinweis.
-    const enabled = section => record.enabledSections?.[section] !== false;
+        if (!/^\d{4}$/.test(value) || year < 1800 || year > new Date().getFullYear() + 1) add(`${section}.baujahr`, 'Das Baujahr ist ausserhalb des erwarteten Bereichs.');
+    }
+    if (enabled('leitungen')) {
+        record.leitungen?.forEach((line, index) => {
+            if (!line.richtung) add(`leitungen.${index}.richtung`, `Leitung ${index + 1}: Richtung ist leer.`);
+            const depth = Number(String(line.tiefe || '').replace(',', '.'));
+            if (line.tiefe && (!Number.isFinite(depth) || depth < 0 || depth > 3000)) add(`leitungen.${index}.tiefe`, `Leitung ${index + 1}: Tiefe ist ausserhalb des erwarteten Bereichs.`);
+        });
+    }
     if (enabled('zustand')) {
         const groups = record.zustandspruefung?.gruppen || {};
         const missing = ZUSTAND_GRUPPEN.filter(([key]) => !groups[key]?.length).map(([, label]) => label);
@@ -153,27 +168,43 @@ export function validationHints(record, records = [], projectId = record?.projec
     return hints;
 }
 
-// Backup-Fälligkeit eines Projekts: fällig, wenn sich seit dem letzten vollständigen Backup Schächte
-// geändert haben und das Backup (ohne Backup: die älteste Änderung) mindestens BACKUP_REMINDER_DAYS alt ist.
-export function backupStatus(records, lastBackupAt, at = Date.now(), reminderDays = BACKUP_REMINDER_DAYS) {
-    const changed = records.filter(record => !lastBackupAt || String(record.updatedAt) > lastBackupAt);
-    if (!changed.length) return { due: false, changed: 0, days: null, lastBackupAt };
-    const reference = lastBackupAt || changed.map(record => record.createdAt || record.updatedAt).sort()[0];
+/**
+ * @typedef {{ createdAt?: string, updatedAt?: string, deletedAt?: string }} ChangeDates
+ * @param {ChangeDates[]} records
+ * @param {string | null} lastBackupAt
+ * @param {number} [at]
+ * @param {number} [reminderDays]
+ * @param {{ project?: ChangeDates, removedAt?: string }} [changes]
+ */
+export function backupStatus(records, lastBackupAt, at = Date.now(), reminderDays = BACKUP_REMINDER_DAYS, { project, removedAt } = {}) {
+    const isChanged = timestamp => Boolean(timestamp && (!lastBackupAt || timestamp > lastBackupAt));
+    const changed = records.filter(record => isChanged(record.updatedAt) || isChanged(record.deletedAt));
+    const projectChanged = isChanged(project?.updatedAt) || isChanged(removedAt);
+    if (!changed.length && !projectChanged) return { due: false, changed: 0, days: null, lastBackupAt };
+    const reference = lastBackupAt || [...changed.map(record => record.createdAt || record.updatedAt || record.deletedAt),
+        project?.createdAt, project?.updatedAt, removedAt].filter(Boolean).sort()[0];
     const days = Math.floor((at - Date.parse(reference)) / 86400000);
     return { due: days >= reminderDays, changed: changed.length, days, lastBackupAt };
 }
 
-export function suggestionsFromRecord(record) {
-    const data = record?.allgemein || {};
-    return { gemeinde: data.gemeinde || '', strasse: data.strasse || '', parzelle: data.parzelle || '', visum: data.visum || '' };
-}
-
-export function dataUrlToBlob(dataUrl) {
-    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return null;
-    const [meta, payload] = dataUrl.split(',', 2);
-    const mime = /data:([^;]+)/.exec(meta)?.[1] || 'application/octet-stream';
-    const bytes = meta.includes(';base64') ? Uint8Array.from(atob(payload), character => character.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(payload));
-    return new Blob([bytes], { type: mime });
+export function dataUrlToBlob(value, { required = false } = {}) {
+    if (value instanceof Blob) return value;
+    const comma = typeof value === 'string' && value.startsWith('data:') ? value.indexOf(',') : -1;
+    if (comma < 0) {
+        if (required) throw new Error('Eingebettete Bilddaten fehlen oder sind ungültig.');
+        return null;
+    }
+    const header = value.slice(5, comma);
+    const type = header.split(';')[0] || 'application/octet-stream';
+    const payload = value.slice(comma + 1);
+    if (!header.toLowerCase().includes(';base64')) return new Blob([decodeURIComponent(payload)], { type });
+    const body = payload.replace(/\s/g, '');
+    const parts = [];
+    for (let offset = 0; offset < body.length; offset += 65536) {
+        const bytes = Uint8Array.from(atob(body.slice(offset, offset + 65536)), character => character.charCodeAt(0));
+        parts.push(new Blob([bytes]));
+    }
+    return new Blob(parts, { type });
 }
 
 export function migrateLegacyRecord(raw, { projectId = '' } = {}) {
@@ -221,17 +252,10 @@ export function migrateLegacyRecord(raw, { projectId = '' } = {}) {
         grid: legacy.skizze_modus !== 'skizze', image: dataUrlToBlob(legacy.skizze), description: legacy.skizze_beschreibung || ''
     };
     record.fotos = (legacy.fotos || []).map((photo, index) => {
-        const blob = photo instanceof Blob ? photo : dataUrlToBlob(photo);
+        const blob = dataUrlToBlob(photo);
         return blob ? { id: createId(), name: `foto_${index + 1}`, type: blob.type, order: index, blob } : null;
     }).filter(Boolean);
     record.createdAt = legacy.erstellt_am || record.createdAt;
     record.updatedAt = legacy.geaendert_am || record.updatedAt;
     return record;
-}
-
-export function legacyPayloadRecords(payload) {
-    const schema = Number(payload?.schema_version || payload?.schemaVersion || 1);
-    if (!Number.isFinite(schema) || schema < 1 || schema > LEGACY_SCHEMA_MAX) throw new Error(`Schema-Version ${schema} wird nicht unterstützt.`);
-    const records = Array.isArray(payload) ? payload : Array.isArray(payload?.records) ? payload.records : [payload];
-    return records.filter(item => item && typeof item === 'object');
 }

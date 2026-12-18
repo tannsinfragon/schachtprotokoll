@@ -28,13 +28,28 @@
     setTimeout(() => {
         if (!ready()) show(`Keine Rückmeldung nach 12 Sekunden (Startphase: ${document.documentElement.dataset.appStage || 'unbekannt'}).`);
     }, 12000);
+    const scope = new URL('./', location.href).href;
+    async function unregisterApp() {
+        const registration = await navigator.serviceWorker?.getRegistration(scope);
+        // getRegistration kann den übergeordneten Worker einer anderen App liefern.
+        if (registration?.scope !== scope) return;
+        const script = new URL('service-worker.js', scope).href;
+        const worker = registration.active || registration.waiting || registration.installing;
+        if (worker?.scriptURL === script) await registration.unregister();
+    }
+    if (new URLSearchParams(location.search).has('nosw')) unregisterApp().catch(console.warn);
     document.addEventListener('click', async event => {
         if (!event.target.closest('#error-repair')) return;
         try {
-            const registrations = await navigator.serviceWorker?.getRegistrations() || [];
-            await Promise.all(registrations.map(registration => registration.unregister()));
-            const keys = await caches?.keys() || [];
-            await Promise.all(keys.filter(key => key.startsWith('schachtprotokoll-next-')).map(key => caches.delete(key)));
+            await unregisterApp();
+            const keys = await window.caches?.keys() || [];
+            const prefix = `schachtprotokoll-next-${encodeURIComponent(scope)}-`;
+            for (const key of keys) {
+                if (key.startsWith(prefix)) { await caches.delete(key); continue; }
+                if (!/^schachtprotokoll-next-[a-f0-9]{12}$/.test(key)) continue;
+                const cache = await caches.open(key);
+                if (await cache.match(scope, { ignoreVary: true })) await caches.delete(key);
+            }
         } finally { location.reload(); }
     });
 })();
