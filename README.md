@@ -189,6 +189,7 @@ npm test                          # Build, Typprüfung, Node- und Browsertests
 npm run test:types                # JavaScript mit TypeScript und JSDoc prüfen
 npm run test:node                 # Modell, Struktur, Sicherungen, JSON-Schema und Datenbank (braucht Build)
 npm run test:browser              # Sechs Browsersuiten (braucht Build)
+npm run test:tablet               # Touch, Stift, Kamera-Rückgabe, App-Wechsel, Offline-Backup (braucht Build)
 npm run test:update               # Zwei Tabs, Update, Offline-Neustart und Exporte (braucht Build)
 npm run test:media                # Prüfsumme und Bildaufbereitung für ein 4-MiB-Foto (braucht Build)
 npm run test:backup:stress        # Grössentests mit 100 MiB, 500 MiB und 1 GiB synthetischen Medien
@@ -197,6 +198,7 @@ npm run test:export:stress        # «ZIP komplett», drei Exporte mit je 500 Mi
 node tests/run-browser-tests.mjs --export-stress=blob  # «ZIP komplett» als einzelner Blob-Download ohne OPFS
 node tests/run-browser-tests.mjs --record-benchmark=desktop  # Schacht öffnen und Text automatisch speichern
 node tests/run-browser-tests.mjs --record-benchmark=tablet   # Gleicher Ablauf im gedrosselten Galaxy-Tab-Active3-Profil
+npm run test:device               # Messserver für das über USB verbundene Feldtablet (braucht Build)
 npm run check:backup -- "Pfad"   # ZIP oder entpacktes altes Komplett-ZIP ohne Änderungen prüfen
 ```
 
@@ -208,7 +210,18 @@ Der [GitHub-Workflow](.github/workflows/ci.yml) führt bei Push und Pull Request
 
 Der Grössentest verwendet ein isoliertes Profil. Er misst Export, Prüfung und Wiederherstellung separat und vergleicht jedes wiederhergestellte Medium mit dem SHA-256-Wert des Originals. Die JavaScript-Heap-Werte sind Stichproben während dieser drei Vorgänge. Der ZIP64-Grenztest lässt sich nach dem Build mit `python tests/zip64-grenzen.py` ausführen. Er prüft den Archivinhalt mit Pythons ZIP-Leser. [Messwerte](tests/results/backup-stress.json) · [Tablet-Simulation](docs/review-felderfassung.md#4-leistung-auf-dem-feldtablet)
 
-Für eine Messung auf dem USB-verbundenen Android-Gerät startet `node tests/run-browser-tests.mjs --record-benchmark=device` nach dem Build einen lokalen Testserver auf einem freien Port. Die Ausgabe enthält den passenden `adb reverse`-Befehl für die Portweiterleitung und die in Chrome auf dem Gerät zu öffnende Adresse. Der Lauf verwendet einen separaten Ursprung, prüft das Fehlen einer Arbeitsdatenbank und entfernt die angelegte Testdatenbank am Ende. Die 15 Einzelmessungen stehen anschliessend in `tests/results/record-device.json`. [Messablauf](tests/record-benchmark.js)
+### Tablet prüfen
+
+Der [Tablet-Test](tests/tablet-flow.mjs) simuliert Touch-Eingaben in Chrome bei 960 × 600 CSS-Pixeln. Er prüft den ersten Tipp nach einer Eingabe, eine zweite Berührung beim Zeichnen, die Rückgabe einer Bilddatei über den Android-Kameraeingang, den App-Wechsel mit 40 Fotos und den Offline-Neustart. Ein zweiter leerer Browserkontext stellt das vollständige Backup wieder her. Der Test vergleicht Foto-IDs, Reihenfolge, Prüfsummen, Skizzenbild und Striche. Die physische Kamera, der Stift und die Bildschirmtastatur gehören zur [Geräteabnahme](tests/ABNAHME.md).
+
+Die [Zeitmessung](tests/record-benchmark.js) auf dem Android-Gerät verwendet ausschliesslich synthetische Testdaten.
+
+1. Auf dem Rechner `npm run build` ausführen. Das Tablet per USB verbinden und mit `adb devices` die Verbindung prüfen.
+2. `npm run test:device` starten. Der Runner zeigt den Befehl für die Portweiterleitung und eine Adresse mit Sitzungskennung an.
+3. Den angezeigten `adb reverse`-Befehl in einem zweiten Terminal ausführen. Die vollständige Adresse in Chrome auf dem Tablet öffnen. Während der Messung die Seite im Vordergrund lassen.
+4. Der Runner schreibt die 15 Messwerte nach `tests/results/record-device.json`. Die Testseite prüft vor Beginn, dass der Testursprung keine Arbeitsdatenbank enthält, und löscht anschliessend die eigene Testdatenbank. Die Portweiterleitung mit `adb reverse --remove tcp:<Port>` für den verwendeten Port entfernen.
+
+Die Messung unterscheidet das Öffnen, die synchrone Eingabeverarbeitung, den Start und die Dauer der Schreibtransaktion sowie die Speicherbestätigung. `--no-save` gibt die Ergebnisse im Terminal aus und erhält vorhandene Messdateien. [Vergleich der Messungen](docs/review-felderfassung.md#4-leistung-auf-dem-feldtablet)
 
 Das Prüfskript schreibt keine Quelldateien um. Exit-Code `0` bedeutet bestanden, `2` meldet ein ungültiges oder unvollständiges Backup. Alte Archive ohne SHA-256 erlauben nur die jeweils verfügbaren Prüfungen. Teilsicherungen werden über «Backup prüfen» in der App geprüft.
 

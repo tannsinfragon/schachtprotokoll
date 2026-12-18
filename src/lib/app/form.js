@@ -4,7 +4,7 @@ import { RecordConflictError, recordGet, recordPut, recordSummary, settingGet, s
 import { newRecord, normaliseRecord, validationHints } from '../model.js';
 import { dateDisplay } from '../export.js';
 import { state } from './state.js';
-import { escapeHtml, formatDateTime, getPath, optional, setOptionalText, $, $$ } from './dom.js';
+import { escapeHtml, formatDateTime, getPath, setPath, optional, setOptionalText, $, $$ } from './dom.js';
 import { showError, toast } from './feedback.js';
 import { scrollToTop, view } from './navigation.js';
 import { openProjectDialog, openRecordProjectDialog } from './projects.js';
@@ -223,7 +223,22 @@ function updateSaveStatus(message, status) {
     element.classList.toggle('save-status--error', status === 'error');
 }
 
-export function markEdited() {
+export function editField(field) {
+    if (!state.current) return;
+    const path = field.dataset.field;
+    const previous = getPath(state.current, path) ?? '';
+    // Beim Fokuswechsel folgt auf input häufig change mit demselben Wert. Ein erneuter
+    // Aufbau der Schrittliste zwischen pointerdown und click entfernt das angetippte Ziel.
+    if (previous === field.value) return;
+    setPath(state.current, path, field.value);
+    if (path === 'allgemein.nummer') updateNumberHint();
+    if (['allgemein.nummer', 'allgemein.gemeinde', 'allgemein.strasse'].includes(path)) renderFormHeading();
+    const progressChanged = !field.hasAttribute('data-optional') &&
+        Boolean(String(previous).trim()) !== Boolean(field.value.trim());
+    markEdited(progressChanged || state.currentStep === 8);
+}
+
+export function markEdited(updateSteps = true) {
     if (!state.current) return;
     state.dirty = true;
     clearTimeout(state.autosaveTimer);
@@ -232,7 +247,7 @@ export function markEdited() {
         state.autosaveTimer = setTimeout(() => saveCurrent(), 500);
     }
     // Leitungen, Fotos, Zustand und Skizze ändern den Ausfüllstand, ohne über renderForm zu laufen.
-    renderStepNavigation();
+    if (updateSteps) renderStepNavigation();
 }
 
 export async function saveCurrent() {

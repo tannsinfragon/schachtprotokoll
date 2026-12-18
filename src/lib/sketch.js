@@ -25,7 +25,7 @@ export class SketchPad {
     bind() {
         this.canvas.addEventListener('pointerdown', event => this.start(event));
         this.canvas.addEventListener('pointermove', event => this.move(event));
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => this.canvas.addEventListener(type, event => this.stop(event)));
+        ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach(type => this.canvas.addEventListener(type, event => this.stop(event)));
     }
 
     point(event) {
@@ -34,7 +34,9 @@ export class SketchPad {
     }
 
     start(event) {
-        if (event.button !== undefined && event.button !== 0) return;
+        if (this.active || (event.button !== undefined && event.button !== 0)) return;
+        // Eine zweite Berührung darf einen laufenden Stiftstrich weder ersetzen noch abschliessen.
+        this.pointerId = event.pointerId;
         // Wirft bei bereits beendeten Zeigern (z. B. sehr kurzes Tippen); gezeichnet wird trotzdem.
         try { this.canvas.setPointerCapture?.(event.pointerId); } catch { /* ohne Capture weiter */ }
         this.active = { tool: this.tool, color: this.color, width: this.tool === 'eraser' ? 32 : 4, points: [this.point(event)] };
@@ -42,13 +44,13 @@ export class SketchPad {
     }
 
     move(event) {
-        if (!this.active) return;
+        if (!this.active || event.pointerId !== this.pointerId) return;
         this.active.points.push(this.point(event));
         this.render(this.active);
     }
 
-    stop() {
-        if (!this.active) return;
+    stop(event) {
+        if (!this.active || event.pointerId !== this.pointerId) return;
         if (this.active.points.length === 1) this.active.points.push({ ...this.active.points[0], x: this.active.points[0].x + 0.1 });
         this.strokes.push(this.active);
         this.active = null;
@@ -120,6 +122,7 @@ export class SketchPad {
     redo() { if (!this.redoStack.length) return; this.strokes.push(this.redoStack.pop()); this.render(); this.changed(); }
     clear() { this.strokes = []; this.redoStack = []; this.baseImage = null; this.render(); this.changed(); }
     async load(data = {}) {
+        this.active = null;
         this.savedRevision = ++this.revision;
         this.strokes = structuredClone(data.strokes || []);
         // Importierte Striche ohne Vorschaubild beim nächsten Speichern einmal rendern.

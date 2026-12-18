@@ -1,0 +1,604 @@
+{
+  "before": {
+    "revision": "98a1bfa",
+    "tablet": {
+      "measuredAt": "2026-12-18T10:37:31.530Z",
+      "profile": "tablet",
+      "userAgent": "Mozilla/5.0 (Linux; Android 13; SM-T575) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.60 Safari/537.36",
+      "viewport": [
+        960,
+        600
+      ],
+      "pixelRatio": 2,
+      "touchPoints": 5,
+      "cpuThrottle": 4,
+      "imagePixels": [
+        4000,
+        3000
+      ],
+      "bytesPerImage": 4194304,
+      "samples": [
+        {
+          "run": 1,
+          "photos": 5,
+          "openMs": 109.1,
+          "recordReadMs": 30.6,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 4.7,
+          "inputToSavedMs": 844.5,
+          "inputToWriteMs": 804.7,
+          "recordWriteMs": 29.6,
+          "writeStartToSavedMs": 39.8
+        },
+        {
+          "run": 1,
+          "photos": 40,
+          "openMs": 43.2,
+          "recordReadMs": 12.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 2.9,
+          "inputToSavedMs": 2249.8,
+          "inputToWriteMs": 1928.4,
+          "recordWriteMs": 312.2,
+          "writeStartToSavedMs": 321.4
+        },
+        {
+          "run": 1,
+          "photos": 0,
+          "openMs": 84.2,
+          "recordReadMs": 26.7,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 3.9,
+          "inputToSavedMs": 2088.1,
+          "inputToWriteMs": 2074.1,
+          "recordWriteMs": 4.7,
+          "writeStartToSavedMs": 14
+        },
+        {
+          "run": 2,
+          "photos": 40,
+          "openMs": 56.4,
+          "recordReadMs": 24.8,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 2.3,
+          "inputToSavedMs": 1313.1,
+          "inputToWriteMs": 994.8,
+          "recordWriteMs": 312.2,
+          "writeStartToSavedMs": 318.3
+        },
+        {
+          "run": 2,
+          "photos": 0,
+          "openMs": 81.5,
+          "recordReadMs": 30.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 3.7,
+          "inputToSavedMs": 1852.3,
+          "inputToWriteMs": 1844.6,
+          "recordWriteMs": 5.7,
+          "writeStartToSavedMs": 7.7
+        },
+        {
+          "run": 2,
+          "photos": 5,
+          "openMs": 69.7,
+          "recordReadMs": 30.2,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 1.8,
+          "inputToSavedMs": 1898.3,
+          "inputToWriteMs": 1872.5,
+          "recordWriteMs": 23.4,
+          "writeStartToSavedMs": 25.8
+        },
+        {
+          "run": 3,
+          "photos": 0,
+          "openMs": 34.4,
+          "recordReadMs": 12.5,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 2,
+          "inputToSavedMs": 1075,
+          "inputToWriteMs": 1069.5,
+          "recordWriteMs": 3.3,
+          "writeStartToSavedMs": 5.5
+        },
+        {
+          "run": 3,
+          "photos": 5,
+          "openMs": 30.5,
+          "recordReadMs": 10.5,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 1.6,
+          "inputToSavedMs": 1182.6,
+          "inputToWriteMs": 1127,
+          "recordWriteMs": 47.8,
+          "writeStartToSavedMs": 55.6
+        },
+        {
+          "run": 3,
+          "photos": 40,
+          "openMs": 29.9,
+          "recordReadMs": 9.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 1.2,
+          "inputToSavedMs": 2055.3,
+          "inputToWriteMs": 1868.1,
+          "recordWriteMs": 184.5,
+          "writeStartToSavedMs": 187.2
+        },
+        {
+          "run": 4,
+          "photos": 5,
+          "openMs": 33.1,
+          "recordReadMs": 9.8,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 1.7,
+          "inputToSavedMs": 1642.7,
+          "inputToWriteMs": 1602.3,
+          "recordWriteMs": 35.2,
+          "writeStartToSavedMs": 40.4
+        },
+        {
+          "run": 4,
+          "photos": 40,
+          "openMs": 29.7,
+          "recordReadMs": 8.7,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 1.4,
+          "inputToSavedMs": 1756.7,
+          "inputToWriteMs": 1544.5,
+          "recordWriteMs": 209.4,
+          "writeStartToSavedMs": 212.2
+        },
+        {
+          "run": 4,
+          "photos": 0,
+          "openMs": 37.5,
+          "recordReadMs": 13.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 1.4,
+          "inputToSavedMs": 1791.5,
+          "inputToWriteMs": 1785.5,
+          "recordWriteMs": 3.2,
+          "writeStartToSavedMs": 6
+        },
+        {
+          "run": 5,
+          "photos": 40,
+          "openMs": 40.4,
+          "recordReadMs": 10.9,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 2.3,
+          "inputToSavedMs": 1407.7,
+          "inputToWriteMs": 1197.7,
+          "recordWriteMs": 197.8,
+          "writeStartToSavedMs": 210
+        },
+        {
+          "run": 5,
+          "photos": 0,
+          "openMs": 45.5,
+          "recordReadMs": 25.3,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 1.9,
+          "inputToSavedMs": 2080.9,
+          "inputToWriteMs": 2071.8,
+          "recordWriteMs": 6.8,
+          "writeStartToSavedMs": 9.1
+        },
+        {
+          "run": 5,
+          "photos": 5,
+          "openMs": 57.4,
+          "recordReadMs": 19.2,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 3.6,
+          "inputToSavedMs": 936.4,
+          "inputToWriteMs": 911.8,
+          "recordWriteMs": 22.4,
+          "writeStartToSavedMs": 24.6
+        }
+      ]
+    }
+  },
+  "after": {
+    "tablet": {
+      "measuredAt": "2026-12-18T10:40:02.244Z",
+      "profile": "tablet",
+      "userAgent": "Mozilla/5.0 (Linux; Android 13; SM-T575) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.60 Safari/537.36",
+      "viewport": [
+        960,
+        600
+      ],
+      "pixelRatio": 2,
+      "touchPoints": 5,
+      "cpuThrottle": 4,
+      "imagePixels": [
+        4000,
+        3000
+      ],
+      "bytesPerImage": 4194304,
+      "samples": [
+        {
+          "run": 1,
+          "photos": 5,
+          "openMs": 45.4,
+          "recordReadMs": 9.5,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.3,
+          "inputToSavedMs": 1776,
+          "inputToWriteMs": 1742.2,
+          "recordWriteMs": 31.2,
+          "writeStartToSavedMs": 33.8
+        },
+        {
+          "run": 1,
+          "photos": 40,
+          "openMs": 40.4,
+          "recordReadMs": 11,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.2,
+          "inputToSavedMs": 1130.7,
+          "inputToWriteMs": 942.2,
+          "recordWriteMs": 184.4,
+          "writeStartToSavedMs": 188.5
+        },
+        {
+          "run": 1,
+          "photos": 0,
+          "openMs": 36.1,
+          "recordReadMs": 11.2,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.3,
+          "inputToSavedMs": 1460.9,
+          "inputToWriteMs": 1450.4,
+          "recordWriteMs": 4.5,
+          "writeStartToSavedMs": 10.5
+        },
+        {
+          "run": 2,
+          "photos": 40,
+          "openMs": 36.6,
+          "recordReadMs": 12.6,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.1,
+          "inputToSavedMs": 1204.8,
+          "inputToWriteMs": 880.7,
+          "recordWriteMs": 318.4,
+          "writeStartToSavedMs": 324.1
+        },
+        {
+          "run": 2,
+          "photos": 0,
+          "openMs": 65.7,
+          "recordReadMs": 17.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.5,
+          "inputToSavedMs": 813.9,
+          "inputToWriteMs": 807.7,
+          "recordWriteMs": 3.1,
+          "writeStartToSavedMs": 6.2
+        },
+        {
+          "run": 2,
+          "photos": 5,
+          "openMs": 84.1,
+          "recordReadMs": 28.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.7,
+          "inputToSavedMs": 2096.9,
+          "inputToWriteMs": 2062.8,
+          "recordWriteMs": 28.1,
+          "writeStartToSavedMs": 34.1
+        },
+        {
+          "run": 3,
+          "photos": 0,
+          "openMs": 17.2,
+          "recordReadMs": 8.9,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.2,
+          "inputToSavedMs": 2088.2,
+          "inputToWriteMs": 2079.6,
+          "recordWriteMs": 6.2,
+          "writeStartToSavedMs": 8.6
+        },
+        {
+          "run": 3,
+          "photos": 5,
+          "openMs": 26.3,
+          "recordReadMs": 11,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.2,
+          "inputToSavedMs": 1724.1,
+          "inputToWriteMs": 1686.3,
+          "recordWriteMs": 34.4,
+          "writeStartToSavedMs": 37.8
+        },
+        {
+          "run": 3,
+          "photos": 40,
+          "openMs": 133,
+          "recordReadMs": 47.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.2,
+          "inputToSavedMs": 1436.5,
+          "inputToWriteMs": 1233.7,
+          "recordWriteMs": 199.4,
+          "writeStartToSavedMs": 202.8
+        },
+        {
+          "run": 4,
+          "photos": 5,
+          "openMs": 32.2,
+          "recordReadMs": 13.6,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.2,
+          "inputToSavedMs": 2147.4,
+          "inputToWriteMs": 2116.6,
+          "recordWriteMs": 27.8,
+          "writeStartToSavedMs": 30.8
+        },
+        {
+          "run": 4,
+          "photos": 40,
+          "openMs": 35.8,
+          "recordReadMs": 9.4,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.6,
+          "inputToSavedMs": 1940.6,
+          "inputToWriteMs": 1731.9,
+          "recordWriteMs": 205.9,
+          "writeStartToSavedMs": 208.7
+        },
+        {
+          "run": 4,
+          "photos": 0,
+          "openMs": 46.1,
+          "recordReadMs": 16.6,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.3,
+          "inputToSavedMs": 845.1,
+          "inputToWriteMs": 837.8,
+          "recordWriteMs": 2.7,
+          "writeStartToSavedMs": 7.3
+        },
+        {
+          "run": 5,
+          "photos": 40,
+          "openMs": 42.2,
+          "recordReadMs": 17.4,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.2,
+          "inputToSavedMs": 2392,
+          "inputToWriteMs": 2236.3,
+          "recordWriteMs": 149.2,
+          "writeStartToSavedMs": 155.7
+        },
+        {
+          "run": 5,
+          "photos": 0,
+          "openMs": 28.3,
+          "recordReadMs": 6.5,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.2,
+          "inputToSavedMs": 947.3,
+          "inputToWriteMs": 940.3,
+          "recordWriteMs": 3.8,
+          "writeStartToSavedMs": 7
+        },
+        {
+          "run": 5,
+          "photos": 5,
+          "openMs": 37.8,
+          "recordReadMs": 15.7,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.1,
+          "inputToSavedMs": 1744.5,
+          "inputToWriteMs": 1710.5,
+          "recordWriteMs": 31.2,
+          "writeStartToSavedMs": 34
+        }
+      ]
+    },
+    "desktop": {
+      "measuredAt": "2026-12-18T10:40:15.320Z",
+      "profile": "desktop",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "viewport": [
+        764,
+        485
+      ],
+      "pixelRatio": 1,
+      "touchPoints": 0,
+      "cpuThrottle": null,
+      "imagePixels": [
+        4000,
+        3000
+      ],
+      "bytesPerImage": 4194304,
+      "samples": [
+        {
+          "run": 1,
+          "photos": 5,
+          "openMs": 6.7,
+          "recordReadMs": 2.3,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 537.9,
+          "inputToWriteMs": 502.3,
+          "recordWriteMs": 34.3,
+          "writeStartToSavedMs": 35.6
+        },
+        {
+          "run": 1,
+          "photos": 40,
+          "openMs": 9.7,
+          "recordReadMs": 1.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 738.8,
+          "inputToWriteMs": 503.9,
+          "recordWriteMs": 234,
+          "writeStartToSavedMs": 234.9
+        },
+        {
+          "run": 1,
+          "photos": 0,
+          "openMs": 4.6,
+          "recordReadMs": 0.3,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 517.6,
+          "inputToWriteMs": 515.4,
+          "recordWriteMs": 1,
+          "writeStartToSavedMs": 2.2
+        },
+        {
+          "run": 2,
+          "photos": 40,
+          "openMs": 5.6,
+          "recordReadMs": 1.3,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 678,
+          "inputToWriteMs": 508.4,
+          "recordWriteMs": 168.8,
+          "writeStartToSavedMs": 169.6
+        },
+        {
+          "run": 2,
+          "photos": 0,
+          "openMs": 3.8,
+          "recordReadMs": 0.2,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.1,
+          "inputToSavedMs": 509.4,
+          "inputToWriteMs": 507.9,
+          "recordWriteMs": 0.8,
+          "writeStartToSavedMs": 1.5
+        },
+        {
+          "run": 2,
+          "photos": 5,
+          "openMs": 5.1,
+          "recordReadMs": 0.5,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 543.3,
+          "inputToWriteMs": 513.7,
+          "recordWriteMs": 28.7,
+          "writeStartToSavedMs": 29.6
+        },
+        {
+          "run": 3,
+          "photos": 0,
+          "openMs": 6.7,
+          "recordReadMs": 1.8,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.1,
+          "inputToSavedMs": 510.7,
+          "inputToWriteMs": 509.2,
+          "recordWriteMs": 0.7,
+          "writeStartToSavedMs": 1.5
+        },
+        {
+          "run": 3,
+          "photos": 5,
+          "openMs": 3.8,
+          "recordReadMs": 0.3,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.1,
+          "inputToSavedMs": 541.5,
+          "inputToWriteMs": 519.4,
+          "recordWriteMs": 21.4,
+          "writeStartToSavedMs": 22.1
+        },
+        {
+          "run": 3,
+          "photos": 40,
+          "openMs": 4.6,
+          "recordReadMs": 1.1,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.1,
+          "inputToSavedMs": 657.1,
+          "inputToWriteMs": 502.6,
+          "recordWriteMs": 153.6,
+          "writeStartToSavedMs": 154.5
+        },
+        {
+          "run": 4,
+          "photos": 5,
+          "openMs": 3.8,
+          "recordReadMs": 0.4,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 533.2,
+          "inputToWriteMs": 512.5,
+          "recordWriteMs": 19.8,
+          "writeStartToSavedMs": 20.7
+        },
+        {
+          "run": 4,
+          "photos": 40,
+          "openMs": 3.9,
+          "recordReadMs": 0.6,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 647.1,
+          "inputToWriteMs": 505.3,
+          "recordWriteMs": 140.7,
+          "writeStartToSavedMs": 141.8
+        },
+        {
+          "run": 4,
+          "photos": 0,
+          "openMs": 3.3,
+          "recordReadMs": 0.2,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.1,
+          "inputToSavedMs": 516.7,
+          "inputToWriteMs": 515.1,
+          "recordWriteMs": 0.8,
+          "writeStartToSavedMs": 1.6
+        },
+        {
+          "run": 5,
+          "photos": 40,
+          "openMs": 3.8,
+          "recordReadMs": 0.6,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 641.5,
+          "inputToWriteMs": 501.9,
+          "recordWriteMs": 138.8,
+          "writeStartToSavedMs": 139.6
+        },
+        {
+          "run": 5,
+          "photos": 0,
+          "openMs": 3.9,
+          "recordReadMs": 0.7,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0,
+          "inputToSavedMs": 505.7,
+          "inputToWriteMs": 503.1,
+          "recordWriteMs": 1.3,
+          "writeStartToSavedMs": 2.6
+        },
+        {
+          "run": 5,
+          "photos": 5,
+          "openMs": 3.6,
+          "recordReadMs": 0.4,
+          "previewImagesOnOpen": 0,
+          "inputHandlerMs": 0.1,
+          "inputToSavedMs": 534.7,
+          "inputToWriteMs": 513.6,
+          "recordWriteMs": 20.3,
+          "writeStartToSavedMs": 21.1
+        }
+      ]
+    }
+  }
+}

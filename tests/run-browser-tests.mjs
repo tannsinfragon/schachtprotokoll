@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium as playwrightChromium } from 'playwright-core';
 import { startTabletPage } from './tablet-emulation.mjs';
+import { runTabletFlow } from './tablet-flow.mjs';
 import { closeChromium, removeTestProfile } from './browser-profile.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -20,16 +21,22 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 }
 const profileArg = process.argv.find(arg => arg.startsWith('--record-benchmark='));
 const recordProfile = profileArg?.split('=')[1];
+const tabletFlow = process.argv.includes('--tablet-flow');
 if (profileArg && !['desktop', 'tablet', 'device'].includes(recordProfile)) throw new Error('Messprofil desktop, tablet oder device angeben.');
 const PORT = Number(process.env.PORT || 0);
 const STRESS = process.argv.includes('--backup-stress');
 const BLOB_EXPORT = process.argv.includes('--export-stress=blob');
 const EXPORT_STRESS = BLOB_EXPORT || process.argv.includes('--export-stress');
+if (tabletFlow && (profileArg || STRESS || EXPORT_STRESS || process.argv.includes('--disk-profile') || process.argv.includes('--media-benchmark'))) {
+    throw Error('Tablet-Ablauf separat starten.');
+}
 const TIMEOUT = Number(process.env.TIMEOUT || (STRESS || EXPORT_STRESS || recordProfile ? 900000 : 180000));
 const FAIL_FAST = process.argv.includes('--fail-fast');
 let SEITEN = ['tests/test-runner.html', 'tests/isolation-tests.html', 'db-test/tests/db-tests.html', 'tests/ui-tests.html', 'tests/export-tests.html', 'tests/backup-tests.html'];
 let reportName;
-if (process.argv.includes('--media-benchmark')) {
+if (tabletFlow) {
+    SEITEN = [];
+} else if (process.argv.includes('--media-benchmark')) {
     SEITEN = ['tests/export-tests.html?media'];
 } else if (recordProfile) {
     SEITEN = ['tests/record-benchmark.html?profile=' + recordProfile];
@@ -65,7 +72,7 @@ const CANDIDATES = [
 ].filter(Boolean);
 
 const isChromium = candidate => /chrome|chromium|msedge|microsoft-edge/i.test(path.basename(candidate));
-const browser = CANDIDATES.find(candidate => fs.existsSync(candidate) && (recordProfile !== 'tablet' || isChromium(candidate)));
+const browser = CANDIDATES.find(candidate => fs.existsSync(candidate) && ((!tabletFlow && recordProfile !== 'tablet') || isChromium(candidate)));
 if (!browser && recordProfile !== 'device') {
     console.error('Kein Firefox oder Chromium-Browser gefunden. BROWSER auf den Browserpfad setzen.');
     process.exit(2);
@@ -220,6 +227,7 @@ let fehler = 0;
 let instance;
 try {
     if (useContexts) instance = await playwrightChromium.launch({ executablePath: browser, headless: true });
+    if (tabletFlow) await runTabletFlow(instance, origin);
     for (const seite of SEITEN) {
         const testUrl = new URL(seite, origin);
         testUrl.searchParams.set('testRun', testRun);

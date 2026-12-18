@@ -1,10 +1,10 @@
 import { settingSet } from '../db.js';
 import { downloadBlob } from '../export.js';
 import { state } from './state.js';
-import { dateStamp, optional, setPath, $, $$ } from './dom.js';
+import { dateStamp, optional, $, $$ } from './dom.js';
 import { askConfirmation, clearError, requestPersistentStorage, resolveConfirmation, runToastAction, showError, toast } from './feedback.js';
 import { navigateUp, routeFor, showOverview, showProjects, showTrash } from './navigation.js';
-import { activeSteps, adjacentStep, createNextRecord, createRecord, goToStep, markEdited, renderFormHeading, saveCurrent, segmentedSelect, setSegmentedValue, updateNumberHint } from './form.js';
+import { activeSteps, adjacentStep, createNextRecord, createRecord, editField, goToStep, markEdited, saveCurrent, segmentedSelect, setSegmentedValue } from './form.js';
 import { deleteProject, openProjectDialog, renderProjects, saveProjectForm, submitRecordProject } from './projects.js';
 import { deleteRecord, FILTER_SELECTS, openMoveDialog, renderFilterToggle, renderOverview, renderSelectionBar, resetFilters, submitMove } from './overview.js';
 import { purgeProject, purgeRecord, restoreProject, restoreRecord } from './trash.js';
@@ -140,18 +140,13 @@ export function bindEvents() {
     });
 
     document.addEventListener('input', event => {
-        if (!state.current || !event.target.matches('[data-field]')) return;
-        setPath(state.current, event.target.dataset.field, event.target.value);
-        if (event.target.dataset.field === 'allgemein.nummer') updateNumberHint();
-        renderFormHeading(); markEdited();
+        if (event.target.matches('[data-field]')) editField(event.target);
     });
 
     document.addEventListener('change', async event => {
         if (event.target.matches('[data-segmented-option]')) { if (event.target.checked) setSegmentedValue(event.target, event.target.value); return; }
         if (event.target === $('#step-picker')) { await goToStep(Number(event.target.value)); return; }
-        if (event.target.matches('[data-field]') && state.current) {
-            setPath(state.current, event.target.dataset.field, event.target.value); renderFormHeading(); markEdited(); return;
-        }
+        if (event.target.matches('[data-field]')) return editField(event.target);
         if (event.target.matches('[data-section-toggle]') && state.current) {
             state.current.enabledSections[event.target.dataset.sectionToggle] = event.target.checked;
             if (!activeSteps().some(step => step.number === state.currentStep)) state.currentStep = 1;

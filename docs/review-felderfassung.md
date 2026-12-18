@@ -90,8 +90,31 @@ Die Werte messen die verstrichene Zeit einschliesslich asynchroner Arbeit. Sie z
 
 ## 4. Leistung auf dem Feldtablet
 
+- [x] [Automatisierter Tablet-Ablauf](../tests/tablet-flow.mjs) im [GitHub-Workflow](../.github/workflows/ci.yml) ergänzt. Die lokale Simulation prüft den Wechsel aus einem Eingabefeld, das Zeichnen mit einer zweiten Berührung, die Kamerarückgabe per Testdatei, einen simulierten App-Wechsel, den Offline-Neustart und die Wiederherstellung in einem zweiten leeren Browserkontext.
+- [x] [Formulareingaben](../src/lib/app/form.js) beim Fokusverlust nur speichern, wenn sich der Wert tatsächlich geändert hat. Zuvor startete ein unverändertes `change` nach `input` einen zweiten Speichervorgang. Beim ersten Tipp auf «Skizze» wurde zudem die angetippte Schaltfläche vor dem Klick ersetzt. Die Schrittliste wird beim Tippen jetzt nur aktualisiert, wenn sich der Ausfüllstand ändert oder die Kontrolle sichtbar ist.
+- [x] In der [Skizze](../src/lib/sketch.js) bis zum Ende eines Strichs nur die Eingaben des Zeigers übernehmen, der ihn begonnen hat. Im Test verdrängte eine zweite Berührung zuvor den laufenden Stiftstrich.
 - [ ] Die [Geräteabnahme](../tests/ABNAHME.md) mit einem getrennten Testbestand durchführen. Kamera, schnelle App-Wechsel, Texteingaben mit vielen Fotos, Stift, Offline-Neustart und Wiederherstellung prüfen. Vor dem Update des Arbeitsbestands ein vollständiges Backup ausserhalb des Browserprofils sichern und in einem zweiten Profil probeweise wiederherstellen.
-- [ ] Den [Gerätebenchmark](../tests/record-benchmark.js) auf dem eingesetzten Tablet durchführen. Öffnen, Eingabe bis Speicherbestätigung und reine Schreibzeit für 0, 5 und 40 Fotos vergleichen. Dazu die [Messanleitung](../README.md#tests) verwenden.
+- [ ] Den [Gerätebenchmark](../tests/record-benchmark.js) auf dem eingesetzten Tablet durchführen. Öffnen, Eingabe bis Speicherbestätigung und reine Schreibzeit für 0, 5 und 40 Fotos vergleichen. Dazu die [Messanleitung](../README.md#tablet-prüfen) verwenden.
+
+### Eingabeverarbeitung und Speichern am 18. Dezember 2026
+
+Die [45 Einzelmessungen](../tests/results/record-input.json) vergleichen den Build von `98a1bfa` mit der überarbeiteten Eingabeverarbeitung. Jede Zeile zeigt den Median aus fünf Läufen nach einem Aufwärmlauf. Das Tablet-Profil verwendet vierfache CPU-Drosselung, 960 × 600 CSS-Pixel und Touch-Eingabe. Die Fotos in dieser Zeitmessung umfassen je 4 MiB bei 4000 × 3000 Pixeln. Der separate Funktionsablauf verwendet kleine, unterscheidbare JPEG-Testdateien.
+
+| Profil | Fotos | Öffnen | Eingabe verarbeiten | Schreibtransaktion | Eingabe bis gespeichert |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tablet-Simulation vorher | 0 | 45,5 ms | 2,0 ms | 4,7 ms | 1'852,3 ms |
+| Tablet-Simulation vorher | 5 | 57,4 ms | 1,8 ms | 29,6 ms | 1'182,6 ms |
+| Tablet-Simulation vorher | 40 | 40,4 ms | 2,3 ms | 209,4 ms | 1'756,7 ms |
+| Tablet-Simulation nachher | 0 | 36,1 ms | 0,3 ms | 3,8 ms | 947,3 ms |
+| Tablet-Simulation nachher | 5 | 37,8 ms | 0,2 ms | 31,2 ms | 1'776,0 ms |
+| Tablet-Simulation nachher | 40 | 40,4 ms | 0,2 ms | 199,4 ms | 1'436,5 ms |
+| Desktop nachher | 0 | 3,9 ms | 0,1 ms | 0,8 ms | 510,7 ms |
+| Desktop nachher | 5 | 3,8 ms | < 0,1 ms | 21,4 ms | 537,9 ms |
+| Desktop nachher | 40 | 4,6 ms | < 0,1 ms | 153,6 ms | 657,1 ms |
+
+Die Eingabeverarbeitung misst die synchrone Verarbeitung des Notizfelds. Die Zeit bis zur Speicherbestätigung umfasst zusätzlich den 500-ms-Timer, die Wartezeit bis zum Schreibbeginn und den Datenbankzugriff. Der Schreibbeginn schwankte im neuen Tablet-Profil zwischen 808 und 2'236 ms nach der Eingabe. Bei fünf Fotos dauerte die Bestätigung länger als zuvor. Eine allgemeine Beschleunigung des Speicherns lässt sich daraus nicht ableiten. Die Datenbankstruktur bleibt bis zur Messung auf dem Feldgerät unverändert.
+
+### Frühere Tablet-Simulation
 
 Die [Tablet-Simulation](../tests/results/record-tablet.json) in Desktop-Chrome mit vierfacher CPU-Drosselung, Touch-Eingabe und 960 × 600 CSS-Pixeln ergab folgende Mediane aus fünf Läufen. Die synthetischen Fotos hatten jeweils 4 MiB und 4000 × 3000 Pixel. Die Speicherbestätigung enthält die vorgesehene Wartezeit von 500 ms. Die Simulation bildet den Flash-Speicher und Arbeitsspeicher des Galaxy Tab Active3 nicht ab. [Ausgangsmessung](../tests/results/record-tablet-before.json) · [Desktop](../tests/results/record-desktop.json) · [Emulation](../tests/tablet-emulation.mjs)
 

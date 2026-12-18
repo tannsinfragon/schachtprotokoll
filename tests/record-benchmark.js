@@ -77,6 +77,7 @@ async function measure(frame, fixture, run, transactions) {
     transactions.reset();
     const input = performance.now();
     field.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }));
+    const inputHandled = performance.now();
     const status = pick('#save-status');
     if (!status.classList.contains('save-status--saving')) throw new Error('Autosave wurde nicht gestartet.');
     const saved = await untilApp(doc, () => status.textContent.startsWith('Gespeichert'), 'Autosave');
@@ -89,7 +90,8 @@ async function measure(frame, fixture, run, transactions) {
     pick('#form-view [data-action="show-overview"]').click();
     await back;
     return { run, photos: fixture.photos, openMs: rounded(openEnd - start), recordReadMs: rounded(read.end - read.start),
-        previewImagesOnOpen: previews, inputToSavedMs: rounded(saved - input), inputToWriteMs: rounded(write.start - input),
+        previewImagesOnOpen: previews, inputHandlerMs: rounded(inputHandled - input),
+        inputToSavedMs: rounded(saved - input), inputToWriteMs: rounded(write.start - input),
         recordWriteMs: rounded(write.end - write.start), writeStartToSavedMs: rounded(saved - write.start) };
 }
 
@@ -141,7 +143,8 @@ try {
     for (const photos of [0, 5, 40]) {
         const samples = report.samples.filter(sample => sample.photos === photos);
         const median = key => samples.map(sample => sample[key]).sort((a, b) => a - b)[Math.floor(samples.length / 2)];
-        lines.push(photos + ' Fotos, Öffnen ' + median('openMs') + ', Eingabe bis gespeichert ' + median('inputToSavedMs') + ', Schacht schreiben ' + median('recordWriteMs'));
+        lines.push(photos + ' Fotos, Öffnen ' + median('openMs') + ', Eingabe verarbeiten ' + median('inputHandlerMs') +
+            ', Eingabe bis gespeichert ' + median('inputToSavedMs') + ', Schacht schreiben ' + median('recordWriteMs'));
     }
     result.textContent = lines.join('\n');
     navigator.sendBeacon('/tests/result', 'OK  ' + profile + '\n' + result.textContent);

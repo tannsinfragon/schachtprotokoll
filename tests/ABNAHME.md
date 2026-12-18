@@ -4,6 +4,7 @@
 
 ```sh
 npm test              # Build, Typprüfung, Modell, Schema, Datenbank, Backups und Browser
+npm run test:tablet    # Simulierter Feldablauf mit zwei getrennten Browserkontexten
 npm run test:update   # Zwei Tabs, Update und Offline-Neustart mit PDF und Excel
 ```
 
@@ -22,6 +23,10 @@ Die fachliche Abnahme prüft Regeln, Datenintegrität und Abläufe. Die UI/UX-Ab
 - [ ] In zwei Fenstern denselben Schacht bearbeiten. Ein Fenster speichert ein Foto. Im zweiten Fenster ein abweichendes Feld eingeben, beide Stände vergleichen und das Verwerfen abbrechen. Der Entwurf bleibt sichtbar. Danach den gespeicherten Stand laden und erneut bearbeiten.
 - [ ] Bei gelöschtem Quellprojekt den Entwurf als Kopie speichern. Zielprojekt, neue Schacht-ID, Schachtnummer, Originalfotos, Skizze und Zusatzfelder prüfen. Das Original bleibt im Papierkorb.
 - [ ] Auf dem Tablet direkt nach einer Eingabe zur Kamera wechseln und zurückkehren. Speichermeldung und Daten nach erneutem Öffnen kontrollieren.
+- [ ] Schachtnummer ändern und direkt auf «Skizze» tippen. Ein Tipp muss genügen, auch bei offener Bildschirmtastatur.
+- [ ] Mit dem Stift einen durchgehenden Strich zeichnen. Währenddessen die Zeichenfläche mit einer zweiten Hand berühren und die Hand wieder abheben. Der Strich folgt bis zum Absetzen des Stifts nur der Stiftspitze.
+- [ ] Bei einem Schacht mit 40 Fotos eine Notiz ändern, die Speicherbestätigung abwarten und das Feld verlassen. Die Anzeige bleibt auf «Gespeichert». Danach eine weitere Eingabe sofort durch einen App-Wechsel unterbrechen und nach dem Neustart kontrollieren.
+- [ ] Die [Gerätemessung](../README.md#tablet-prüfen) ausführen und die Zeiten für 0, 5 und 40 Fotos mit Modell, Browser und Datum dokumentieren.
 - [ ] Bei einem alten wiederhergestellten Papierkorbeintrag das angezeigte Datum mit der neuen Aufbewahrungsfrist vergleichen.
 
 - [ ] Projekt kann mit Standarddaten erstellt und bearbeitet werden.
