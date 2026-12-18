@@ -2,7 +2,24 @@ import { createId, validationHintsProject } from '../model.js';
 import { dataTransaction, openDatabase, request } from './connection.js';
 import { markProjectChange } from './settings.js';
 
-export const recordGet = (id, token = null) => request('records', 'readonly', store => store.get(id), token);
+export async function recordGet(id, token = null) {
+    const record = await request('records', 'readonly', store => store.get(id), token);
+    // WebKit unter Windows kann beim Überschreiben eines Schachts die Dateien
+    // seiner eigenen IndexedDB-Blobs verlieren. Vor dem Bearbeiten vom alten
+    // Speicherort lösen. Die zusätzliche Kopie bleibt auf diesen Port begrenzt.
+    if (record && globalThis.navigator?.platform === 'Win32' && navigator.vendor === 'Apple Computer, Inc.') {
+        const copy = async blob => {
+            const bytes = await blob.arrayBuffer();
+            if (bytes.byteLength !== blob.size) throw new Error('Das gespeicherte Bild ist unvollständig.');
+            return new Blob([bytes], { type: blob.type });
+        };
+        for (const photo of record.fotos || []) {
+            if (photo.blob instanceof Blob) photo.blob = await copy(photo.blob);
+        }
+        if (record.skizze?.image instanceof Blob) record.skizze.image = await copy(record.skizze.image);
+    }
+    return record;
+}
 
 export function withNewRecordRevision(record) {
     return { ...record, _recordRevision: createId() };

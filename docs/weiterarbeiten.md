@@ -9,14 +9,34 @@ Stand 18. Dezember 2026, Arbeitsblock 4. Die [Übersicht](review-felderfassung.m
 - [45 Einzelmessungen](../tests/results/record-input.json) dokumentieren Desktop und Tablet-Simulation. Die letzte Prüfung vor der WLAN-Erweiterung umfasste 114 Browserprüfungen, 10 Node-Tests, den Tablet-Ablauf und drei Update-Szenarien.
 - Die bereits fehlende Datei `public/assets/logo/BEN_Infragon_hrz.png` gehört nicht zu diesen Änderungen. Die Löschung beim Fortsetzen aus den Commits heraushalten.
 
-## WLAN-Test in Arbeit
-
-Der Tablet-Zwischenstand ist in `93f80f4` gesichert. [WLAN-Start](../tests/wifi/start.mjs), [gemeinsamer Messablauf](../tests/record-measure.js) und [PC-Vergleich](../tests/wifi/server.mjs) liegen im Arbeitsverzeichnis. `npm run test:wifi` startet die Messumgebung. Der QR-Code erscheint an der im Terminal gemeldeten PC-Adresse. Die Messwerte bleiben unter `tests/results/devices/` lokal erhalten.
-
-1. Chrome hat den [Testlauf](../tests/wifi/check.mjs) samt erneutem Versand bestanden. WebKit unter Windows meldete bei 5 Fotos «Error preparing Blob/File data to be stored in object store». Das erneute Lesen der Fotodaten ausserhalb der Messintervalle und das WebKit-Profil prüfen. Für die lokal installierte WebKit-Version in PowerShell `$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\node_modules\.cache\wlan-browser"` setzen und `npm run test:wifi:check -- --webkit` starten.
-2. [Anleitung](../README.md#ipad-und-android-über-wlan) und [Geräteabnahme](../tests/ABNAHME.md) sind ergänzt. 114 Browserprüfungen, 13 Node-Tests, Tablet-Ablauf und Desktop-Messung bestanden. Nach Änderungen an der Fotoprüfung die Messung nochmals prüfen.
-3. Messung auf den echten Geräten und manuelle Offline-Abnahme separat durchführen. Erst anhand der realen Schreibzeiten über eine Auslagerung der Fotos entscheiden.
-
 ## Wiedereinstieg ohne Chatverlauf
 
-Im Projektordner `git status --short --branch` und `git log -3 --oneline` prüfen. Ungesicherte Änderungen mit `git diff` ansehen. Bei einer frischen Arbeitskopie mit Node.js 24 zuerst `npm ci` ausführen. Mit `npm test` und `npm run test:tablet` den Stand prüfen.
+1. Diese Datei und [Arbeitsblock 4](review-felderfassung.md#4-leistung-auf-dem-feldtablet) lesen. Im Projektordner `git status --short --branch` und `git log -4 --oneline` prüfen. In einer frischen Arbeitskopie mit Node.js 24 zuerst `npm ci` ausführen.
+2. Auf dem PC `npm run test:wifi` starten. Die im Terminal angezeigte PC-Adresse öffnen. Jede Sitzung hat einen eigenen QR-Code. Eine frühere Sitzung lässt sich mit einem neuen Start fortsetzen, sofern die bestätigten JSON-Berichte im Ordner `tests/results/devices/` liegen. Dieser Ordner ist lokal und von Git ausgeschlossen.
+3. Auf dem iPad den QR-Code in Safari öffnen. Modell und Browser eintragen und die Messung im Vordergrund durchführen. Bei verlorener Bestätigung die Seite offen lassen und den Versand wiederholen. Mit dem Android-Feldtablet wiederholen. [Schrittfolge](../README.md#ipad-und-android-über-wlan)
+4. Die drei Mediane pro Gerät für die Schreibzeit und die gesamte Zeit bis zur Bestätigung mit 0, 5 und 40 Fotos vergleichen. Den Befund in [Arbeitsblock 4](review-felderfassung.md#4-leistung-auf-dem-feldtablet) festhalten. Erst anhand der realen Schreibzeiten über eine Auslagerung der Fotos entscheiden.
+5. [Kamera, Stift, App-Wechsel, Offline-Neustart und Wiederherstellung](../tests/ABNAHME.md) separat mit der regulären App über HTTPS und getrennten Testdaten prüfen. Vor dem Einsatz mit echten Projekten ein vollständiges Backup ausserhalb des Browserprofils sichern und in einem zweiten Profil wiederherstellen.
+
+## Stand der automatisierten Prüfungen
+
+- `93f80f4` enthält die Tablet-Korrekturen. `dfcd2da` enthält den [WLAN-Start](../tests/wifi/start.mjs), [Messablauf](../tests/record-measure.js) und [PC-Vergleich](../tests/wifi/server.mjs).
+- `npm test` mit Build, Typprüfung, Modell, Struktur, 14 Node-Tests und 114 Browserprüfungen bestanden. `npm run test:tablet` prüfte unter anderem den Offline-Neustart mit 40 Fotos und die Wiederherstellung im zweiten Profil.
+- [Gerätetest](../tests/wifi/check.mjs) in Chrome und WebKit unter Windows mit je 15 Messungen bestanden. Der Test prüft die getrennte Datenbank, die Lesbarkeit der Fotomarkierungen, erneuten Versand nach verlorener Bestätigung und die Vergleichsseite. Die Messwerte sind synthetisch. Die Geräteabnahme auf einem echten iPad und Android-Tablet steht aus.
+- Beim erneuten Speichern waren in WebKit unter Windows einzelne Bilder trotz gemeldeter Dateigrösse unlesbar. [recordGet](../src/lib/db/records.js) kopiert die Bilddaten auf dieser Plattform vor der Bearbeitung. Das erhöht dort beim Öffnen den Speicherbedarf. Der Speicherweg für iPad und Android bleibt unverändert. [Regressionstest](../tests/storage-tests.mjs)
+
+### Testablauf lokal wiederholen
+
+```powershell
+npm test
+npm run test:tablet
+npm run test:wifi:check
+node tests/run-browser-tests.mjs --record-benchmark=desktop --no-save
+```
+
+Für die zusätzliche WebKit-Prüfung in PowerShell den lokalen Browsercache setzen. Die Installation ist nur erforderlich, wenn der Testbrowser nach einer Neuinstallation fehlt.
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\node_modules\.cache\wlan-browser"
+node node_modules/playwright-core/cli.js install webkit
+npm run test:wifi:check -- --webkit
+```

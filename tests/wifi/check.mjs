@@ -23,9 +23,6 @@ try {
         : await chromium.launch(process.env.CHROMIUM_BROWSER ? { executablePath: process.env.CHROMIUM_BROWSER } : { channel: 'chrome' });
     const page = useWebKit ? browser.pages()[0] : await browser.newPage(tablet);
     page.on('pageerror', error => console.error(error.message));
-    page.on('console', message => {
-        if (message.type() === 'error') console.error(message.text());
-    });
     page.on('response', response => {
         if (response.status() >= 400) console.error('HTTP', response.status(), new URL(response.url()).pathname);
     });
@@ -43,12 +40,6 @@ try {
         delete Crypto.prototype.randomUUID;
         delete Navigator.prototype.userAgentData;
         Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
-        const tx = IDBDatabase.prototype.transaction;
-        IDBDatabase.prototype.transaction = function (...args) {
-            const result = tx.apply(this, args);
-            result.addEventListener('abort', () => console.error('Abbruch ' + args + ' ' + result.error?.message));
-            return result;
-        };
     });
     const dashboard = await page.goto(server.dashboard);
     assert.equal(dashboard.status(), 200);

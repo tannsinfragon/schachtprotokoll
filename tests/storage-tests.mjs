@@ -29,6 +29,26 @@ test('Eine doppelte Schacht-ID setzt auch das neue Projekt zurück', async () =>
     assert.equal((await recordGet(record.id)).projectId, first.id);
 });
 
+test('WebKit unter Windows liest Fotos und Skizzen vor der Bearbeitung vollständig ein', async t => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { platform: 'Win32', vendor: 'Apple Computer, Inc.' } });
+    t.after(() => Object.defineProperty(globalThis, 'navigator', descriptor));
+    const project = newProject({ name: 'Medien' });
+    const record = newRecord({ projectId: project.id });
+    record.fotos = [{ blob: new Blob(['Bild'], { type: 'image/jpeg' }), name: 'Test.jpg' }];
+    record.skizze.image = new Blob(['Skizze'], { type: 'image/png' });
+    await createProjectWithRecord(project, record);
+    const read = t.mock.method(Blob.prototype, 'arrayBuffer');
+    const current = await recordGet(record.id);
+    assert.equal(read.mock.callCount(), 2);
+    assert.equal(current.fotos[0].blob.type, 'image/jpeg');
+    assert.equal(await current.fotos[0].blob.text(), 'Bild');
+    assert.equal(current.skizze.image.type, 'image/png');
+    assert.equal(await current.skizze.image.text(), 'Skizze');
+    read.mock.mockImplementationOnce(async () => new ArrayBuffer(0));
+    await assert.rejects(recordGet(record.id), /unvollständig/);
+});
+
 test('Die Importfrist kann die Aufbewahrung verlängern und nie verkürzen', () => {
     const item = { id: 'A', deletedAt: '2026-01-01T00:00:00Z' };
     const expiry = Date.parse('2026-01-31T00:00:00Z');

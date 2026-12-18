@@ -231,6 +231,8 @@ Der [WLAN-Server](tests/wifi/server.mjs) verwendet HTTP mit einer zufälligen Si
 
 Falls das Tablet die Seite nicht erreicht, die ausgewählte PC-Adresse und die direkte Erreichbarkeit im lokalen Netz prüfen. Gastnetze können Geräte voneinander trennen. Für den Offline-Neustart und die Kamera die [separate Geräteabnahme](tests/ABNAHME.md) mit der regulären App über vertrauenswürdiges HTTPS durchführen.
 
+Mit `npm run test:wifi -- --minutes=30` endet die Sitzung nach 30 Minuten automatisch. Ohne Zeitangabe bleibt sie bis zum Beenden des Befehls aktiv.
+
 #### Android über USB
 
 Die [Zeitmessung](tests/record-benchmark.js) auf dem Android-Gerät verwendet dieselben [synthetischen Testdaten](tests/record-measure.js).

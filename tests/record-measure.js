@@ -87,7 +87,9 @@ async function measure(frame, fixture, run, transactions) {
         persisted.fotos.some((photo, index) => photo.blob.size !== 4 * MiB || photo.order !== index)) throw new Error('Gespeicherter Schacht ist unvollständig.');
     // Ein Blob kann seine Grösse noch melden, obwohl die Datei nicht mehr lesbar ist.
     for (const [index, photo] of persisted.fotos.entries()) {
-        const marker = new Uint8Array(await photo.blob.slice(-1).arrayBuffer());
+        let marker;
+        try { marker = new Uint8Array(await photo.blob.slice(-1).arrayBuffer()); }
+        catch { throw new Error('Testfoto ' + (index + 1) + ' ist nach dem Speichern nicht mehr lesbar.'); }
         if (marker[0] !== index) throw new Error('Testfoto ' + (index + 1) + ' ist beschädigt.');
     }
     const back = untilApp(doc, () => !overview.hidden, 'Schachtübersicht');

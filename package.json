@@ -19,6 +19,7 @@
     "test:device": "node tests/run-browser-tests.mjs --record-benchmark=device",
     "pretest:wifi": "npm run build:backup-vendor",
     "test:wifi": "node tests/wifi/start.mjs",
+    "pretest:wifi:check": "npm run build:backup-vendor",
     "test:wifi:check": "node tests/wifi/check.mjs",
     "test:media": "node tests/run-browser-tests.mjs --media-benchmark",
     "test:update": "node tests/update-tests.mjs",
