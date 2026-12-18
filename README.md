@@ -229,7 +229,14 @@ Der [Tablet-Test](tests/tablet-flow.mjs) simuliert Touch-Eingaben in Chrome bei 
 
 Der [WLAN-Server](tests/wifi/server.mjs) verwendet HTTP mit einer zufälligen Sitzungsadresse. Die Übertragung ist unverschlüsselt. Der [Testbuild](tests/wifi/build.mjs) hat eine eigene Datenbank je Lauf. Die 45 synthetischen Fotos zu je 4 MiB entstehen auf dem Tablet. Nach dem Lauf wird die Messdatenbank gelöscht. Der PC erhält Geräteangaben, Browserkennung, Zeitstempel und Messwerte. Nur der PC kann die Vergleichsseite öffnen.
 
-Falls das Tablet die Seite nicht erreicht, die ausgewählte PC-Adresse und die direkte Erreichbarkeit im lokalen Netz prüfen. Gastnetze können Geräte voneinander trennen. Für den Offline-Neustart und die Kamera die [separate Geräteabnahme](tests/ABNAHME.md) mit der regulären App über vertrauenswürdiges HTTPS durchführen.
+**Falls sich der QR-Code nicht öffnen lässt**
+
+1. Die aktuelle PC-Seite und die angezeigte Laufzeit prüfen. Jeder Neustart erzeugt einen neuen QR-Code. Die Adresse mit `127.0.0.1` ist nur für den PC bestimmt.
+2. Die auf der PC-Seite angezeigte kurze Adresse mit `/ping` in Safari auf dem Tablet eingeben. Der Verbindungstest gibt keine Sitzungsadresse oder Messdaten zurück. Sobald der Aufruf den Server erreicht, zeigt die PC-Seite nach spätestens einer Aktualisierung die Uhrzeit des letzten externen Aufrufs.
+3. Bei «PC erreichbar» den aktuellen QR-Code scannen oder die vollständige Testadresse darunter öffnen. Wenn der PC keinen Aufruf anzeigt, die gewählte Netzwerkkarte, die Trennung der Geräte im Gastnetz und die eingehenden Firewall-Regeln für den Testport prüfen.
+4. Für einen festen Testport `npm run test:wifi -- --port=8787 --minutes=120` verwenden. Ist eine [Firewallfreigabe](https://learn.microsoft.com/de-de/windows/security/operating-system-security/network-security/windows-firewall/rules) nötig, durch die Administration auf Node.js, das private Netzwerk, die PC-Adresse, den TCP-Testport und die IP des Tablets für die Testdauer begrenzen.
+
+Für den Offline-Neustart und die Kamera die [separate Geräteabnahme](tests/ABNAHME.md) mit der regulären App über vertrauenswürdiges HTTPS durchführen.
 
 Mit `npm run test:wifi -- --minutes=30` endet die Sitzung nach 30 Minuten automatisch. Ohne Zeitangabe bleibt sie bis zum Beenden des Befehls aktiv.
 

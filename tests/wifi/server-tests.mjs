@@ -33,13 +33,18 @@ test('Nur vollständige Gerätemessungen ohne Projektinhalte akzeptieren und Med
 test('Sitzung schützt Dateien, begrenzt Uploads und speichert jeden Lauf nur einmal', async t => {
     const directory = await mkdtemp(join(tmpdir(), 'schacht-wlan-'));
     const server = await startMeasurement({
-        host: '127.0.0.1', directory, base: '/sitzung/', files: new Map([['test.html', 'Test']])
+        host: '127.0.0.1', directory, base: '/sitzung/', files: new Map([['test.html', 'Test']]), minutes: 30
     });
     t.after(async () => {
         server.close();
         await rm(directory, { recursive: true, force: true });
     });
     const { origin } = new URL(server.url);
+    const ping = await fetch(origin + '/ping');
+    assert.equal(ping.status, 200);
+    const message = await ping.text();
+    assert.ok(message.includes('PC erreichbar') && !message.includes('/sitzung/'));
+    assert.equal((await fetch(origin + '/ping', { method: 'POST' })).status, 404);
     const endpoint = new URL('./report', server.url);
     const post = (body, headers = {}) => fetch(endpoint, {
         method: 'POST', headers: { origin, 'content-type': 'application/json', ...headers }, body
@@ -63,5 +68,7 @@ test('Sitzung schützt Dateien, begrenzt Uploads und speichert jeden Lauf nur ei
     assert.equal(reports.length, 2);
     assert.equal(comparison(reports).length, 6);
     const html = await (await fetch(server.dashboard)).text();
+    assert.ok(html.includes(origin + '/ping') && html.includes('Noch keine Anfrage von einem anderen Gerät'));
+    assert.ok(html.includes('QR-Code gültig bis ' + server.expiresAt.toLocaleTimeString('de-CH')));
     assert.ok(html.includes('Tablet &lt;Test&gt;') && html.includes('Zweites Gerät') && !html.includes('<Test>'));
 });

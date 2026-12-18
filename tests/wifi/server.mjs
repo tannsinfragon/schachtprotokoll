@@ -20,7 +20,7 @@ export function wifiAddress(host, interfaces = networkInterfaces()) {
         addresses.map(a => a.name + '  ' + a.address).join('\n'));
 }
 
-async function listen(host, handler) {
+async function listen(host, handler, port = 0) {
     const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Referrer-Policy', 'no-referrer');
@@ -34,7 +34,7 @@ async function listen(host, handler) {
             res.writeHead(500).end();
         }
     });
-    await new Promise((resolve, reject) => server.once('error', reject).listen(0, host, resolve));
+    await new Promise((resolve, reject) => server.once('error', reject).listen(port, host, resolve));
     return { origin: 'http://' + host + ':' + server.address().port, close: () => server.close() };
 }
 
@@ -62,7 +62,7 @@ async function receive(req, directory, reports) {
 }
 
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-function dashboard(url, qr, reports) {
+function dashboard(url, qr, reports, lastContact, expiresAt) {
     const rows = comparison(reports);
     return `<!doctype html><html lang="de-CH"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -71,14 +71,19 @@ function dashboard(url, qr, reports) {
     <style>
         body{margin:3rem auto;padding:0 1rem;max-width:65rem;font:1rem/1.5 system-ui;color:#142d3e}
         header{display:flex;flex-wrap:wrap;align-items:center;gap:2rem;border-top:5px solid #00705d}
-        header div{flex:1;min-width:16rem;overflow-wrap:anywhere}svg{width:17rem;height:17rem}
+        header div{flex:1;min-width:16rem;overflow-wrap:anywhere}svg{width:min(21rem,100%);height:auto}
+        aside{background:#eaf4f2;padding:1rem;border-left:4px solid #00705d}aside p{margin:.3rem 0}
         a{color:#006655}section{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
         th,td{text-align:right;padding:.6rem;border-bottom:1px solid #cad8dc}td:first-child,th:first-child{text-align:left}
         th{background:#eaf4f2}tr:nth-child(3n) td{border-bottom:2px solid #00705d}
     </style></head><body>
     <header>${qr}<div><h1>Gerätetest im WLAN</h1>
     <p>QR-Code mit dem Tablet scannen. Modell und Browser eintragen, Messung starten und die Seite im Vordergrund lassen.</p>
-    <a href="${url}">${url}</a><p>Nur im vertrauenswürdigen lokalen Netz verwenden. Mit Strg+C im Terminal beenden.</p></div></header>
+    <a href="${url}">${url}</a><p>Nur im vertrauenswürdigen lokalen Netz verwenden.</p>
+    <strong>${expiresAt ? 'QR-Code gültig bis ' + expiresAt.toLocaleTimeString('de-CH') + ' Uhr.' : 'Mit Strg+C im Terminal beenden.'}</strong></div></header>
+    <aside><strong>${lastContact || 'Noch keine Anfrage von einem anderen Gerät.'}</strong>
+    <p>Falls der Scan scheitert, auf dem Tablet <b>${new URL(url).origin}/ping</b> in Safari eingeben.</p>
+    <p>Steht dort «PC erreichbar», den aktuellen QR-Code erneut scannen. Sonst die Verbindung zum PC und die Firewall prüfen.</p></aside>
     <h2>Gerätevergleich</h2>
     <p>Mediane aus fünf Läufen in Millisekunden. «Bis gespeichert» umfasst die Wartezeit ab der Eingabe inklusive Schreibvorgang. Die Seite aktualisiert sich alle fünf Sekunden.</p>
     ${rows.length ? `<section><table><thead><tr>${Object.keys(rows[0]).map(key => '<th>' + key + '</th>').join('')}</tr></thead>
@@ -86,9 +91,21 @@ function dashboard(url, qr, reports) {
         : '<p>Warte auf den ersten Messbericht.</p>'}</body></html>`;
 }
 
-export async function startMeasurement({ host, directory, base, files }) {
+export async function startMeasurement({ host, directory, base, files, port = 0, minutes }) {
     const reports = await loadReports(directory);
+    let lastContact;
     const mobile = await listen(host, async (req, res) => {
+        function contact(message) {
+            // Der Aufruf der Testadresse am PC ist kein Nachweis für die WLAN-Verbindung.
+            if (req.socket.remoteAddress === host) return;
+            lastContact = message + ' um ' + new Date().toLocaleTimeString('de-CH') + ' Uhr.';
+            console.log(lastContact);
+        }
+        if (req.method === 'GET' && req.url === '/ping') {
+            contact('Verbindungstest von einem anderen Gerät empfangen');
+            return res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
+                .end('PC erreichbar. Zum Starten den aktuellen QR-Code am PC scannen.');
+        }
         if (!req.url.startsWith(base)) return res.writeHead(404).end();
         let name;
         try { name = decodeURIComponent(req.url.split('?')[0].slice(base.length)); }
@@ -97,17 +114,19 @@ export async function startMeasurement({ host, directory, base, files }) {
             return res.writeHead(await receive(req, directory, reports)).end();
         }
         if (req.method !== 'GET' || !files.has(name)) return res.writeHead(404).end();
+        if (name === 'test.html') contact('Testseite von einem anderen Gerät angefordert');
         res.writeHead(200, { 'Content-Type': types[extname(name)] }).end(files.get(name));
-    });
+    }, port);
     try {
         const url = mobile.origin + base + 'test.html';
         const qr = renderSVG(url, { border: 4 });
+        const expiresAt = minutes ? new Date(Date.now() + minutes * 60000) : null;
         // Der Vergleich bleibt ausschliesslich über die lokale PC-Adresse erreichbar.
         const pc = await listen('127.0.0.1', (req, res) => {
             if (req.method !== 'GET' || req.url !== '/') return res.writeHead(404).end();
-            res.writeHead(200, { 'Content-Type': types['.html'] }).end(dashboard(url, qr, reports));
+            res.writeHead(200, { 'Content-Type': types['.html'] }).end(dashboard(url, qr, reports, lastContact, expiresAt));
         });
-        return { url, dashboard: pc.origin, close() { pc.close(); mobile.close(); } };
+        return { url, dashboard: pc.origin, expiresAt, close() { pc.close(); mobile.close(); } };
     } catch (error) {
         mobile.close();
         throw error;
